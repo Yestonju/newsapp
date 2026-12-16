@@ -152,14 +152,14 @@ node --test "tests/*.test.mjs"
 - `baue(slot: str, auswahl: dict, texte: dict[str, Text]) -> dict`
 - `speichere(ausgabe: dict, ordner: Path) -> None`
 
-**Format** `app/data/<slot>.json`:
+**Format** `ausgabe/<slot>.json` (lesbar, in `.gitignore`; Task 5b verschlüsselt nach `app/data/`):
 ```json
 {"id": "2026-12-16-08", "erstellt": "2026-12-16T06:58:00+01:00",
  "titelseite": {"oben": ["id"], "ausserdem": ["id"], "spalten": {"medizin": ["id"]}},
  "themen": {"medizin": ["id"]},
  "meldungen": {"id": {"bereich": "medizin", "titel": "", "text": "", "quelle": "", "url": "", "zeit": "", "sprache": "en", "ki": true, "wichtig": 3}}}
 ```
-`app/data/index.json`: `{"ausgaben": ["2026-12-16-08"]}`, neueste zuerst.
+`ausgabe/index.json`: `{"ausgaben": ["2026-12-16-08"]}`, neueste zuerst.
 
 - [ ] Tests für die Auswahl:
   - 25 Stunden alt fällt in Wirtschaft weg, bleibt aber in Bildung; 8 Tage alt fällt überall weg
@@ -174,7 +174,8 @@ node --test "tests/*.test.mjs"
   - `speichere` löscht Ausgaben, die älter als 7 Tage sind, und schreibt erst in eine Zwischendatei
 - [ ] Tests für `main`: Ausgabe existiert schon: Exit 0 ohne Änderung. Mehr als die Hälfte der Quellen fehlt:
   Exit 1, alte Daten unverändert. KI fehlt: Ausgabe nur mit sachlichen deutschen Titeln
-- [ ] Umsetzen. Reihung: `wichtig`, dann Quellenzahl, dann Zeit. Höchstens 60 neue KI-Texte und 40 Minuten je Lauf.
+- [ ] Umsetzen. Reihung: `wichtig`, dann Quellenzahl, dann Zeit. Höchstens 60 KI-Aufrufe und 40 Minuten je Lauf, danach
+  gilt für den Rest das Verhalten ohne KI. Quellen mit `ki: false` brauchen keinen Aufruf.
   Texte aus früheren Ausgaben werden über die `id` wiederverwendet
 - [ ] Commit `feat: Ausgaben erstellen`
 
