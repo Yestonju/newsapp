@@ -1,6 +1,6 @@
 # Newsapp: Was gebaut wird
 
-Stand: 16.12.2026. Status: wartet auf Freigabe.
+Stand: 16.12.2026. Status: freigegeben am 16.12.2026.
 Grundlage: `anforderungen.txt` (alle Anfragen) und `entwurf.html` (freigegebenes Design).
 Mit **[Vorschlag]** markierte Punkte hat der Auftraggeber nicht selbst festgelegt.
 
@@ -145,7 +145,7 @@ newsapp\
 ├── app\        index.html, css\, js\, icons\, manifest.webmanifest, sw.js, data\
 ├── fetcher\    main.py, sources.json
 ├── tests\
-└── docs\       SPEC.md, anforderungen.txt, entwurf.html
+└── docs\       SPEC.md, PLAN.md, anforderungen.txt, entwurf.html
 ```
 
 ## 10. Fehlerfälle
