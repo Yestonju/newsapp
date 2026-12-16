@@ -1,13 +1,16 @@
 // Service Worker: macht die App offline nutzbar. Läuft ohne Module, damit er überall registriert werden kann.
 //
-// App-Dateien: gespeicherte Kopie sofort, die neue Version wird im Hintergrund geholt (erscheint beim nächsten Öffnen).
+// App-Dateien kommen immer aus dem Cache genau einer Version. Eine neue Version wird vollständig geladen und geprüft,
+// bevor sie übernimmt, und erscheint beim nächsten Öffnen.
 // Daten (index.json, schluessel.json, Ausgaben): erst Netz mit 4 Sekunden Frist, dann gespeicherte Kopie.
 // Es wird nie etwas Lesbares gespeichert: Ausgaben bleiben so verschlüsselt, wie der Server sie liefert.
 
-/** Bei jeder Änderung an einer App-Datei erhöhen: Der Browser installiert dann den neuen Service Worker. */
-const VERSION = '1';
+/** Prüfsumme aller App-Dateien (siehe `berechneVersion`). Den richtigen Wert nennt tests/sw.test.mjs. */
+const VERSION = '3ed38a8cb6d055d4';
 const CACHE_VORSILBE = 'newsapp-';
-const CACHE_NAME = CACHE_VORSILBE + VERSION;
+const CACHE_NAME = CACHE_VORSILBE + 'app-' + VERSION;
+/** Verschlüsselte Daten, unabhängig von der App-Version. Gleicher Name wie in js/offline.js. */
+const DATEN_CACHE = CACHE_VORSILBE + 'daten';
 const NETZ_FRIST_MS = 4000;
 
 /** Alle App-Dateien relativ zum Ordner des Service Workers. '' ist die Startseite selbst. */
@@ -16,11 +19,14 @@ const APP_DATEIEN = [
   'index.html',
   'css/app.css',
   'css/notizen.css',
+  'js/ansicht.js',
   'js/app.js',
+  'js/daten.js',
   'js/logik.js',
   'js/krypto.js',
   'js/notizen.js',
   'js/offline.js',
+  'js/speicher.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',
@@ -79,19 +85,32 @@ function kennungenAusIndex(inhalt) {
   return inhalt.ausgaben;
 }
 
-/** Gespeicherte Ausgaben-Adressen, die nicht mehr in index.json stehen und gelöscht werden müssen. */
+/** Gespeicherte Ausgaben-Adressen, die nicht mehr in index.json stehen und gelöscht werden müssen.
+ *  Ist noch keine der neuen Ausgaben gespeichert, bleibt alles: Sonst gäbe es ohne Netz gar keine. */
 function veralteteAusgaben(gespeicherteAdressen, kennungen, ordnerAdresse) {
   const behalten = new Set(kennungen);
-  return gespeicherteAdressen.filter((adresse) => {
-    const rel = relativerPfad(adresse, ordnerAdresse);
-    const treffer = rel === null ? null : AUSGABE_MUSTER.exec(rel);
-    return Boolean(treffer) && !behalten.has(treffer[1]);
-  });
+  const kennung = (adresse) => AUSGABE_MUSTER.exec(relativerPfad(adresse, ordnerAdresse) ?? '')?.[1];
+  const ausgaben = gespeicherteAdressen.filter(kennung);
+  if (!ausgaben.some((a) => behalten.has(kennung(a)))) return [];
+  return ausgaben.filter((a) => !behalten.has(kennung(a)));
 }
 
-/** Alte Caches dieser App (gleiche Vorsilbe, anderer Name). Fremde Caches bleiben unberührt. */
+/** Caches früherer App-Versionen. Die Daten und fremde Caches bleiben unberührt. */
 function alteCaches(namen, aktuell = CACHE_NAME) {
-  return namen.filter((n) => n.startsWith(CACHE_VORSILBE) && n !== aktuell);
+  return namen.filter((n) => n.startsWith(CACHE_VORSILBE) && n !== aktuell && n !== DATEN_CACHE);
+}
+
+const hex = (puffer) => Array.from(new Uint8Array(puffer), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Prüfsumme über alle App-Dateien. `hole(pfad)` liefert die Bytes. CRLF zählt wie LF, weil Git Zeilenenden ändert. */
+async function berechneVersion(hole) {
+  const zeilen = [];
+  for (const pfad of APP_DATEIEN.filter(Boolean).sort()) {
+    const bytes = new Uint8Array(await hole(pfad));
+    const ohneCr = bytes.filter((b, i) => !(b === 13 && bytes[i + 1] === 10));
+    zeilen.push(pfad + ' ' + hex(await crypto.subtle.digest('SHA-256', ohneCr)));
+  }
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(zeilen.join('\n')))).slice(0, 16);
 }
 
 /**
@@ -110,14 +129,21 @@ function holeMitFrist(start, frist = NETZ_FRIST_MS) {
 
 // ---- ab hier nur im Browser ----
 
+/** Lädt alle App-Dateien und speichert sie erst, wenn sie zusammen genau diese Version ergeben. Mitten in einer
+ *  Veröffentlichung kann der Server alte und neue Dateien mischen, dann versucht es der Browser später noch einmal. */
 async function installiere(ordnerAdresse) {
-  const cache = await caches.open(CACHE_NAME);
-  await Promise.all(APP_DATEIEN.map(async (rel) => {
-    const adresse = new URL(rel, ordnerAdresse);
-    const antwort = await fetch(new Request(adresse, { cache: 'reload' }));
+  const antworten = new Map(await Promise.all(APP_DATEIEN.map(async (rel) => {
+    const antwort = await fetch(new Request(new URL(rel, ordnerAdresse), { cache: 'reload' }));
     if (!istSpeicherbar(antwort)) throw new Error('App-Datei nicht ladbar: ' + rel);
-    await cache.put(adresse.origin + adresse.pathname, antwort);
-  }));
+    return [rel, antwort];
+  })));
+  // Die Startseite ist index.html. Aus derselben Antwort, damit beide sicher gleich sind.
+  antworten.set('', antworten.get('index.html').clone());
+  if (await berechneVersion((rel) => antworten.get(rel).clone().arrayBuffer()) !== VERSION) {
+    throw new Error('App-Dateien gehören nicht zu dieser Version');
+  }
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all([...antworten].map(([rel, antwort]) => cache.put(new URL(rel, ordnerAdresse).href, antwort)));
 }
 
 async function raeumeAuf() {
@@ -125,55 +151,78 @@ async function raeumeAuf() {
   await Promise.all(alteCaches(namen).map((n) => caches.delete(n)));
 }
 
-async function entferneVeraltete(indexAntwort, ordnerAdresse) {
+async function entferneVeraltete(cache, ordnerAdresse) {
   try {
-    const kennungen = kennungenAusIndex(await indexAntwort.json());
+    const index = await cache.match(new URL('data/index.json', ordnerAdresse).href);
+    const kennungen = kennungenAusIndex(await index.json());
     if (!kennungen) return;
-    const cache = await caches.open(CACHE_NAME);
     const adressen = (await cache.keys()).map((k) => k.url);
     await Promise.all(veralteteAusgaben(adressen, kennungen, ordnerAdresse).map((a) => cache.delete(a)));
   } catch {
-    // Eine kaputte index.json darf nichts löschen.
+    // Eine fehlende oder kaputte index.json darf nichts löschen.
   }
 }
 
+/** Speichert eine frische Antwort. Hat sich die Schlüsseldatei geändert, sind alle gespeicherten Ausgaben mit dem
+ *  alten Schlüssel verschlüsselt und damit unlesbar: löschen. */
+async function speichereDaten(schluessel, antwort, ordnerAdresse) {
+  const cache = await caches.open(DATEN_CACHE);
+  if (schluessel.endsWith('/data/schluessel.json')) {
+    const alt = await cache.match(schluessel);
+    if (alt && await alt.text() !== await antwort.clone().text()) {
+      for (const k of await cache.keys()) {
+        if (AUSGABE_MUSTER.test(relativerPfad(k.url, ordnerAdresse) ?? '')) await cache.delete(k);
+      }
+    }
+  }
+  await cache.put(schluessel, antwort);
+  await entferneVeraltete(cache, ordnerAdresse);
+}
+
+/** Nur aus dem Cache dieser Version. Das Netz hilft nur aus, wenn der Browser den Cache geleert hat. */
 async function holeApp(anfrage, schluessel) {
   const cache = await caches.open(CACHE_NAME);
-  const gespeichert = await cache.match(schluessel);
-  const imHintergrund = fetch(new Request(anfrage.url, { cache: 'no-cache' })).then(async (antwort) => {
-    if (istSpeicherbar(antwort)) await cache.put(schluessel, antwort.clone());
-    return antwort;
-  });
-  if (gespeichert) {
-    imHintergrund.catch(() => {});
-    return { antwort: gespeichert, warten: imHintergrund.catch(() => null) };
-  }
-  return { antwort: await imHintergrund, warten: Promise.resolve() };
+  return (await cache.match(schluessel)) ?? fetch(anfrage);
+}
+
+/** Kennzeichnet eine gespeicherte Kopie, damit die App "Offline" anzeigen kann. */
+function alsGespeichert(antwort) {
+  const kopf = new Headers(antwort.headers);
+  kopf.set('X-Newsapp-Gespeichert', '1');
+  return new Response(antwort.body, { status: antwort.status, headers: kopf });
 }
 
 async function holeDaten(anfrage, schluessel, ordnerAdresse) {
-  const cache = await caches.open(CACHE_NAME);
   const { antwort, fertig } = holeMitFrist(() => fetch(new Request(anfrage.url, { cache: 'no-cache' })));
   const speichern = fertig.then(async (a) => {
-    if (!istSpeicherbar(a)) return;
-    await cache.put(schluessel, a.clone());
-    if (schluessel.endsWith('/data/index.json')) await entferneVeraltete(a.clone(), ordnerAdresse);
-  });
+    if (istSpeicherbar(a)) await speichereDaten(schluessel, a.clone(), ordnerAdresse);
+  }).catch(() => {});
   const frisch = await antwort;
-  if (istSpeicherbar(frisch)) return { antwort: frisch, warten: speichern };
-  const gespeichert = await cache.match(schluessel);
-  if (gespeichert) return { antwort: gespeichert, warten: speichern };
-  // Weder Netz noch Kopie: bei später Antwort noch kurz auf das Netz warten, sonst Fehler des Netzes weitergeben.
-  const spaet = await fertig;
-  if (spaet) return { antwort: spaet, warten: speichern };
-  return { antwort: Response.error(), warten: speichern };
+  if (istSpeicherbar(frisch)) {
+    // Erst das Aufräumen abwarten, sonst könnte es eine danach geladene Ausgabe treffen.
+    if (schluessel.endsWith('/data/schluessel.json')) await speichern;
+    return { antwort: frisch, warten: speichern };
+  }
+  const gespeichert = await (await caches.open(DATEN_CACHE)).match(schluessel);
+  if (gespeichert) return { antwort: alsGespeichert(gespeichert), warten: speichern };
+  // Weder Netz noch Kopie: bei später Antwort noch auf das Netz warten, sonst den Netzfehler weitergeben.
+  return { antwort: (await fertig) ?? Response.error(), warten: speichern };
 }
 
 if (typeof self !== 'undefined' && self.registration && typeof self.addEventListener === 'function') {
   const ordner = () => self.registration.scope;
 
   self.addEventListener('install', (ereignis) => {
-    ereignis.waitUntil(installiere(ordner()).then(() => self.skipWaiting()));
+    ereignis.waitUntil(installiere(ordner()));
+  });
+
+  // Kein skipWaiting beim Installieren: Eine Seite, die gerade lädt, bekäme sonst Dateien aus zwei Versionen.
+  // Die fertig geladene Seite bittet selbst darum. Ist noch ein Fenster offen, das vielleicht lädt, wird gewartet,
+  // bis alle geschlossen sind.
+  self.addEventListener('message', (ereignis) => {
+    if (ereignis.data !== 'uebernehmen') return;
+    ereignis.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((offen) => (offen.length <= 1 ? self.skipWaiting() : undefined)));
   });
 
   self.addEventListener('activate', (ereignis) => {
@@ -184,18 +233,20 @@ if (typeof self !== 'undefined' && self.registration && typeof self.addEventList
     const anfrage = ereignis.request;
     const { art, schluessel } = klassifiziere({ methode: anfrage.method, adresse: anfrage.url, ordnerAdresse: ordner() });
     if (!art) return;
-    const arbeit = art === 'app' ? holeApp(anfrage, schluessel) : holeDaten(anfrage, schluessel, ordner());
-    ereignis.respondWith(arbeit.then((r) => {
-      ereignis.waitUntil(r.warten.catch(() => {}));
-      return r.antwort;
-    }));
+    if (art === 'app') {
+      ereignis.respondWith(holeApp(anfrage, schluessel));
+      return;
+    }
+    const arbeit = holeDaten(anfrage, schluessel, ordner());
+    ereignis.respondWith(arbeit.then((r) => r.antwort));
+    ereignis.waitUntil(arbeit.then((r) => r.warten));
   });
 }
 
 // Für Tests in Node (im Browser gibt es `module` nicht).
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    VERSION, CACHE_NAME, NETZ_FRIST_MS, appDateien, relativerPfad, klassifiziere, istSpeicherbar,
+    VERSION, CACHE_NAME, DATEN_CACHE, berechneVersion, NETZ_FRIST_MS, appDateien, relativerPfad, klassifiziere, istSpeicherbar,
     kennungenAusIndex, veralteteAusgaben, alteCaches, holeMitFrist,
   };
 }

@@ -11,15 +11,24 @@ class DatenFehler extends Error {
   }
 }
 
+let beiHerkunft = () => {};
+/** `rueckruf(true)`, wenn Daten aus dem Gerätespeicher kommen oder das Netz fehlt, sonst `rueckruf(false)`. */
+export function meldeHerkunft(rueckruf) {
+  beiHerkunft = rueckruf;
+}
+
 async function ladeJson(name, codeWennFehlt) {
   let text;
   try {
     const antwort = await fetch(`data/${name}.json`, { cache: 'no-cache', credentials: 'omit' });
+    beiHerkunft(antwort.headers.has('X-Newsapp-Gespeichert')); // setzt sw.js
     if (antwort.status === 404) throw new DatenFehler(codeWennFehlt);
     if (!antwort.ok) throw new DatenFehler('KEINE_VERBINDUNG');
     text = await antwort.text();
   } catch (e) {
-    throw e instanceof DatenFehler ? e : new DatenFehler('KEINE_VERBINDUNG');
+    if (e instanceof DatenFehler) throw e;
+    beiHerkunft(true);
+    throw new DatenFehler('KEINE_VERBINDUNG');
   }
   try {
     return JSON.parse(text);

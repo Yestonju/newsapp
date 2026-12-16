@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { DATEN_CACHE, gespeicherteAusgaben } from '../app/js/offline.js';
 import sw from '../app/sw.js';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,7 +47,12 @@ test('veraltete Ausgaben: nur Ausgaben, die nicht mehr im Index stehen', () => {
     ORDNER + 'data/2026-12-16-08.json', ORDNER + 'data/2026-12-08-20.json',
   ];
   assert.deepEqual(sw.veralteteAusgaben(gespeichert, ['2026-12-16-08'], ORDNER), [ORDNER + 'data/2026-12-08-20.json']);
-  assert.equal(sw.veralteteAusgaben(gespeichert, [], ORDNER).length, 2);
+});
+
+test('veraltete Ausgaben: ist noch keine neue gespeichert, bleibt die letzte erhalten', () => {
+  const gespeichert = [ORDNER + 'data/index.json', ORDNER + 'data/2026-12-08-20.json'];
+  assert.deepEqual(sw.veralteteAusgaben(gespeichert, ['2026-12-16-08'], ORDNER), []);
+  assert.deepEqual(sw.veralteteAusgaben(gespeichert, [], ORDNER), []);
 });
 
 test('index.json: ungültiger Inhalt löscht nichts', () => {
@@ -56,9 +62,10 @@ test('index.json: ungültiger Inhalt löscht nichts', () => {
   assert.equal(sw.kennungenAusIndex(null), null);
 });
 
-test('alte Caches dieser App werden gelöscht, fremde nicht', () => {
-  const namen = ['newsapp-0', sw.CACHE_NAME, 'newsapp-9', 'andere-app-1'];
-  assert.deepEqual(sw.alteCaches(namen), ['newsapp-0', 'newsapp-9']);
+test('alte App-Versionen werden gelöscht, Daten und fremde Caches nicht', () => {
+  const namen = ['newsapp-1', sw.CACHE_NAME, 'newsapp-app-alt', sw.DATEN_CACHE, 'andere-app-1'];
+  assert.deepEqual(sw.alteCaches(namen), ['newsapp-1', 'newsapp-app-alt']);
+  assert.equal(sw.DATEN_CACHE, DATEN_CACHE);
 });
 
 test('holeMitFrist: schnelle Antwort, Fristende und Fehler', async () => {
@@ -73,16 +80,58 @@ test('Frist beträgt 4 Sekunden', () => {
   assert.equal(sw.NETZ_FRIST_MS, 4000);
 });
 
-test('Dateiliste: keine Doppelten, nichts aus data/, eigene Dateien existieren', () => {
+const APP = path.join(WURZEL, 'app');
+const lies = (d) => fs.readFileSync(path.join(APP, d), 'utf8');
+
+/** Alles, was die App lädt: Verweise in index.html, Importe der Module, url() in CSS, Symbole im Manifest. */
+function geladeneDateien() {
+  const gefunden = new Set();
+  const offen = ['index.html'];
+  while (offen.length) {
+    const d = offen.pop();
+    if (gefunden.has(d)) continue;
+    gefunden.add(d);
+    const muster = { '.html': /\b(?:href|src)="([^"#][^"]*)"/g, '.js': /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"]+)['"]/g,
+      '.css': /url\(\s*['"]?([^'")]+)/g, '.webmanifest': /"src":\s*"([^"]+)"/g }[path.extname(d)];
+    for (const [, ziel] of muster ? lies(d).matchAll(muster) : []) {
+      offen.push(path.posix.join(path.posix.dirname(d), ziel));
+    }
+  }
+  return [...gefunden];
+}
+
+test('Dateiliste: keine Doppelten, nichts aus data/, jede Datei existiert', () => {
   const liste = sw.appDateien();
   assert.equal(new Set(liste).size, liste.length);
-  assert.ok(liste.includes('') && liste.includes('index.html') && liste.includes('js/krypto.js'));
-  assert.ok(!liste.some((d) => d.startsWith('data/')));
-  for (const d of ['manifest.webmanifest', 'css/notizen.css', 'js/notizen.js', 'js/offline.js', 'js/krypto.js',
-    'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png']) {
-    assert.ok(liste.includes(d), d + ' fehlt in der Liste');
-    assert.ok(fs.existsSync(path.join(WURZEL, 'app', d)), d + ' fehlt auf der Platte');
+  assert.ok(liste.includes(''));
+  for (const d of liste) {
+    assert.ok(!d.startsWith('data/'), d);
+    assert.ok(fs.existsSync(path.join(APP, d || 'index.html')), d + ' fehlt auf der Platte');
   }
+});
+
+test('Dateiliste: enthält alles, was die App lädt', () => {
+  const geladen = geladeneDateien();
+  for (const d of ['js/ansicht.js', 'js/krypto.js', 'css/notizen.css', 'icons/icon-512.png']) assert.ok(geladen.includes(d), d);
+  assert.deepEqual(geladen.filter((d) => !sw.appDateien().includes(d)), []);
+});
+
+test('VERSION ist die Prüfsumme der App-Dateien', async () => {
+  const richtig = await sw.berechneVersion((d) => fs.readFileSync(path.join(APP, d)));
+  assert.equal(sw.VERSION, richtig, `App-Dateien geändert. In app/sw.js eintragen: const VERSION = '${richtig}';`);
+});
+
+test('Prüfsumme: Zeilenenden sind egal, Inhalt nicht', async () => {
+  const mit = (text) => sw.berechneVersion(() => new TextEncoder().encode(text));
+  assert.equal(await mit('a\r\nb\r\n'), await mit('a\nb\n'));
+  assert.notEqual(await mit('a\nb'), await mit('a\nc'));
+  assert.notEqual(await mit('a\rb'), await mit('ab'));
+});
+
+test('gespeicherte Ausgaben: neueste zuerst, ohne Speicher leer', async () => {
+  const keys = ['index', '2026-12-15-20', 'schluessel', '2026-12-16-08'].map((n) => ({ url: `${ORDNER}data/${n}.json` }));
+  assert.deepEqual(await gespeicherteAusgaben({ open: async () => ({ keys: async () => keys }) }), ['2026-12-16-08', '2026-12-15-20']);
+  assert.deepEqual(await gespeicherteAusgaben(undefined), []);
 });
 
 test('Manifest: relative Adressen, Symbole vorhanden', () => {

@@ -1,8 +1,10 @@
 // Ablauf der App: Schlüssel holen oder erfragen, Ausgaben laden, anzeigen.
 import { pruefeWort } from './krypto.js';
 import { ALLE, ausgabeName, istVeraltet } from './logik.js';
-import { ladeAusgabe, ladeAusgaben, ladeSchluesselDatei, passt } from './daten.js';
+import { ladeAusgabe, ladeAusgaben, ladeSchluesselDatei, meldeHerkunft, passt } from './daten.js';
 import { liesSchluessel, merkeSchluessel } from './speicher.js';
+import { gespeicherteAusgaben, haltebereit, starteOffline, sucheNeueVersion } from './offline.js';
+import { baueNotizen, notizenSpeicher } from './notizen.js';
 import { baueFilter, richteReiterEin, zeigeInhalt, zeigeThema, zeigeTitelseite } from './ansicht.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +26,8 @@ let schluessel = null;
 let schluesselDatei = null;
 let ausgaben = []; // Kennungen, neueste zuerst
 let gezeigt = null;
+let ersatz = null; // Kennung der gezeigten Ausgabe, wenn sie nur für eine neuere einspringt
+let offline = false;
 let bereich = ALLE;
 let laufend = 0; // Nummer des letzten Ladevorgangs, ältere Antworten werden verworfen
 let zuletztGeprueft = 0;
@@ -53,59 +57,102 @@ function zeigeMeldung([titel, text], nochmal = true) {
 
 // ---------------------------------------------------------------- Ausgaben
 
+function setzeOffline(istOffline) {
+  offline = istOffline;
+  $('offline').hidden = !istOffline;
+}
+
 function fuelleAuswahl() {
-  $('ausgaben').replaceChildren(...ausgaben.map((id) => new Option(ausgabeName(id), id)));
+  const ids = ersatz && !ausgaben.includes(ersatz) ? [...ausgaben, ersatz] : ausgaben;
+  $('ausgaben').replaceChildren(...ids.map((id) => new Option(ausgabeName(id), id)));
   $('stand').hidden = false;
 }
 
 /** Nur die neueste Ausgabe kann veraltet sein. Eine frühere hat man selbst gewählt. */
 function pruefeAlter() {
   const alt = gezeigt && gezeigt.id === ausgaben[0] && istVeraltet(gezeigt.erstellt, new Date());
-  setzeHinweis('veraltet', alt ? 'Diese Ausgabe ist älter als 14 Stunden. Eine neuere gibt es noch nicht.' : '');
+  const grund = offline ? 'Ohne Verbindung lässt sich nicht nach einer neueren sehen.' : 'Eine neuere gibt es noch nicht.';
+  setzeHinweis('veraltet', alt ? `Diese Ausgabe ist älter als 14 Stunden. ${grund}` : '');
 }
 
-async function oeffneAusgabe(id) {
+function zeigeAusgabe(ausgabe) {
+  gezeigt = ausgabe;
+  zeigeTitelseite(ausgabe);
+  zeigeThema(ausgabe, bereich);
+  fuelleAuswahl();
+  $('ausgaben').value = ausgabe.id;
+  zeigeZustand('inhalt');
+  pruefeAlter();
+}
+
+/** Neueste gespeicherte Ausgabe, falls die neueste nicht erreichbar ist. Null, wenn keine lesbar ist. */
+async function holeErsatz() {
+  for (const id of await gespeicherteAusgaben()) {
+    try {
+      return await ladeAusgabe(schluessel, id);
+    } catch { /* die nächste */ }
+  }
+  return null;
+}
+
+async function oeffneAusgabe(id, { sonstGespeicherte = false } = {}) {
   const nummer = ++laufend;
   $('ausgaben').value = id;
   setzeHinweis('lage', 'Ausgabe wird geladen');
   try {
     const ausgabe = await ladeAusgabe(schluessel, id);
     if (nummer !== laufend) return;
-    gezeigt = ausgabe;
-    zeigeTitelseite(ausgabe);
-    zeigeThema(ausgabe, bereich);
+    ersatz = null;
+    zeigeAusgabe(ausgabe);
     setzeHinweis('lage', '');
-    zeigeZustand('inhalt');
-    pruefeAlter();
   } catch (e) {
+    const andere = sonstGespeicherte && e.code === 'KEINE_VERBINDUNG' ? await holeErsatz() : null;
     if (nummer !== laufend) return;
     const meldung = meldungZu(e);
-    if (!gezeigt) {
+    if (andere) {
+      ersatz = andere.id;
+      zeigeAusgabe(andere);
+      setzeHinweis('lage', 'Es gibt eine neuere Ausgabe, sie ist ohne Verbindung nicht ladbar. '
+        + 'Das ist die neueste gespeicherte.');
+    } else if (gezeigt) {
+      $('ausgaben').value = gezeigt.id; // die bisherige bleibt stehen
+      setzeHinweis('lage', `${ausgabeName(id)}: ${meldung[1]}`);
+    } else {
       zeigeMeldung(meldung);
       return;
     }
-    $('ausgaben').value = gezeigt.id; // die bisherige bleibt stehen
-    setzeHinweis('lage', `${ausgabeName(id)}: ${meldung[1]}`);
   }
   scrollTo(0, 0);
 }
 
+async function oeffneNeueste() {
+  await oeffneAusgabe(ausgaben[0], { sonstGespeicherte: true });
+  if (gezeigt) haltebereit(gezeigt.id, ausgaben); // läuft nebenher
+}
+
 /** Eine App am Home-Bildschirm bleibt oft tagelang offen. Beim Zurückkehren nach einer neueren Ausgabe sehen.
  *  Ohne Verbindung bleibt still alles, wie es ist. */
-async function siehNach() {
+async function siehNach(sofort = false) {
   if (document.visibilityState !== 'visible' || !gezeigt) return;
   pruefeAlter();
-  if (Date.now() - zuletztGeprueft < NEU_PRUEFEN_NACH) return;
+  if (!sofort && !ersatz && Date.now() - zuletztGeprueft < NEU_PRUEFEN_NACH) return;
   zuletztGeprueft = Date.now();
+  sucheNeueVersion();
   try {
     const neu = await ladeAusgaben();
-    if (neu.join() === ausgaben.join()) return;
+    if (offline || (neu.join() === ausgaben.join() && !ersatz)) {
+      pruefeAlter();
+      return;
+    }
     const gewaehlt = $('ausgaben').value;
-    const warNeueste = gewaehlt === ausgaben[0];
+    const warNeueste = ersatz || gewaehlt === ausgaben[0];
     ausgaben = neu;
-    fuelleAuswahl();
-    if (warNeueste || !neu.includes(gewaehlt)) await oeffneAusgabe(neu[0]);
-    else $('ausgaben').value = gewaehlt;
+    if (warNeueste || !neu.includes(gewaehlt)) {
+      await oeffneNeueste();
+    } else {
+      fuelleAuswahl();
+      $('ausgaben').value = gewaehlt;
+    }
   } catch { /* beim nächsten Mal */ }
 }
 
@@ -165,14 +212,14 @@ async function sendeWort(ereignis) {
 
 // ---------------------------------------------------------------- Start
 
-async function zeigeNachrichten() {
+async function zeigeNachrichten(liste = ladeAusgaben()) {
   zeigeZustand('laden');
   setzeHinweis('lage', 'Ausgabe wird geladen');
   try {
-    ausgaben = await ladeAusgaben();
+    ausgaben = await liste;
     zuletztGeprueft = Date.now();
     fuelleAuswahl();
-    await oeffneAusgabe(ausgaben[0]);
+    await oeffneNeueste();
   } catch (e) {
     zeigeMeldung(meldungZu(e));
   }
@@ -183,10 +230,12 @@ async function starte() {
   setzeHinweis('lage', 'Wird geladen');
   try {
     const gespeichert = schluessel ?? await liesSchluessel();
+    const liste = gespeichert ? ladeAusgaben() : null; // gleichzeitig, spart bei schlechtem Netz Sekunden
+    liste?.catch(() => {}); // den Fehler meldet zeigeNachrichten
     schluesselDatei = await ladeSchluesselDatei();
     if (gespeichert && await passt(gespeichert, schluesselDatei)) {
       schluessel = gespeichert;
-      await zeigeNachrichten();
+      await zeigeNachrichten(liste);
     } else {
       schluessel = null;
       zeigeEingabe(gespeichert ? 'Das Zugangswort wurde geändert. Bitte das neue eingeben.' : '');
@@ -196,9 +245,19 @@ async function starte() {
   }
 }
 
+/** Notizen gehen immer, auch ohne Zugangswort und ohne Ausgabe. */
+function starteNotizen() {
+  let speicher;
+  try {
+    speicher = window.localStorage;
+  } catch { /* gesperrt: steht dann im Fenster der Notizen */ }
+  baueNotizen({ speicher: notizenSpeicher(speicher), dokument: document });
+}
+
 const kannEntschluesseln = () => Boolean(globalThis.crypto?.subtle)
   && 'CompressionStream' in globalThis && 'DecompressionStream' in globalThis;
 
+starteNotizen();
 if (kannEntschluesseln()) {
   richteReiterEin();
   baueFilter((gewaehlt) => {
@@ -209,7 +268,12 @@ if (kannEntschluesseln()) {
   $('zeigen').addEventListener('click', () => setzeWortSichtbar($('wort').type === 'password'));
   $('nochmal').addEventListener('click', starte);
   $('ausgaben').addEventListener('change', (e) => oeffneAusgabe(e.target.value));
-  document.addEventListener('visibilitychange', siehNach);
+  document.addEventListener('visibilitychange', () => siehNach());
+  meldeHerkunft(setzeOffline);
+  starteOffline({ beiOffline: (istOffline) => {
+    setzeOffline(istOffline);
+    if (!istOffline) siehNach(true);
+  } });
   starte();
 } else {
   zeigeMeldung(MELDUNGEN.ALTER_BROWSER, false);

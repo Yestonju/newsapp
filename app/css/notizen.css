@@ -1,17 +1,17 @@
 /* Notizen: Reiter am Rand und Seitenfenster. Farben aus dem Entwurf, mit Ersatzwerten. */
 .notizen-symbol{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square;stroke-linejoin:miter;flex:none}
-.notizen-lasche{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:8;writing-mode:vertical-rl;display:flex;align-items:center;gap:8px;font-family:var(--sans,-apple-system,"Segoe UI",system-ui,sans-serif);font-size:14px;font-weight:600;color:var(--text,#eadfce);background:var(--brett,#34291f);border:1px solid var(--kante,#7d6248);border-right:0;padding:16px 11px;min-width:44px;cursor:pointer;font-style:normal}
+.notizen-lasche{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:8;writing-mode:vertical-rl;display:flex;align-items:center;gap:8px;font-family:var(--sans,-apple-system,"Segoe UI",system-ui,sans-serif);font-size:.875rem;font-weight:600;color:var(--text,#eadfce);background:var(--brett,#34291f);border:1px solid var(--kante,#7d6248);border-right:0;padding:16px 11px;min-width:44px;cursor:pointer;font-style:normal}
 .notizen-tafel{position:fixed;inset:0 0 0 auto;width:min(420px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-left:1px solid var(--kante,#7d6248);background:var(--brett,#34291f);color:var(--text,#eadfce);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
 .notizen-tafel[open]{display:flex;flex-direction:column;gap:14px}
 .notizen-tafel::backdrop{background:rgb(24 17 12/.6)}
 .notizen-kopf{display:flex;justify-content:space-between;align-items:center}
-.notizen-kopf h2{font-family:var(--serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif);font-size:26px;font-weight:700;line-height:1.2;margin:0}
+.notizen-kopf h2{font-family:var(--serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif);font-size:1.625rem;font-weight:700;line-height:1.2;margin:0}
 .notizen-zu{min-width:44px;min-height:44px;display:grid;place-items:center;margin-right:-10px;color:inherit;background:none;border:0;cursor:pointer}
-.notizen-feld{flex:1;resize:none;width:100%;background:var(--holz-tief,#231b15);color:var(--text,#eadfce);border:1px solid var(--fuge,#4d3d2f);border-radius:0;padding:14px;font:17px/1.55 var(--serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif)}
+.notizen-feld{flex:1;min-height:0;overscroll-behavior:contain;resize:none;width:100%;background:var(--holz-tief,#231b15);color:var(--text,#eadfce);border:1px solid var(--fuge,#4d3d2f);border-radius:0;padding:14px;font:1.0625rem/1.55 var(--serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif)}
 .notizen-feld::placeholder{color:#a3927d}
-.notizen-fuss{display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:var(--sans,-apple-system,"Segoe UI",system-ui,sans-serif);font-size:13px;color:var(--text-2,#bfae98)}
-.notizen-kopieren{background:var(--akzent,#d9a066);color:#241a12;font:600 15px var(--sans,-apple-system,"Segoe UI",system-ui,sans-serif);min-height:44px;padding:0 16px;white-space:nowrap;flex:none;border:0;cursor:pointer}
+.notizen-fuss{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-family:var(--sans,-apple-system,"Segoe UI",system-ui,sans-serif);font-size:.8125rem;color:var(--text-2,#bfae98)}
+.notizen-kopieren{background:var(--akzent,#d9a066);color:#241a12;font:600 .9375rem var(--sans,-apple-system,"Segoe UI",system-ui,sans-serif);min-height:44px;padding:0 16px;white-space:nowrap;flex:none;border:0;cursor:pointer}
 .notizen-lasche:focus-visible,.notizen-zu:focus-visible,.notizen-kopieren:focus-visible,.notizen-feld:focus-visible{outline:2px solid var(--akzent,#d9a066);outline-offset:2px}
-@media(max-width:700px){
+@media(max-width:43.75em){
   .notizen-lasche{top:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:none;writing-mode:horizontal-tb;padding:0 16px;min-height:46px}
 }
