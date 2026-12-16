@@ -12,10 +12,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Callable
 
-from fetcher.feeds import Meldung
+from fetcher.feeds import ENGLISCH, Meldung, erkenne_sprache
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
-ZEITLIMIT_KI = 120
+ZEITLIMIT_KI = 300  # Sekunden je Aufruf, gilt für Ausgabe und Modelltest
 MAX_ANTWORT_BYTES = 1_000_000
 MAX_TITEL = 160
 ANFANG = "<<<MATERIAL_ANFANG>>>"
@@ -499,22 +499,19 @@ def frage_ollama(modell: str, prompt: str, zeitlimit: float | None = None) -> di
 _VERBOTEN = re.compile(r"<|>|https?|www\.", re.I)
 _FUSSNOTE = re.compile(r"[\s*†‡]+$")  # Fußnotenzeichen am Ende, z. B. "Rabatt*"
 
-# Häufige englische Funktionswörter. Wörter, die auch deutsch sind (in, an, was, will, as), stehen bewusst nicht darin.
-_ENGLISCH = frozenset("""the of and with for from is are were that this its after how why what has have been be by at on to
-their they it who which not can could may would should than into about over more new""".split())
-
 
 def _woerter(s: str) -> list[str]:
     return re.findall(r"[^\W\d_]+", s.lower())
 
 
 def _nicht_uebersetzt(titel: str, m: Meldung) -> bool:
-    """Titel gleich dem Originaltitel einer fremdsprachigen Quelle oder überwiegend englisch (mindestens 2 und
+    """Titel gleich dem Originaltitel einer fremdsprachigen Meldung (außer sie ist erkennbar deutsch) oder überwiegend englisch (mindestens 2 und
     mindestens ein Viertel der Wörter sind englische Funktionswörter). Namen und Fachwörter zählen nicht."""
-    if m.sprache != "de" and _woerter(titel) == _woerter(m.titel):
+    if (m.sprache != "de" and _woerter(titel) == _woerter(m.titel)
+            and erkenne_sprache(f"{m.titel} {m.text}", m.sprache) != "de"):
         return True
     w = _woerter(titel)
-    treffer = sum(1 for x in w if x in _ENGLISCH)
+    treffer = sum(1 for x in w if x in ENGLISCH)
     return treffer >= 2 and treffer * 4 >= len(w)
 
 

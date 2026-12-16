@@ -43,6 +43,11 @@ class Meldung:
     lizenz_url: str = ""
 
 
+def pruefsumme(m: Meldung) -> str:
+    """Kurzer Wert über Originaltitel und Text. Ändert sich eines davon, gilt die frühere KI-Überschrift nicht mehr."""
+    return hashlib.sha256(json.dumps([m.titel, m.text]).encode("utf-8")).hexdigest()[:16]
+
+
 def _anteil(quelle: dict) -> float:
     w = quelle.get("max_anteil", 1.0)
     if type(w) not in (int, float) or not 0 < w <= 1:  # auch NaN fällt durch
@@ -181,6 +186,31 @@ def _lizenz(quelle: dict) -> tuple[str, str]:
             url if isinstance(url, str) and url.startswith("https://") else "")
 
 
+# Häufige Funktionswörter. Wörter, die es in beiden Sprachen gibt (in, an, was, war, will, hat, am, also), fehlen bewusst.
+ENGLISCH = frozenset("""the of and with for from is are were that this its after how why what has have been be by at on to
+their they it who which not can could may would should than into about over more new""".split())
+_DEUTSCH = frozenset("""der die das den dem des und oder ist sind wird werden wurde nicht ein eine einen einem einer mit für
+auf von vom zu zum zur im bei nach über aus dass als wie auch sich""".split())
+_EU_SPRACHE = re.compile(r"https://ec\.europa\.eu/commission/presscorner/detail/([a-z]{2})/", re.I)
+
+
+def erkenne_sprache(text: str, sonst: str) -> str:
+    """"de" oder "en" nach der Mehrheit der Funktionswörter, bei Gleichstand `sonst`."""
+    woerter = re.findall(r"[^\W\d_]+", text.lower())
+    de = sum(w in _DEUTSCH for w in woerter)
+    en = sum(w in ENGLISCH for w in woerter)
+    return sonst if de == en else "de" if de > en else "en"
+
+
+def _sprache(quelle: dict, url: str, titel: str, text: str) -> str:
+    eu = _EU_SPRACHE.match(url)
+    if eu:
+        return eu.group(1).lower()
+    if quelle.get("sprache_pruefen") is True:
+        return erkenne_sprache(f"{titel} {text}", quelle["sprache"])
+    return quelle["sprache"]
+
+
 def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
     """Wandelt Feed-Bytes in Meldungen um. Wirft bei kaputtem XML (ValueError/ParseError)."""
     if re.search(rb"<!ENTITY", xml, re.I):
@@ -196,13 +226,14 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
         zeit = _zeit(e)
         if not titel or zeit is None or not url.lower().startswith("https://"):
             continue
+        text = _text(e)
         ergebnis.append(Meldung(
             id=hashlib.sha256(url.encode("utf-8")).hexdigest()[:12],
             bereich=quelle["bereich"],
             quelle=quelle["name"],
-            sprache=quelle["sprache"],
+            sprache=_sprache(quelle, url, titel, text),
             titel=titel,
-            text=_text(e),
+            text=text,
             url=url,
             zeit=zeit,
             ki=quelle.get("ki") is True,

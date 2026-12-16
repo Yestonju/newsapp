@@ -1,6 +1,6 @@
 """Eine Ausgabe bauen und speichern. Nur Standardbibliothek.
 
-Format: siehe .superpowers/sdd/PLAN/task-5-brief.md. Lesbare Ausgaben liegen in `ausgabe/` und werden nie
+Format: siehe Rückgabe von `baue` und tests/test_ausgabe.py. Lesbare Ausgaben liegen in `ausgabe/` und werden nie
 committet; die Verschlüsselung nach `app/data/` ist ein eigener Schritt.
 """
 import json
@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from fetcher.auswahl import BEREICHE, HAUPTBEREICHE
-from fetcher.feeds import Meldung
+from fetcher.feeds import Meldung, pruefsumme
 from fetcher.texte import Text
 
 WIEN = ZoneInfo("Europe/Vienna")
@@ -117,6 +117,7 @@ def baue(slot_id: str, auswahl: dict, texte: dict[str, Text], jetzt: datetime | 
                     "zeit": m.zeit.astimezone(timezone.utc).isoformat(), "sprache": m.sprache, "ki": t.ki,
                     "wichtig": t.wichtig, "bewertet": t.bewertet,
                     "autor": m.autor, "lizenz": m.lizenz, "lizenz_url": m.lizenz_url,
+                    "pruefsumme": pruefsumme(m) if m.ki else "",  # für die Wiederverwendung in main.py
                 }
     return {"id": slot_id, "erstellt": jetzt.astimezone(WIEN).isoformat(timespec="seconds"),
             "titelseite": titelseite, "themen": {b: ids(themen[b]) for b in BEREICHE}, "meldungen": meldungen}

@@ -8,7 +8,7 @@ from unittest import mock
 from fetcher import ausgabe
 from fetcher.auswahl import BEREICHE, HAUPTBEREICHE
 from fetcher.ausgabe import baue, slot, speichere
-from fetcher.feeds import Meldung
+from fetcher.feeds import Meldung, pruefsumme
 from fetcher.texte import Text
 
 JETZT = datetime(2026, 12, 16, 6, 58, tzinfo=timezone(timedelta(hours=1)))
@@ -140,8 +140,14 @@ class Baue(unittest.TestCase):
         self.assertEqual(a["meldungen"][m.id], {
             "bereich": "medizin", "titel": m.titel, "text": m.text, "quelle": "Q", "url": m.url,
             "zeit": "2026-12-16T05:00:00+00:00", "sprache": "de", "ki": False, "wichtig": 4,
-            "bewertet": False, "autor": "", "lizenz": "", "lizenz_url": "",
+            "bewertet": False, "autor": "", "lizenz": "", "lizenz_url": "", "pruefsumme": pruefsumme(m),
         })
+
+    def test_pruefsumme_nur_bei_quellen_mit_ki(self):
+        e = mel("medizin")
+        e[0][0].ki = False
+        a, _ = bau([e])
+        self.assertEqual(a["meldungen"][e[0][0].id]["pruefsumme"], "")
 
     def test_meldung_ohne_text_entfaellt(self):
         (m, n), t = mel("medizin")

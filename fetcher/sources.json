@@ -276,6 +276,7 @@
     "sprache": "en",
     "url": "https://verfassungsblog.de/feed/",
     "ki": true,
+    "sprache_pruefen": true,
     "lizenz": "CC BY-SA 4.0",
     "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/"
   },

@@ -316,6 +316,13 @@ class Runde2Test(unittest.TestCase):
         self.assertIsNone(t)
         self.assertIn("Titel leer", err)
 
+    def test_deutsche_meldung_in_englischer_quelle_bleibt(self):
+        m = meldung("Extrem rechts und bewaffnet", "Wann dürfen Behörden die Waffen entziehen und was sagt das Gesetz?",
+                    sprache="en")
+        t, err = lauf(m, antwort(titel=m.titel))
+        self.assertIsNotNone(t)
+        self.assertEqual((t.titel, t.bewertet, err), (m.titel, True, ""))
+
     def test_nicht_uebersetzt_gleicher_titel(self):
         m = meldung(titel="Prices fall in Austria", text="Prices fell 2 percent.", sprache="en")
         t, err = lauf(m, antwort(titel="Prices fall in Austria"))
@@ -672,6 +679,9 @@ class OllamaTest(unittest.TestCase):
         self.server.verhalten = "fehler"
         with self.assertRaises(OSError):
             frage_ollama("m", "p")
+
+    def test_ein_zeitlimit_fuer_alle_aufrufe(self):
+        self.assertEqual(texte.ZEITLIMIT_KI, 300)
 
     def test_zeitlimit_wirft(self):
         self.server.verhalten = "warten"

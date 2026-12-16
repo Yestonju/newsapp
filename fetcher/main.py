@@ -1,6 +1,7 @@
 """Eine Ausgabe erstellen: Feeds lesen, auswählen, Überschriften prüfen, speichern.
 
 Aufruf: python -m fetcher.main [--modell NAME]   (oder Umgebungsvariable NEWS_MODELL)
+Umgebungsvariable NEWS_MAX_MINUTEN: Zeit für alle KI-Aufrufe zusammen (Standard 40, Grenzen 5 bis 60).
 Ausgabe im Protokoll nur mit Zahlen, Quellennamen und Fehlerarten, nie mit Überschriften oder Texten.
 Exit 0: Ausgabe geschrieben oder existiert schon. Exit 1: zu viele Quellen ausgefallen oder nichts übrig.
 """
@@ -15,14 +16,28 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fetcher import ausgabe, auswahl
-from fetcher.feeds import Meldung, lade_alle, lade_quellen
+from fetcher.feeds import Meldung, lade_alle, lade_quellen, pruefsumme
 from fetcher.texte import Text, frage_ollama, schreibe
 
 ORDNER = Path(__file__).resolve().parent.parent / "ausgabe"
 MAX_AUFRUFE = 60
-MAX_SEKUNDEN = 40 * 60
+MAX_MINUTEN = 40
+MAX_MINUTEN_GRENZEN = (5, 60)
 MAX_KANDIDATEN = 12
 FEHLER_IN_FOLGE = 3
+
+
+def max_sekunden() -> int:
+    """Zeit für alle KI-Aufrufe: MAX_MINUTEN oder NEWS_MAX_MINUTEN (ganze Minuten, auf die Grenzen gesetzt)."""
+    roh = os.environ.get("NEWS_MAX_MINUTEN", "").strip()
+    minuten = MAX_MINUTEN
+    if roh:
+        try:
+            minuten = int(roh)
+        except ValueError:
+            print(f"NEWS_MAX_MINUTEN ist keine ganze Zahl: {MAX_MINUTEN} Minuten", file=sys.stderr)
+    unten, oben = MAX_MINUTEN_GRENZEN
+    return max(unten, min(oben, minuten)) * 60
 
 
 class _KeineKi(Exception):
@@ -39,8 +54,8 @@ def _ohne_ki(m: Meldung) -> Text | None:
         return schreibe(m, "", _keine_ki)
 
 
-def _lies_ausgabe(pfad: Path) -> dict[str, tuple[str, int, bool, bool]]:
-    """Meldungen einer früheren Ausgabe: id -> (titel, wichtig, ki, bewertet). Wirft ValueError, wenn die Datei
+def _lies_ausgabe(pfad: Path) -> dict[str, tuple[str, int, bool, bool, str]]:
+    """Meldungen einer früheren Ausgabe: id -> (titel, wichtig, ki, bewertet, pruefsumme). Wirft ValueError, wenn die Datei
     kein gültiges Format hat. Einträge mit leerem Titel werden nicht übernommen."""
     daten = json.loads(pfad.read_text(encoding="utf-8"))
     if not isinstance(daten, dict) or not isinstance(daten.get("meldungen"), dict):
@@ -54,12 +69,13 @@ def _lies_ausgabe(pfad: Path) -> dict[str, tuple[str, int, bool, bool]]:
                 or type(ki) is not bool or type(bewertet) is not bool):
             raise ValueError("Format")
         if titel.strip():
-            ergebnis[id_] = (titel, wichtig, ki, bewertet)
+            summe = x.get("pruefsumme")  # fehlt in älteren Ausgaben: leer, dann keine Wiederverwendung
+            ergebnis[id_] = (titel, wichtig, ki, bewertet, summe if isinstance(summe, str) else "")
     return ergebnis
 
 
-def frueher(ordner: Path) -> dict[str, tuple[str, int, bool, bool]]:
-    """id -> (titel, wichtig, ki, bewertet) aus der neuesten früheren Ausgabe, die die Meldung enthält.
+def frueher(ordner: Path) -> dict[str, tuple[str, int, bool, bool, str]]:
+    """id -> (titel, wichtig, ki, bewertet, pruefsumme) aus der neuesten früheren Ausgabe, die die Meldung enthält.
     Ungültige Dateien werden übersprungen; im Protokoll steht nur der Dateiname."""
     gefunden = {}
     for kennung in ausgabe.ausgaben_in(ordner):
@@ -88,20 +104,25 @@ def _kandidaten(vor: dict, schon: set) -> list[Meldung]:
     return ergebnis
 
 
-def erstelle_texte(vor: dict, modell: str | None, frage, uhr, alt: dict) -> dict[str, Text]:
+def erstelle_texte(vor: dict, modell: str | None, frage, uhr, alt: dict, sekunden: float) -> dict[str, Text]:
+    """Texte je Meldung, höchstens `sekunden` für KI-Aufrufe. Frühere KI-Ergebnisse gelten nur, wenn Originaltitel
+    und Text gleich geblieben sind. Quellen ohne KI zeigen immer die aktuelle Überschrift."""
     texte: dict[str, Text] = {}
     alle = [m for liste in vor.values() for m, _ in liste]
     for m in alle:
-        if m.id in alt and (alt[m.id][3] or not m.ki):  # nur bewertete KI-Ergebnisse, Quellen ohne KI immer
-            titel, wichtig, ki, bewertet = alt[m.id]
+        if not m.ki or m.id not in alt:
+            continue
+        titel, wichtig, ki, bewertet, summe = alt[m.id]
+        if bewertet and summe == pruefsumme(m):
             texte[m.id] = Text(titel, m.text, wichtig, False, ki, bewertet)
     offen = [m for m in alle if m.id not in texte]
     reihum = _kandidaten(vor, set(texte))
     start = uhr()
-    zustand = {"aufrufe": 0, "fehler": 0, "tot": modell is None}
+    zustand = {"aufrufe": 0, "fehler": 0, "tot": modell is None, "langsamster": 0.0}
 
     def echt(name, prompt):
         zustand["aufrufe"] += 1
+        beginn = uhr()
         try:
             antwort = frage(name, prompt)
         except Exception as e:
@@ -111,12 +132,16 @@ def erstelle_texte(vor: dict, modell: str | None, frage, uhr, alt: dict) -> dict
                 print(f"Ollama nicht erreichbar ({type(e).__name__}) nach {FEHLER_IN_FOLGE} Fehlern in Folge: "
                       "keine weiteren KI-Aufrufe in diesem Lauf", file=sys.stderr)
             raise
+        finally:
+            zustand["langsamster"] = max(zustand["langsamster"], uhr() - beginn)
         zustand["fehler"] = 0
         return antwort
 
     mit_ki = set()
     for m in reihum:
-        if zustand["tot"] or zustand["aufrufe"] >= MAX_AUFRUFE or uhr() - start >= MAX_SEKUNDEN:
+        uebrig = sekunden - (uhr() - start)
+        if (zustand["tot"] or zustand["aufrufe"] >= MAX_AUFRUFE
+                or uebrig <= 0 or uebrig < zustand["langsamster"]):  # der nächste Aufruf könnte nicht fertig werden
             break
         mit_ki.add(m.id)
         t = schreibe(m, modell, echt)
@@ -160,7 +185,7 @@ def main(argv=None, *, jetzt=None, lade=None, frage=None, ordner=None, uhr=None)
         return 1
 
     vor = auswahl.vorauswahl(meldungen, jetzt)
-    texte = erstelle_texte(vor, modell, frage, uhr, frueher(ordner))
+    texte = erstelle_texte(vor, modell, frage, uhr, frueher(ordner), max_sekunden())
     fertig = ausgabe.baue(kennung, vor, texte, jetzt)
     if not fertig["meldungen"]:
         print("Fehler: keine Meldung übrig, keine neue Ausgabe", file=sys.stderr)

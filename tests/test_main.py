@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fetcher import main as hauptprogramm
-from fetcher.feeds import Meldung, lade_quellen
+from fetcher.feeds import Meldung, lade_quellen, pruefsumme
 
 JETZT = datetime(2026, 12, 16, 5, 43, tzinfo=timezone.utc)  # 06:43 Wien -> Slot 2026-12-16-08
 SLOT = "2026-12-16-08"
@@ -37,6 +37,7 @@ class Basis(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("NEWS_MODELL", None)
+        os.environ.pop("NEWS_MAX_MINUTEN", None)
 
     def lade_mit(self, meldungen, ausgefallen=()):
         def lade(quellen):
@@ -179,12 +180,51 @@ class Budget(Basis):
 
         def frage(modell, prompt):
             self.aufrufe.append(prompt)
-            uhr["t"] += 700  # 4. Aufruf liegt bei 2100 s, 5. bei 2800 s
+            uhr["t"] += 700  # nach 3 Aufrufen sind 300 s übrig, weniger als der langsamste Aufruf
             return gute_antwort(modell, prompt)
         liste = [mel(i, quelle=f"Q{i}") for i in range(1, 10)]
         self.lauf(liste, frage=frage, uhr=lambda: uhr["t"])
-        self.assertEqual(len(self.aufrufe), 4)
-        self.assertEqual(len(self.ausgabe()["meldungen"]), 4)  # Rest ist en und ohne KI -> entfällt
+        self.assertEqual(len(self.aufrufe), 3)
+        self.assertEqual(len(self.ausgabe()["meldungen"]), 3)  # Rest ist en und ohne KI -> entfällt
+
+    def lauf_mit_dauern(self, dauern, minuten=None):
+        """Jeder KI-Aufruf dauert so lange wie angegeben; None heißt Fehler nach 300 s."""
+        uhr, rest = {"t": 0.0}, list(dauern)
+
+        def frage(modell, prompt):
+            self.aufrufe.append(prompt)
+            d = rest.pop(0)
+            uhr["t"] += 300 if d is None else d
+            if d is None:
+                raise TimeoutError()
+            return gute_antwort(modell, prompt)
+        self.aufrufe.clear()
+        (self.ordner / f"{SLOT}.json").unlink(missing_ok=True)
+        umgebung = {} if minuten is None else {"NEWS_MAX_MINUTEN": minuten}
+        with mock.patch.dict(os.environ, umgebung):
+            self.lauf([mel(i, quelle=f"Q{i}") for i in range(1, 12)], frage=frage, uhr=lambda: uhr["t"])
+        return len(self.aufrufe)
+
+    def test_langsamster_aufruf_zaehlt_nicht_der_letzte(self):
+        self.assertEqual(self.lauf_mit_dauern([900, 10, 700, 10, 10, 10, 10, 10, 10, 10, 10]), 3)  # 790 übrig, unter 900
+
+    def test_genau_genug_zeit_reicht(self):
+        self.assertEqual(self.lauf_mit_dauern([600] * 11), 4)
+
+    def test_fehlgeschlagener_aufruf_zaehlt_als_dauer(self):
+        self.assertEqual(self.lauf_mit_dauern([None] + [50] * 10, minuten="10"), 2)  # nach 350 s sind 250 übrig, unter 300
+
+    def test_minuten_aus_umgebung_mit_grenzen(self):
+        for wert, erwartet in (("5", 5), ("60", 60), ("1", 5), ("500", 60), ("", 40), ("viel", 40), ("nan", 40)):
+            with self.subTest(wert=wert), mock.patch.dict(os.environ, {"NEWS_MAX_MINUTEN": wert}), \
+                    redirect_stderr(io.StringIO()):
+                self.assertEqual(hauptprogramm.max_sekunden(), erwartet * 60)
+        with mock.patch.dict(os.environ):
+            os.environ.pop("NEWS_MAX_MINUTEN", None)
+            self.assertEqual(hauptprogramm.max_sekunden(), 40 * 60)
+
+    def test_umgebung_wirkt_im_lauf(self):
+        self.assertEqual(self.lauf_mit_dauern([100] * 11, minuten="5"), 3)
 
     def test_nach_budget_deutsche_originale_mit_wichtig_3(self):
         liste = [mel(i, bereich="medizin", sprache="de", quelle=f"Q{i}") for i in range(1, 16)]
@@ -201,9 +241,10 @@ def alt_datei(ordner, slot_, meldungen):
     (ordner / f"{slot_}.json").write_text(json.dumps({"id": slot_, "meldungen": meldungen}), encoding="utf-8")
 
 
-def eintrag(titel="Alter KI Titel", wichtig=5, ki=True, bewertet=True):
+def eintrag(titel="Alter KI Titel", wichtig=5, ki=True, bewertet=True, zu=None):
+    """Meldung in einer früheren Ausgabe. `zu`: Feed-Meldung, deren Titel und Text damals gleich waren."""
     return {"bereich": "medizin", "titel": titel, "text": "x", "quelle": "Q", "url": "u", "zeit": "z",
-            "sprache": "en", "ki": ki, "wichtig": wichtig, "bewertet": bewertet}
+            "sprache": "en", "ki": ki, "wichtig": wichtig, "bewertet": bewertet, "pruefsumme": pruefsumme(zu or mel(1))}
 
 
 class Wiederverwendung(Basis):
@@ -235,11 +276,50 @@ class Wiederverwendung(Basis):
         self.lauf([mel(1)])
         self.assertEqual(len(self.aufrufe), 1)
 
-    def test_quelle_ohne_ki_wird_wiederverwendet_auch_unbewertet(self):
-        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag("Original", 3, ki=False, bewertet=False)})
-        self.lauf([mel(1, sprache="de", ki=False)])
-        self.assertEqual(self.aufrufe, [])
-        self.assertEqual(self.ausgabe()["meldungen"][f"{1:012d}"]["titel"], "Original")
+    def test_quelle_ohne_ki_nimmt_immer_die_aktuelle_ueberschrift(self):
+        for bewertet in (False, True):
+            with self.subTest(bewertet=bewertet):
+                neu = mel(1, sprache="de", ki=False, titel="Zwölf Tote bei Unglück")
+                alt_datei(self.ordner, "2026-12-15-20",
+                          {neu.id: eintrag("Drei Tote bei Unglück", 3, ki=False, bewertet=bewertet, zu=neu)})
+                (self.ordner / f"{SLOT}.json").unlink(missing_ok=True)
+                self.lauf([neu])
+                self.assertEqual(self.aufrufe, [])
+                self.assertEqual(self.ausgabe()["meldungen"][neu.id]["titel"], "Zwölf Tote bei Unglück")
+
+    def test_geaenderter_titel_oder_text_wird_neu_gefragt(self):
+        alt = mel(1, titel="Three dead in accident")
+        anderer_text = mel(1, titel="Three dead in accident")
+        anderer_text.text = "Twelve people died."
+        for neu in (mel(1, titel="Twelve dead in accident"), anderer_text):
+            with self.subTest(titel=neu.titel):
+                self.aufrufe.clear()
+                alt_datei(self.ordner, "2026-12-15-20", {neu.id: eintrag("Drei Tote", zu=alt)})
+                (self.ordner / f"{SLOT}.json").unlink(missing_ok=True)
+                self.lauf([neu])
+                self.assertEqual(len(self.aufrufe), 1)
+                self.assertEqual(self.ausgabe()["meldungen"][neu.id]["titel"], "Sachliche Meldung")
+
+    def test_alte_ausgabe_ohne_gueltige_pruefsumme_wird_neu_gefragt(self):
+        for wert in (None, "", 5):
+            with self.subTest(wert=wert):
+                self.aufrufe.clear()
+                e = eintrag()
+                if wert is None:
+                    del e["pruefsumme"]
+                else:
+                    e["pruefsumme"] = wert
+                alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": e})
+                (self.ordner / f"{SLOT}.json").unlink(missing_ok=True)
+                self.assertEqual(self.lauf([mel(1)]), 0)
+                self.assertEqual(len(self.aufrufe), 1)
+
+    def test_zweiter_lauf_verwendet_eigene_ausgabe(self):
+        self.lauf([mel(1)])
+        (self.ordner / f"{SLOT}.json").rename(self.ordner / "2026-12-15-20.json")
+        self.lauf([mel(1)])
+        self.assertEqual(len(self.aufrufe), 1)
+        self.assertEqual(self.ausgabe()["meldungen"][f"{1:012d}"]["titel"], "Sachliche Meldung")
 
     def test_leerer_titel_wird_nicht_uebernommen(self):
         for leer in ("", "   "):

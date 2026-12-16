@@ -1,7 +1,7 @@
 """Modelltest: dieselben 30 Meldungen mit einem Ollama-Modell durch `schreibe` schicken und messen.
 
 Aufruf:
-  python -m fetcher.modelltest --modell qwen3:8b --aus tests/daten/modelltest.json [--zeitlimit 300]
+  python -m fetcher.modelltest --modell qwen3:8b --aus tests/daten/modelltest.json
   python -m fetcher.modelltest --sammle ergebnis --md docs/MODELLTEST.md --aus tests/daten/modelltest.json
 Der zweite Aufruf baut nur den Bericht, auch aus alten Ergebnisdateien und ohne neuen Lauf. Autor und Lizenz kommen
 dabei immer aus der Datendatei, zugeordnet nach der Nummer (id).
@@ -260,7 +260,7 @@ def main(argv=None) -> int:
     p.add_argument("--modell", help="Ollama-Modellname, z. B. qwen3:8b")
     p.add_argument("--nach", help="Ergebnisdatei (Standard: ergebnis/<modell>.json)")
     p.add_argument("--zeitlimit", type=float, default=None,
-                   help="Sekunden je KI-Aufruf (Standard: ZEITLIMIT_KI), für große Modelle auf langsamer CPU")
+                   help="Sekunden je KI-Aufruf (Standard: ZEITLIMIT_KI, wie im echten Lauf)")
     p.add_argument("--sammle", help="Ordner mit Ergebnisdateien: Bericht bauen statt messen")
     p.add_argument("--md", default="docs/MODELLTEST.md", help="Berichtsdatei für --sammle")
     a = p.parse_args(argv)

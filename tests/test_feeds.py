@@ -156,6 +156,60 @@ class AutorTest(unittest.TestCase):
         self.assertTrue(a.endswith(" u. a."))
 
 
+def rss_text(titel, text="", url="https://e.org/1"):
+    return rss(f"<item><title>{titel}</title><link>{url}</link><description>{text}</description>"
+               "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+
+
+class SpracheJeMeldungTest(unittest.TestCase):
+    DE = ("Befreiung", "An dem Tag, als die Regierung zurücktrat, war nicht klar, wie es mit dem Gesetz weitergeht.")
+    EN = ("Liberation", "On the day the government resigned, it was not clear what would happen to the law.")
+
+    def sprache(self, xml, **zusatz):
+        (m,) = lies_feed(xml, {**QUELLE, **zusatz})
+        return m.sprache
+
+    def test_eu_nach_adresse(self):
+        basis = "https://ec.europa.eu/commission/presscorner/detail/"
+        self.assertEqual(self.sprache(rss_text("T", url=basis + "en/ip_26_1")), "en")
+        self.assertEqual(self.sprache(rss_text("T", url=basis + "de/ip_26_1")), "de")
+        self.assertEqual(self.sprache(rss_text("T", url="https://ec.europa.eu/commission/presscorner/x")), "de")
+
+    def test_adresse_zaehlt_nur_beim_eu_presseraum(self):
+        self.assertEqual(self.sprache(rss_text("T", url="https://e.org/detail/en/1")), "de")
+
+    def test_funktionswoerter(self):
+        for grund in ("de", "en"):
+            self.assertEqual(self.sprache(rss_text(*self.DE), sprache=grund, sprache_pruefen=True), "de")
+            self.assertEqual(self.sprache(rss_text(*self.EN), sprache=grund, sprache_pruefen=True), "en")
+
+    def test_gemischte_texte_nach_mehrheit(self):
+        de = ("Die Grenzen des Rule of Law", "Der Gerichtshof hat mit dem Urteil zum Rule of Law die Praxis für "
+              "die Mitgliedstaaten geändert und das Verfahren neu geordnet.")
+        en = ("The Bundesverfassungsgericht and the Grundgesetz", "The court of Karlsruhe ruled that the Gesetz über die "
+              "Wahl is not compatible with the constitution.")
+        self.assertEqual(self.sprache(rss_text(*de), sprache="en", sprache_pruefen=True), "de")
+        self.assertEqual(self.sprache(rss_text(*en), sprache="de", sprache_pruefen=True), "en")
+
+    def test_unentschieden_oder_ohne_feld_gilt_die_quelle(self):
+        self.assertEqual(self.sprache(rss_text("Karlsruhe 2026"), sprache="en", sprache_pruefen=True), "en")
+        self.assertEqual(self.sprache(rss_text(*self.DE), sprache="en"), "en")
+        self.assertEqual(self.sprache(rss_text(*self.DE), sprache="en", sprache_pruefen="ja"), "en")
+
+    def test_nur_verfassungsblog_wird_geprueft(self):
+        self.assertEqual([q["name"] for q in feeds.lade_quellen() if q.get("sprache_pruefen")], ["Verfassungsblog"])
+
+
+class PruefsummeTest(unittest.TestCase):
+    def test_haengt_von_titel_und_text_ab(self):
+        def p(titel, text):
+            return feeds.pruefsumme(lies_feed(rss_text(titel, text), QUELLE)[0])
+        self.assertEqual(p("Drei Tote", "Text"), p("Drei Tote", "Text"))
+        self.assertRegex(p("Drei Tote", "Text"), r"^[0-9a-f]{16}$")
+        self.assertEqual(len({p("Drei Tote", "Text"), p("Zwölf Tote", "Text"), p("Drei Tote", "Text neu"),
+                              p("Drei", "Tote Text")}), 4)
+
+
 class LizenzTest(unittest.TestCase):
     def test_aus_quelle(self):
         (m,) = lies_feed(RSS, {**QUELLE, "lizenz": "CC BY 4.0", "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"})
