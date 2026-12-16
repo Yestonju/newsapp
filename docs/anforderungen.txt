@@ -1,0 +1,50 @@
+ANFORDERUNGEN NEWSAPP
+Jede Nummer ist eine Anfrage, umgeschrieben als Aufforderung. Doppeltes ist zusammengefasst.
+
+LEITZIEL
+21. Wähle Inhalte so aus, dass man nach dem Lesen auf dem neuesten Stand ist:
+    "Ich möchte einfach up to date sein mit dem, was so passiert."
+
+TECHNIK
+1.  Baue eine komfortable Newsapp, die auf dem iPhone und auf dem Windows-PC läuft.
+2.  Setze sie als Web-App mit GitHub um. Es dürfen keine Kosten entstehen.
+3.  Sorge dafür, dass die App am iPhone ohne eigenen Server und ohne eingeschalteten PC funktioniert.
+4.  Veröffentliche täglich drei Ausgaben: um 8, 14 und 20 Uhr.
+5.  Zeige beim Öffnen immer die letzte fertige Ausgabe, z. B. um 10 Uhr die von 8 Uhr.
+
+ARBEITSWEISE
+6.  Lege eine klare Ordnerstruktur an und zeige sie als Ordnerbaum.
+7.  Sichere jeden größeren Schritt mit einem Git-Commit. Lege keine NOTES.md an.
+8.  Halte nach jedem größeren Schritt in HANDOFF.md fest, was gemacht wurde und was zu übergeben ist,
+    damit Antigravity weiterarbeiten kann.
+9.  Schreibe jede neue Anfrage als Aufforderung mit 1-2 Zeilen in diese Datei.
+    Fasse Doppeltes zusammen und frage nach, wenn sich Anfragen überschneiden.
+
+DESIGN
+10. Gestalte die App hochwertig und zurückhaltend, auf hohem Niveau.
+    Verwende die Angaben zur Zielperson nur für den Geschmack, nie in der App selbst.
+11. Gestalte sie wie eine kantige, angenehme Zeitung, nicht wie Werbung.
+12. Verwende einen Dark Mode mit holzigem Gefühl, vor allem auf der Titelseite. Nimm kein reines Schwarz.
+
+TITELSEITE
+13. Zeige oben nur die wichtigsten und interessantesten Meldungen aus Medizin, Psychologie,
+    Wissenschaft und Weltpolitik, kurz und seriös.
+14. Fächere diese vier Bereiche beim Runterscrollen in eigenen Spalten weiter auf.
+22. Zeige zusätzlich einen kleinen Block "Außerdem wichtig" mit 2-3 Meldungen
+    aus allen übrigen Bereichen.
+
+THEMEN-TAB
+15. Baue oben Tabs ein, mit denen man zwischen den Ansichten wechselt.
+16. Baue einen Tab mit deutlich mehr News aus vielen Bereichen.
+    Gib ihm statt "Threads" einen passenden deutschen Namen.
+17. Baue dort kleine Knöpfe mit schönem Icon ein, die per Klick nach Bereich filtern.
+    Biete deutlich mehr Bereiche als auf der Titelseite an, aber keine Knöpfe für einzelne Firmen.
+
+ÜBERSCHRIFTEN
+18. Entferne Werbung und Anreißer aus Überschriften und formuliere sie informativ.
+    Behalte das Original nur, wo es schon sachlich ist oder nötig ist.
+
+NOTIZEN
+19. Baue an der Seite einen Notizen-Tab ein, in den man jederzeit Vorschläge und Kritik schreiben kann.
+20. Speichere die Notizen dauerhaft, ohne dass sie die App beeinflussen.
+    Mache sie kopierbar, damit sie später als Feedback ausgewertet werden können.

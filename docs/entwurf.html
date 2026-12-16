@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a211a">
+<title>Newsapp – Design-Entwurf</title>
+<style>
+:root{
+  --holz:#2a211a; --holz-tief:#231b15; --brett:#34291f; --fuge:#4d3d2f; --kante:#7d6248;
+  --text:#eadfce; --text-2:#bfae98; --akzent:#d9a066;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--holz);color-scheme:dark}
+body{font-family:var(--serif);color:var(--text);line-height:1.5;font-size:17px;min-height:100vh;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square;stroke-linejoin:miter;flex:none}
+
+/* Kopf: Holzbrett mit Maserung */
+.kopf{position:relative;background:var(--brett);border-bottom:1px solid var(--kante);padding-top:env(safe-area-inset-top);overflow:hidden}
+.maserung{position:absolute;inset:0;width:100%;height:100%;opacity:.34;pointer-events:none}
+.innen{position:relative;max-width:1180px;margin:0 auto;padding:0 20px}
+.titelzeile{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:22px;padding-bottom:16px}
+.titelzeile h1{font-size:clamp(32px,6vw,52px);line-height:1;font-weight:700;letter-spacing:-.015em}
+.stand{font-family:var(--sans);font-size:13px;color:var(--text-2);text-align:right;line-height:1.4}
+
+/* Reiter */
+.leiste{position:sticky;top:0;z-index:5;background:var(--holz-tief);border-bottom:1px solid var(--fuge)}
+.leiste .innen{display:flex}
+.reiter{font-family:var(--sans);font-size:15px;font-weight:600;color:var(--text-2);padding:0 18px;min-height:48px;display:flex;align-items:center;gap:8px;border-bottom:3px solid transparent}
+.reiter:first-child{margin-left:-18px}
+.reiter[aria-selected=true]{color:var(--text);border-bottom-color:var(--akzent)}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 96px}
+
+/* Meldungen */
+.ressort{display:flex;align-items:center;gap:7px;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--akzent);margin-bottom:6px}
+.ressort svg{width:16px;height:16px}
+h2,h3{font-weight:700;line-height:1.2;text-wrap:balance;letter-spacing:-.005em}
+p{color:var(--text-2);text-wrap:pretty}
+.quelle{font-family:var(--sans);font-size:13px;color:var(--text-2);margin-top:10px}
+.quelle span{color:var(--text);text-decoration:underline;text-decoration-color:var(--kante);text-underline-offset:3px}
+.oben{display:grid;grid-template-columns:1.65fr 1fr;border-bottom:1px solid var(--kante);padding-bottom:30px}
+.aufmacher{padding-right:32px}
+.aufmacher h2{font-size:clamp(28px,4vw,44px);line-height:1.1;margin-bottom:14px}
+.aufmacher p:not(.quelle){font-size:19px;max-width:60ch}
+.neben{border-left:1px solid var(--fuge);padding-left:32px;display:grid;align-content:start}
+.neben article+article{border-top:1px solid var(--fuge);margin-top:18px;padding-top:18px}
+.neben h3{font-size:21px}
+.neben p:not(.quelle){font-size:16px;margin-top:6px}
+
+/* Außerdem wichtig */
+.ausserdem{border-bottom:1px solid var(--kante);padding:24px 0 28px}
+.ausserdem>h2{font-size:22px;margin-bottom:16px}
+.ausserdem>div{display:grid;grid-template-columns:repeat(3,1fr);gap:44px}
+.ausserdem h3{font-size:18px}
+.ausserdem p:not(.quelle){font-size:15.5px;margin-top:5px}
+
+/* Spalten */
+.spalten{display:grid;grid-template-columns:repeat(4,1fr);margin-top:30px}
+.spalte{padding:0 22px;border-left:1px solid var(--fuge)}
+.spalte:first-child{padding-left:0;border-left:0}
+.spalte:last-child{padding-right:0}
+.spalte>h2{display:flex;align-items:center;gap:9px;font-size:22px;padding-bottom:12px;border-bottom:1px solid var(--kante)}
+.spalte>h2 svg{color:var(--akzent)}
+.spalte article{padding:16px 0}
+.spalte article+article{border-top:1px solid var(--fuge)}
+.spalte h3{font-size:18px}
+.spalte article p:not(.quelle){font-size:15.5px;margin-top:5px}
+
+/* Themen */
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.knopf{display:flex;align-items:center;gap:9px;font-family:var(--sans);font-size:15px;min-height:44px;padding:0 14px;background:var(--brett);border:1px solid var(--fuge)}
+.knopf svg{color:var(--akzent)}
+.knopf[aria-pressed=true]{background:var(--akzent);border-color:var(--akzent);color:#241a12;font-weight:600}
+.knopf[aria-pressed=true] svg{color:#241a12}
+.mehr{display:none;border-color:var(--kante)}
+.mehr[aria-expanded=true] svg{transform:rotate(180deg)}
+.liste{max-width:760px}
+.liste article{display:grid;grid-template-columns:44px 1fr;gap:16px;padding:18px 0;border-top:1px solid var(--fuge)}
+.marke{width:44px;height:44px;display:grid;place-items:center;background:var(--brett);border:1px solid var(--fuge);color:var(--akzent)}
+.liste h3{font-size:20px}
+.liste p:not(.quelle){margin-top:4px;font-size:16px}
+
+/* Notizen */
+.lasche{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:8;writing-mode:vertical-rl;display:flex;align-items:center;gap:8px;font-family:var(--sans);font-size:14px;font-weight:600;background:var(--brett);border:1px solid var(--kante);border-right:0;padding:16px 11px;min-width:44px}
+dialog{position:fixed;inset:0 0 0 auto;width:min(420px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-left:1px solid var(--kante);background:var(--brett);color:var(--text);padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+dialog[open]{display:flex;flex-direction:column;gap:14px}
+dialog::backdrop{background:rgb(24 17 12/.6)}
+.dkopf{display:flex;justify-content:space-between;align-items:center}
+.dkopf h2{font-size:26px}
+.zu{min-width:44px;min-height:44px;display:grid;place-items:center;margin-right:-10px}
+textarea{flex:1;resize:none;width:100%;background:var(--holz-tief);color:var(--text);border:1px solid var(--fuge);border-radius:0;padding:14px;font:17px/1.55 var(--serif)}
+textarea::placeholder{color:#a3927d}
+.dfuss{display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:var(--sans);font-size:13px;color:var(--text-2)}
+.kopieren{background:var(--akzent);color:#241a12;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;white-space:nowrap;flex:none}
+
+@media(max-width:980px){.spalten{grid-template-columns:1fr 1fr;row-gap:34px}.spalte:nth-child(odd){padding-left:0;border-left:0}.spalte:nth-child(even){padding-right:0}}
+@media(max-width:700px){
+  main{padding-top:22px}
+  .mehr{display:flex}
+  .filter:not(.auf) .knopf[data-r]:nth-child(n+8):not([aria-pressed=true]){display:none}
+  .oben,.spalten,.ausserdem>div{grid-template-columns:1fr}
+  .ausserdem>div{gap:0}
+  .ausserdem article+article{border-top:1px solid var(--fuge);margin-top:16px;padding-top:16px}
+  .aufmacher{padding-right:0}
+  .neben{border-left:0;padding-left:0;border-top:1px solid var(--fuge);margin-top:24px;padding-top:20px}
+  .spalte,.spalte:last-child{padding:0;border:0}
+  .lasche{top:auto;bottom:calc(18px + env(safe-area-inset-bottom));transform:none;writing-mode:horizontal-tb;padding:0 16px;min-height:46px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="medizin" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
+  <symbol id="psychologie" viewBox="0 0 24 24"><path d="M8 21v-4H5v-4l-2-1 2-3c0-4 3-6 7-6 5 0 8 3 8 8 0 3-1 5-3 6v4"/><path d="M9 10h3v-3M12 10v4h3"/></symbol>
+  <symbol id="wissenschaft" viewBox="0 0 24 24"><path d="M9 3h6M10 3v7L4 21h16l-6-11V3M7 16h10"/></symbol>
+  <symbol id="weltpolitik" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></symbol>
+  <symbol id="technik" viewBox="0 0 24 24"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="umwelt" viewBox="0 0 24 24"><path d="M5 19C4 10 9 4 20 4c0 11-6 16-15 15zM4 21l9-10"/></symbol>
+  <symbol id="kultur" viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/></symbol>
+  <symbol id="alle" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M12 9v11"/></symbol>
+  <symbol id="inland" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6"/></symbol>
+  <symbol id="europa" viewBox="0 0 24 24"><path d="M5 21V3M5 4h14l-3 4 3 4H5"/></symbol>
+  <symbol id="wirtschaft" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6M20 16V5"/></symbol>
+  <symbol id="ki" viewBox="0 0 24 24"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></symbol>
+  <symbol id="weltraum" viewBox="0 0 24 24"><path d="M12 3c4 3 5 7 4 12H8C7 10 8 6 12 3zM8 12l-3 4v3l4-4M16 12l3 4v3l-4-4M12 18v3M12 8v2"/></symbol>
+  <symbol id="gesellschaft" viewBox="0 0 24 24"><path d="M6 4h4v5H6zM14 4h4v5h-4zM3 20v-7h8v7M13 20v-7h8v7"/></symbol>
+  <symbol id="ernaehrung" viewBox="0 0 24 24"><path d="M7 3v18M4 3v6h6V3M17 21V3c-3 2-4 6-4 10h4"/></symbol>
+  <symbol id="recht" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M4 7l-2 7h5L5 7M20 7l-3 7h5z"/></symbol>
+  <symbol id="bildung" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6M22 9v6"/></symbol>
+  <symbol id="geschichte" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5zM5 8v10M10 8v10M14 8v10M19 8v10M3 21h18M3 18h18"/></symbol>
+  <symbol id="sport" viewBox="0 0 24 24"><path d="M7 4h10v6c0 3-2 5-5 5s-5-2-5-5zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 15v5M8 20h8"/></symbol>
+  <symbol id="mehr" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="notiz" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+</svg>
+
+<header class="kopf">
+  <svg class="maserung" aria-hidden="true"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0035 .11" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 .07  0 0 0 0 .045  0 0 0 0 .03  2.6 0 0 0 -1"/></filter><rect width="100%" height="100%" filter="url(#f)"/></svg>
+  <div class="innen titelzeile">
+    <h1>Name offen</h1>
+    <div class="stand">Entwurf mit Beispieltexten<br>Ausgabe 8 Uhr</div>
+  </div>
+</header>
+
+<nav class="leiste"><div class="innen" role="tablist" aria-label="Ansicht">
+  <button class="reiter" role="tab" id="r-titel" aria-controls="titel" aria-selected="true">Titelseite</button>
+  <button class="reiter" role="tab" id="r-themen" aria-controls="themen" aria-selected="false">Themen</button>
+</div></nav>
+
+<main>
+  <section id="titel" role="tabpanel" aria-labelledby="r-titel"><div class="oben" id="oben"></div><section class="ausserdem" aria-labelledby="aw"><h2 id="aw">Außerdem wichtig</h2><div id="ausserdem"></div></section><div class="spalten" id="spalten"></div></section>
+  <section id="themen" role="tabpanel" aria-labelledby="r-themen" hidden><div class="filter" id="filter" role="group" aria-label="Nach Thema filtern"></div><div class="liste" id="liste" aria-live="polite"></div></section>
+</main>
+
+<button class="lasche" id="lasche"><svg class="i" aria-hidden="true"><use href="#notiz"/></svg>Notizen</button>
+<dialog id="notizen" aria-labelledby="nt">
+  <div class="dkopf"><h2 id="nt">Notizen</h2><button class="zu" id="zu" aria-label="Notizen schließen"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button></div>
+  <textarea id="feld" aria-label="Notizen" placeholder="Was fehlt, was stört, was gefällt?"></textarea>
+  <div class="dfuss"><span id="status" role="status">Wird auf diesem Gerät gespeichert</span><button class="kopieren" id="kopieren">Alles kopieren</button></div>
+</dialog>
+
+<script>
+// Wegwerf-Entwurf: alle Meldungen sind erfundene Beispieltexte.
+const R={medizin:"Medizin",psychologie:"Psychologie",wissenschaft:"Wissenschaft",weltpolitik:"Weltpolitik",inland:"Inland",europa:"Europa",wirtschaft:"Wirtschaft",technik:"Technik",ki:"KI",weltraum:"Weltraum",umwelt:"Umwelt und Klima",gesellschaft:"Gesellschaft",ernaehrung:"Ernährung",recht:"Recht",bildung:"Bildung",kultur:"Kultur",geschichte:"Geschichte",sport:"Sport"};
+const M=[
+ ["medizin","Beispiel: Neues Medikament senkt Blutdruck in Studie mit 4.000 Personen um 9 mmHg","Die Wirkung hielt zwölf Monate an. Häufigste Nebenwirkung war Schwindel. Ein Vergleich mit den üblichen Mitteln fehlt bisher."],
+ ["weltpolitik","Beispiel: 30 Staaten einigen sich auf gemeinsame Regeln für Seewege","Das Abkommen gilt ab Juli. Drei große Handelsnationen haben nicht unterschrieben."],
+ ["wissenschaft","Beispiel: Teleskop misst Wasserdampf bei einem 40 Lichtjahre entfernten Planeten","Zwei unabhängige Teams kommen zum selben Ergebnis."],
+ ["psychologie","Beispiel: Kurze Pausen verbessern das Behalten von Lernstoff in drei Experimenten","Der Effekt war klein, trat aber in allen drei Gruppen auf."],
+ ["medizin","Beispiel: Bluttest erkennt Erkrankung zwei Jahre früher, übersieht aber jeden fünften Fall","Für den Einsatz in der Praxis ist er noch nicht zugelassen."],
+ ["medizin","Beispiel: Leitlinie empfiehlt kürzere Antibiotikagabe bei Lungenentzündung","Fünf statt sieben Tage reichen bei unkompliziertem Verlauf."],
+ ["psychologie","Beispiel: Schlafmangel verändert, wie Gesichter gelesen werden","Neutrale Gesichter wirkten auf müde Personen häufiger feindselig."],
+ ["psychologie","Beispiel: Bekannte Studie lässt sich nicht wiederholen","Der ursprüngliche Effekt verschwand bei zehnmal mehr Teilnehmenden."],
+ ["wissenschaft","Beispiel: Forschende beobachten Korallen, die 34 Grad Wassertemperatur überstehen","Ob die Eigenschaft vererbt wird, ist offen."],
+ ["wissenschaft","Beispiel: Neues Material speichert Wärme über mehrere Wochen","Bisher funktioniert es nur im Labormaßstab."],
+ ["weltpolitik","Beispiel: Parlament beschließt Haushalt mit knapper Mehrheit","Mehr Geld gibt es für Bildung, weniger für den Straßenbau."],
+ ["weltpolitik","Beispiel: Waffenruhe um 60 Tage verlängert","Beide Seiten stimmen Beobachtern an vier Grenzübergängen zu."],
+ ["technik","Beispiel: Anbieter veröffentlicht sparsameres Sprachmodell","Es braucht laut Hersteller halb so viel Strom. Unabhängige Messungen fehlen."],
+ ["umwelt","Beispiel: Grundwasserstand steigt nach drei trockenen Jahren wieder","In zwei von neun Regionen bleibt er unter dem Mittelwert."],
+ ["kultur","Beispiel: Museum gibt 14 Objekte an Herkunftsland zurück","Die Übergabe ist für den Frühling geplant."],
+ ["inland","Beispiel: Regierung beschließt günstigere Tickets für Studierende","Sie gelten ab Herbst im ganzen Land."],
+ ["europa","Beispiel: EU einigt sich auf einheitliche Regeln für Reparaturen","Hersteller müssen Ersatzteile sieben Jahre lang anbieten."],
+ ["wirtschaft","Beispiel: Inflation sinkt auf 2,1 Prozent","Lebensmittel bleiben teurer als im Vorjahr."],
+ ["ki","Beispiel: Krankenhaus testet KI bei Röntgenbildern","Ärztinnen und Ärzte prüfen weiterhin jeden Befund."],
+ ["weltraum","Beispiel: Sonde erreicht nach sechs Jahren ihren Asteroiden","Erste Bilder werden in zwei Wochen erwartet."],
+ ["gesellschaft","Beispiel: Mehr Menschen wohnen in Mehrgenerationenhäusern","Ihr Anteil stieg in zehn Jahren von 3 auf 5 Prozent."],
+ ["ernaehrung","Beispiel: Auswertung findet keinen Vorteil von Vitaminpräparaten für Gesunde","Bei nachgewiesenem Mangel bleiben sie sinnvoll."],
+ ["recht","Beispiel: Höchstgericht stärkt Rechte von Mieterinnen und Mietern","Das Urteil gilt auch für bestehende Verträge."],
+ ["bildung","Beispiel: Universitäten schaffen 800 zusätzliche Studienplätze","Die meisten entstehen in Pflege und Informatik."],
+ ["geschichte","Beispiel: Archäologen legen römische Werkstatt frei","Die Funde sind rund 1.800 Jahre alt."],
+ ["sport","Beispiel: Nationalteam qualifiziert sich für die Endrunde","Das entscheidende Spiel endete 2:1."]
+];
+const $=s=>document.querySelector(s);
+const ico=n=>`<svg class="i" aria-hidden="true"><use href="#${n}"/></svg>`;
+const q=`<p class="quelle">Beispielquelle, <span>Original lesen</span></p>`;
+const art=(m,h)=>`<article><div class="ressort">${ico(m[0])}${R[m[0]]}</div><${h}>${m[1]}</${h}><p>${m[2]}</p>${q}</article>`;
+$("#oben").innerHTML=`<div class="aufmacher">${art(M[0],"h2")}</div><div class="neben">${M.slice(1,4).map(m=>art(m,"h3")).join("")}</div>`;
+$("#ausserdem").innerHTML=["wirtschaft","inland","umwelt"].map(r=>art(M.find(m=>m[0]===r),"h3")).join("");
+$("#spalten").innerHTML=["medizin","psychologie","wissenschaft","weltpolitik"].map(r=>`<section class="spalte"><h2>${ico(r)}${R[r]}</h2>${M.slice(4).filter(m=>m[0]===r).map(m=>`<article><h3>${m[1]}</h3><p>${m[2]}</p>${q}</article>`).join("")}</section>`).join("");
+$("#filter").innerHTML=["alle",...Object.keys(R)].map(r=>`<button class="knopf" data-r="${r}" aria-pressed="${r==="alle"}">${ico(r)}${R[r]||"Alle"}</button>`).join("")+`<button class="knopf mehr" aria-expanded="false">${ico("mehr")}<span>Mehr Bereiche</span></button>`;
+function liste(r){$("#liste").innerHTML=M.filter(m=>r==="alle"||m[0]===r).map(m=>`<article><div class="marke">${ico(m[0])}</div><div><h3>${m[1]}</h3><p>${m[2]}</p>${q}</div></article>`).join("")}
+liste("alle");
+$("#filter").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.matches(".mehr")){const auf=$("#filter").classList.toggle("auf");b.setAttribute("aria-expanded",auf);b.querySelector("span").textContent=auf?"Weniger Bereiche":"Mehr Bereiche";return}document.querySelectorAll(".knopf[data-r]").forEach(k=>k.setAttribute("aria-pressed",k===b));liste(b.dataset.r)};
+document.querySelectorAll(".reiter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".reiter").forEach(x=>{const an=x===b;x.setAttribute("aria-selected",an);$("#"+x.getAttribute("aria-controls")).hidden=!an});scrollTo(0,0)});
+const feld=$("#feld"),status=$("#status"),K="newsapp-entwurf-notizen";
+try{feld.value=localStorage.getItem(K)||""}catch{}
+feld.oninput=()=>{try{localStorage.setItem(K,feld.value);status.textContent="Gespeichert"}catch{status.textContent="Speichern ist hier nicht möglich"}};
+$("#lasche").onclick=()=>$("#notizen").showModal();
+$("#zu").onclick=()=>$("#notizen").close();
+$("#kopieren").onclick=async()=>{try{await navigator.clipboard.writeText(feld.value);status.textContent="Kopiert"}catch{feld.select();status.textContent="Text ist markiert, bitte selbst kopieren"}};
+</script>
+</body>
+</html>
