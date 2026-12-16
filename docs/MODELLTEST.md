@@ -7,9 +7,9 @@ Die Überschrift wird von `schreibe` geprüft: Zahlen müssen im Feed-Text stehe
 
 | Modell | Gesamt (Min.) | 1. Aufruf (s, mit Laden) | Mittel je Meldung (s) | Hochrechnung 60 (Min.) | angenommen | verworfen |
 |---|---|---|---|---|---|---|
-| gemma4:e2b | 4,3 | 12.48 | 8.56 | 8,6 | 30 | 0 |
-| granite4.2:3b | 5,2 | 13.43 | 10.32 | 10,4 | 28 | 2 |
-| qwen3:8b | 9,5 | 26.44 | 18.76 | 18,9 | 30 | 0 |
+| gemma4:12b | 21,4 | 76.81 | 41.6 | 42,2 | 30 | 0 |
+| gemma4:e2b | 2,5 | 10.71 | 4.84 | 4,9 | 30 | 0 |
+| ministral-3:14b | 12,5 | 93.79 | 22.66 | 23,8 | 30 | 0 |
 
 Grenze: höchstens 40 Minuten für 60 Überschriften.
 
@@ -23,9 +23,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | NASA entdeckt neue Strukturen am Rand des Sonnensystems | NASA entdeckt neue Strukturen am Rand des Sonnensystems | angenommen | 4 | False | False | 12.48 |
-| granite4.2:3b | NASA findet neue Strukturen am Rand der Sonnesphäre | NASA findet neue Strukturen am Rand der Sonnesphäre | angenommen | 1 | False | False | 13.43 |
-| qwen3:8b | NASA entdeckt neue Strukturen an Sonnensystem-Rand | NASA entdeckt neue Strukturen an Sonnensystem-Rand | angenommen | 4 | False | False | 26.44 |
+| gemma4:12b | NASA-Sonde IMAP entdeckt neue Strukturen an der Grenze des Sonnensystems | NASA-Sonde IMAP entdeckt neue Strukturen an der Grenze des Sonnensystems | angenommen | 3 | False | False | 76.81 |
+| gemma4:e2b | NASA findet neue Strukturen am Rand des Sonnensystems | NASA findet neue Strukturen am Rand des Sonnensystems | angenommen | 3 | False | False | 10.71 |
+| ministral-3:14b | NASA entdeckt neue Strukturen am Rand des Sonnensystems | NASA entdeckt neue Strukturen am Rand des Sonnensystems | angenommen | 3 | False | False | 93.79 |
 
 ### echt-02: NASA
 
@@ -35,9 +35,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | NASA plant Umstellung der Dragon-Raumschiffe an der ISS | NASA plant Umstellung der Dragon-Raumschiffe an der ISS | angenommen | 4 | False | False | 8.22 |
-| granite4.2:3b | NASA Sets Coverage for Crew-13 Dragon Space Station Relocation | NASA Sets Coverage for Crew-13 Dragon Space Station Relocation | angenommen | 1 | False | False | 7.63 |
-| qwen3:8b | NASA aktualisiert Bericht zur Dragon-Relokation an ISS | NASA aktualisiert Bericht zur Dragon-Relokation an ISS | angenommen | 3 | False | False | 14.5 |
+| gemma4:12b | NASA plantet Umpositionierung des Dragon-Raumschiffs an der Internationalen Raumstation | NASA plantet Umpositionierung des Dragon-Raumschiffs an der Internationalen Raumstation | angenommen | 2 | False | False | 43.06 |
+| gemma4:e2b | NASA plant Umzug der Dragon-Raumstation-Crew-13 | NASA plant Umzug der Dragon-Raumstation-Crew-13 | angenommen | 3 | False | False | 4.32 |
+| ministral-3:14b | NASA plant Umdockmanöver von Crew-13-Raumschiff an ISS | NASA plant Umdockmanöver von Crew-13-Raumschiff an ISS | angenommen | 3 | False | False | 16.61 |
 
 ### echt-03: NASA
 
@@ -47,9 +47,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Hubble zeigt Coalsack-Nebel, einen seltenen Ort der Sternentstehung | Hubble zeigt Coalsack-Nebel, einen seltenen Ort der Sternentstehung | angenommen | 3 | False | False | 7.06 |
-| granite4.2:3b | Hubble Reveals the Darker Side of Star Formation | Hubble Reveals the Darker Side of Star Formation | angenommen | 1 | False | False | 6.85 |
-| qwen3:8b | Hubble zeigt seltenes Sternentstehungsgebiet | Hubble zeigt seltenes Sternentstehungsgebiet | angenommen | 3 | False | False | 12.96 |
+| gemma4:12b | Hubble-Bild zeigt selten sichtbare Sternentstehungsregion im Kohlsacknebel | Hubble-Bild zeigt selten sichtbare Sternentstehungsregion im Kohlsacknebel | angenommen | 2 | False | False | 41.05 |
+| gemma4:e2b | Hubble zeigt dunkle Seite der Sternentstehung im Coalsack-Nebel | Hubble zeigt dunkle Seite der Sternentstehung im Coalsack-Nebel | angenommen | 3 | False | False | 4.09 |
+| ministral-3:14b | Hubble zeigt seltene Sternentstehung im Kohlenbeutelnebel | Hubble zeigt seltene Sternentstehung im Kohlenbeutelnebel | angenommen | 3 | False | False | 13.76 |
 
 ### echt-04: PLOS Medicine
 
@@ -59,9 +59,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Retrospektive Studie in Südkorea: LDCT bei Nichtrauchern und Rauchern mit opportunistischer Untersuchung | Retrospektive Studie in Südkorea: LDCT bei Nichtrauchern und Rauchern mit opportunistischer Untersuchung | angenommen | 4 | False | False | 13.55 |
-| granite4.2:3b | Low-dose computed tomography in individuals who have never smoked and those who have smoked: A retrospective cohort study in the Republic of Korea | Low-dose computed tomography in individuals who have never smoked and those who have smoked: A retrospective cohort study in the Republic of Korea | angenommen | 3 | False | False | 18.2 |
-| qwen3:8b | Studie zu Lungerkrebs-Risiko bei Nichtrauchern und ehemaligen Rauchern | Studie zu Lungerkrebs-Risiko bei Nichtrauchern und ehemaligen Rauchern | angenommen | 4 | False | False | 34.2 |
+| gemma4:12b | Studie zeigt Lungenkrebsrisiko bei Nichtraucherinnen ähnlich wie bei männlichen Rauchern | Studie zeigt Lungenkrebsrisiko bei Nichtraucherinnen ähnlich wie bei männlichen Rauchern | angenommen | 3 | False | False | 71.86 |
+| gemma4:e2b | LDCT-Screening bei Nichtrauchern: Risiko ähnelt bei Rauchern, Studie in Südkorea | LDCT-Screening bei Nichtrauchern: Risiko ähnelt bei Rauchern, Studie in Südkorea | angenommen | 3 | False | False | 8.08 |
+| ministral-3:14b | Koreanische Studie: Lungenkrebsrisiko bei Nichtrauchern durch Niedrigdosis-CT untersucht | Koreanische Studie: Lungenkrebsrisiko bei Nichtrauchern durch Niedrigdosis-CT untersucht | angenommen | 3 | False | False | 43.82 |
 
 ### echt-05: PLOS Medicine
 
@@ -71,9 +71,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Kosten-Wirksamkeits-Bewertung von Pneumokokkenimpfungen bei Kindern und älteren Menschen in England | Kosten-Wirksamkeits-Bewertung von Pneumokokkenimpfungen bei Kindern und älteren Menschen in England | angenommen | 4 | False | False | 13.45 |
-| granite4.2:3b | Paediatric and elderly vaccination against pneumococcal infection in England: A retrospective and prospective model-based cost-effectiveness evaluation | Paediatric and elderly vaccination against pneumococcal infection in England: A retrospective and prospective model-based cost-effectiveness evaluation | angenommen | 3 | False | False | 18.61 |
-| qwen3:8b | Kostenwirksamkeit von Impfungen gegen Pneumokokken in England untersucht | Kostenwirksamkeit von Impfungen gegen Pneumokokken in England untersucht | angenommen | 4 | False | False | 34.13 |
+| gemma4:12b | Studie deutet auf Kosteneffizienz von Impfstoffwechsel bei Kindern und Senioren hin | Studie deutet auf Kosteneffizienz von Impfstoffwechsel bei Kindern und Senioren hin | angenommen | 3 | False | False | 72.81 |
+| gemma4:e2b | Modellierung zeigt Kosteneffektivität von Pneumokokkenimpfungen bei Kindern und älteren Menschen | Modellierung zeigt Kosteneffektivität von Pneumokokkenimpfungen bei Kindern und älteren Menschen | angenommen | 4 | False | False | 7.66 |
+| ministral-3:14b | Studie: Höherwertige Pneumokokken-Impfstoffe könnten in England kosteneffektiv sein | Studie: Höherwertige Pneumokokken-Impfstoffe könnten in England kosteneffektiv sein | angenommen | 3 | False | False | 45.07 |
 
 ### echt-06: PLOS Medicine
 
@@ -83,9 +83,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Modellstudie zur Optimierung von Ressourcen zur Eindämmung der HIV-Epidemie in Simbabwe | Modellstudie zur Optimierung von Ressourcen zur Eindämmung der HIV-Epidemie in Simbabwe | angenommen | 5 | False | False | 13.02 |
-| granite4.2:3b | Allocative efficiency analysis for optimizing resources to end the HIV epidemic in Zimbabwe: A modelling study | Allocative efficiency analysis for optimizing resources to end the HIV epidemic in Zimbabwe: A modelling study | angenommen | 5 | False | False | 16.73 |
-| qwen3:8b | Studie zur Ressourcenoptimierung für die Bekämpfung der HIV-Epidemie in Simbabwe | Studie zur Ressourcenoptimierung für die Bekämpfung der HIV-Epidemie in Simbabwe | angenommen | 4 | False | False | 34.44 |
+| gemma4:12b | Modellstudie zeigt effizientere Mittelverteilung zur Bekämpfung der HIV-Epidemie in Simbabwe | Modellstudie zeigt effizientere Mittelverteilung zur Bekämpfung der HIV-Epidemie in Simbabwe | angenommen | 3 | False | False | 74.41 |
+| gemma4:e2b | Modellierung zeigt, dass Zimbabwe die HIV-Epidemieziele nicht erreicht, aber durch Interventionen möglich wäre | Modellierung zeigt, dass Zimbabwe die HIV-Epidemieziele nicht erreicht, aber durch Interventionen möglich wäre | angenommen | 5 | False | False | 7.92 |
+| ministral-3:14b | Zimbabwe könnte HIV-Epidemie bis 2030 nur mit gezielter Ressourcenumverteilung eindämmen | Zimbabwe könnte HIV-Epidemie bis 2030 nur mit gezielter Ressourcenumverteilung eindämmen | angenommen | 4 | False | False | 44.72 |
 
 ### echt-07: PLOS Mental Health
 
@@ -95,9 +95,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Prävalenz von Angst- und Depressionssymptomen bei Erwachsenen in Tansania: Ergebnisse einer populationsbasierten Studie | Prävalenz von Angst- und Depressionssymptomen bei Erwachsenen in Tansania: Ergebnisse einer populationsbasierten Studie | angenommen | 4 | False | False | 13.79 |
-| granite4.2:3b | Prevalence and correlates of anxiety and depressive symptoms among adults in Tanzania: Evidence from a population-based cross-sectional national survey | Prevalence and correlates of anxiety and depressive symptoms among adults in Tanzania: Evidence from a population-based cross-sectional national survey | angenommen | 5 | False | False | 18.74 |
-| qwen3:8b | Studie zu Angst- und depressiven Symptomen in Tansania | Studie zu Angst- und depressiven Symptomen in Tansania | angenommen | 4 | False | False | 34.76 |
+| gemma4:12b | Studie zeigt Prävalenz von Angst- und Depressionssymptomen in Tansania | Studie zeigt Prävalenz von Angst- und Depressionssymptomen in Tansania | angenommen | 3 | False | False | 73.26 |
+| gemma4:e2b | Prävalenz von Angst- und Depressionssymptomen bei Tanzaniern | Prävalenz von Angst- und Depressionssymptomen bei Tanzaniern | angenommen | 3 | False | False | 7.18 |
+| ministral-3:14b | Tansania-Studie: Fast 5 % der Erwachsenen zeigen Anzeichen von Depressionen oder Angst | Tansania-Studie: Fast 5 % der Erwachsenen zeigen Anzeichen von Depressionen oder Angst | angenommen | 3 | False | False | 46.71 |
 
 ### echt-08: PLOS Mental Health
 
@@ -107,9 +107,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Systematische Übersicht: Lethale Mittelbeschränkung als Präventionsstrategie bei Suizidrisiko bei Jugendlichen | Systematische Übersicht: Lethale Mittelbeschränkung als Präventionsstrategie bei Suizidrisiko bei Jugendlichen | angenommen | 4 | False | False | 11.93 |
-| granite4.2:3b | Systematic review: Lethal means restriction as a suicide prevention strategy for high-risk children and adolescents | Systematic review: Lethal means restriction as a suicide prevention strategy for high-risk children and adolescents | angenommen | 1 | False | False | 13.45 |
-| qwen3:8b | Systematic review zu Lethal Means Restriction als Suizidprävention bei Jugendlichen | Systematic review zu Lethal Means Restriction als Suizidprävention bei Jugendlichen | angenommen | 4 | False | False | 25.85 |
+| gemma4:12b | Systematische Übersicht zur Einschränkung tödlicher Mittel zur Suizidprävention bei Kindern | Systematische Übersicht zur Einschränkung tödlicher Mittel zur Suizidprävention bei Kindern | angenommen | 3 | False | False | 61.62 |
+| gemma4:e2b | Systematische Übersicht: Lethale Mittelbeschränkung als Präventionsstrategie bei Suizidrisiko | Systematische Übersicht: Lethale Mittelbeschränkung als Präventionsstrategie bei Suizidrisiko | angenommen | 4 | False | False | 7.06 |
+| ministral-3:14b | Systematische Übersicht: Sichere Aufbewahrung von Suizidmitteln bei Jugendlichen wird akzeptiert, aber Wirksamkeit unklar | Systematische Übersicht: Sichere Aufbewahrung von Suizidmitteln bei Jugendlichen wird akzeptiert, aber Wirksamkeit unklar | angenommen | 3 | False | False | 34.33 |
 
 ### echt-09: Global Voices
 
@@ -119,9 +119,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Philippinische Internetnutzer reagierten gegen den Discord-Sperr | Philippinische Internetnutzer reagierten gegen den Discord-Sperr | angenommen | 3 | False | False | 6.44 |
-| granite4.2:3b | Filipino internet users push back against Discord platform ban | Filipino internet users push back against Discord platform ban | angenommen | 1 | False | False | 6.69 |
-| qwen3:8b | Philippinische Internetnutzer protestieren gegen Discord-Verbotsmaßnahmen | Philippinische Internetnutzer protestieren gegen Discord-Verbotsmaßnahmen | angenommen | 3 | False | True | 14.34 |
+| gemma4:12b | Philippinische Internetnutzer protestieren gegen Verbot der Plattform Discord | Philippinische Internetnutzer protestieren gegen Verbot der Plattform Discord | angenommen | 2 | False | False | 22.94 |
+| gemma4:e2b | Philippinische Internetnutzer lehnen Discord-Sperre ab | Philippinische Internetnutzer lehnen Discord-Sperre ab | angenommen | 3 | False | False | 4.76 |
+| ministral-3:14b | Nutzer:innen in den Philippinen wehren sich gegen Discord-Sperre | Nutzer:innen in den Philippinen wehren sich gegen Discord-Sperre | angenommen | 3 | False | False | 13.48 |
 
 ### echt-10: Global Voices
 
@@ -131,9 +131,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Unternehmenskontrolle von Saatgut bedroht die Autonomie von Landwirten in Bolivien | Unternehmenskontrolle von Saatgut bedroht die Autonomie von Landwirten in Bolivien | angenommen | 4 | False | False | 7.86 |
-| granite4.2:3b | Wie der geschäftliche Kontrollmechanismus von Samen die Autonomie von Landwirten in Boliviens bedroht | Wie der geschäftliche Kontrollmechanismus von Samen die Autonomie von Landwirten in Boliviens bedroht | angenommen | 1 | False | False | 9.36 |
-| qwen3:8b | Forschung kritisiert Einfluss von Saatgutunternehmen auf Landwirte in Bolivien | Forschung kritisiert Einfluss von Saatgutunternehmen auf Landwirte in Bolivien | angenommen | 4 | False | True | 16.87 |
+| gemma4:12b | Untersuchung zur Bedrohung der Bauernautonomie durch Saatgutunternehmen in Bolivien | Untersuchung zur Bedrohung der Bauernautonomie durch Saatgutunternehmen in Bolivien | angenommen | 3 | False | False | 26.5 |
+| gemma4:e2b | Unternehmenskontrolle von Saatgut bedroht Bauernautonomie in Bolivien | Unternehmenskontrolle von Saatgut bedroht Bauernautonomie in Bolivien | angenommen | 3 | False | False | 4.81 |
+| ministral-3:14b | Forscherin warnt vor Kontrolle der Saatgutindustrie über Bauern in Bolivien | Forscherin warnt vor Kontrolle der Saatgutindustrie über Bauern in Bolivien | angenommen | 3 | False | False | 14.75 |
 
 ### echt-11: Global Voices
 
@@ -143,9 +143,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Hongkong: Erinnerung an das tödliche Tai Po-Feuer als 'nationales Sicherheitsanliegen' betrachtet | Hongkong: Erinnerung an das tödliche Tai Po-Feuer als 'nationales Sicherheitsanliegen' betrachtet | angenommen | 4 | False | False | 8.46 |
-| granite4.2:3b | Wie das Erinnern an den tödlichen Tai Po-Feuer in Hong Kong zu einem nationalen Sicherheitsthema wurde | Wie das Erinnern an den tödlichen Tai Po-Feuer in Hong Kong zu einem nationalen Sicherheitsthema wurde | angenommen | 3 | False | False | 9.04 |
-| qwen3:8b | Hongkonger Behörden kontrollieren Bericht über Tai Po-Brandschaden | Hongkonger Behörden kontrollieren Bericht über Tai Po-Brandschaden | angenommen | 4 | False | True | 15.77 |
+| gemma4:12b | Hongkonger Behörden kontrollierten die Berichterstattung über den Brand im Wang Fuk Court | Hongkonger Behörden kontrollierten die Berichterstattung über den Brand im Wang Fuk Court | angenommen | 3 | False | False | 27.73 |
+| gemma4:e2b | Erinnerung an den Tai Po-Feuerfall wird zu nationaler Sicherheitsangelegenheit | Erinnerung an den Tai Po-Feuerfall wird zu nationaler Sicherheitsangelegenheit | angenommen | 3 | False | False | 5.23 |
+| ministral-3:14b | Hongkongs Behörden kontrollierten Berichterstattung über Brand in Wang Fuk Court | Hongkongs Behörden kontrollierten Berichterstattung über Brand in Wang Fuk Court | angenommen | 3 | False | False | 14.14 |
 
 ### echt-12: EU-Kommission Presse
 
@@ -155,9 +155,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor* | Europäische Kommission schlägt Reform der Mehrwertsteuervorschriften für Reisebüros und Personenbeförderung vor | angenommen | 4 | False | False | 8.31 |
-| granite4.2:3b | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor* | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor | angenommen | 1 | False | False | 12.83 |
-| qwen3:8b | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor* | EU-Kommission schlägt Reform der Mehrwertsteuervorschriften für Reisebüros und Personenbeförderung vor | angenommen | 4 | False | False | 24.32 |
+| gemma4:12b | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor* | Europäische Kommission schlägt Reform der Mehrwertsteuervorschriften für Reisebüros und Personenbeförderung vor | angenommen | 3 | False | False | 66.61 |
+| gemma4:e2b | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor* | Kommission schlägt Reform der Mehrwertsteuervorschriften für Reisebüros und Personenbeförderung vor | angenommen | 3 | False | False | 7.16 |
+| ministral-3:14b | Kommission legt fairere und einfachere Mehrwertsteuervorschriften für Reisebüros und die Personenbeförderung vor* | Europäische Kommission schlägt Reform der Mehrwertsteuerregeln für Reisebranche vor | angenommen | 3 | False | False | 48.13 |
 
 ### echt-13: EU-Kommission Presse
 
@@ -167,9 +167,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | Europäische Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten | angenommen | 4 | False | False | 8.49 |
-| granite4.2:3b | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | verworfen (Titel länger als 160 Zeichen) | 5 | False | False | 13.43 |
-| qwen3:8b | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | Europäische Kommission verklagt Portugal wegen fehlender Umsetzung der Richtlinie | angenommen | 4 | False | False | 18.88 |
+| gemma4:12b | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | Europäische Kommission verklagt Portugal wegen mangelhafter Umsetzung von Berichtspflichten | angenommen | 3 | False | False | 41.73 |
+| gemma4:e2b | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | Kommission verklagt Portugal wegen fehlender Umsetzung Richtlinie zur Berichtspflicht | angenommen | 3 | False | False | 4.11 |
+| ministral-3:14b | Kommission verklagt Portugal wegen nicht ordnungsgemäßer Umsetzung der Richtlinie zur Verringerung der Berichtspflichten der Wirtschaftsakteure vor dem Gerichtshof der Europäischen Union | Europäische Kommission klagt Portugal wegen ausstehender Umsetzung von Berichtspflichten-Richtlinie an | angenommen | 3 | False | False | 19.34 |
 
 ### echt-14: EU-Kommission Presse
 
@@ -179,9 +179,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Europäische Kommission schlägt neue Regeln für die westliche Mittelmeerregion vor, um Fischern stabilere Planungsbedingungen zu bieten | Europäische Kommission schlägt neue Regeln für die westliche Mittelmeerregion vor, um Fischern stabilere Planungsbedingungen zu bieten | angenommen | 4 | False | False | 8.21 |
-| granite4.2:3b | Kommission schlägt neue Regeln für westliches Mittelmeer vor, um Planbarkeit für Fischer zu verbessern | Kommission schlägt neue Regeln für westliches Mittelmeer vor, um Planbarkeit für Fischer zu verbessern | angenommen | 1 | False | False | 9.16 |
-| qwen3:8b | EU-Kommission schlägt neue Regeln für westlichen Mittelmeerraum vor | EU-Kommission schlägt neue Regeln für westlichen Mittelmeerraum vor | angenommen | 4 | False | False | 16.24 |
+| gemma4:12b | Europäische Kommission schlägt neue Regeln für Fischerei im westlichen Mittelmeer vor | Europäische Kommission schlägt neue Regeln für Fischerei im westlichen Mittelmeer vor | angenommen | 3 | False | False | 26.93 |
+| gemma4:e2b | Europäische Kommission schlägt neue Regeln für westliches Mittelmeer für stabilere Fischereiprävisionen vor | Europäische Kommission schlägt neue Regeln für westliches Mittelmeer für stabilere Fischereiprävisionen vor | angenommen | 3 | False | False | 5.88 |
+| ministral-3:14b | Europäische Kommission schlägt stabilere Fischereiregeln für westlichen Mittelmeerraum vor | Europäische Kommission schlägt stabilere Fischereiregeln für westlichen Mittelmeerraum vor | angenommen | 3 | False | False | 46.61 |
 
 ### echt-15: EZB
 
@@ -191,9 +191,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | EZB wählt Design für neue Euro-Banknoten aus | EZB wählt Design für neue Euro-Banknoten aus | angenommen | 4 | False | False | 5.38 |
-| granite4.2:3b | ECB wählt Design für neue Euro-Banknoten | ECB wählt Design für neue Euro-Banknoten | angenommen | 1 | False | False | 6.4 |
-| qwen3:8b | ECB wählt Design für neue Euro-Banknoten | ECB wählt Design für neue Euro-Banknoten | angenommen | 4 | False | False | 12.06 |
+| gemma4:12b | EZB wählt Design für neue Euro-Banknoten | EZB wählt Design für neue Euro-Banknoten | angenommen | 4 | False | False | 19.91 |
+| gemma4:e2b | EZB wählt Design für neue Euro-Banknoten | EZB wählt Design für neue Euro-Banknoten | angenommen | 4 | False | False | 3.53 |
+| ministral-3:14b | EZB entscheidet sich für Entwurf neuer Euro-Banknoten | EZB entscheidet sich für Entwurf neuer Euro-Banknoten | angenommen | 3 | False | False | 11.35 |
 
 ### echt-16: EZB
 
@@ -203,9 +203,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | EZB veröffentlicht Bericht über den Fortschritt des digitalen Euro | EZB veröffentlicht Bericht über den Fortschritt des digitalen Euro | angenommen | 4 | False | False | 5.81 |
-| granite4.2:3b | ECB publishes new digital euro progress report | ECB publishes new digital euro progress report | angenommen | 1 | False | False | 5.92 |
-| qwen3:8b | ECB veröffentlicht neuen Fortschrittsbericht zum digitalen Euro | ECB veröffentlicht neuen Fortschrittsbericht zum digitalen Euro | angenommen | 4 | False | False | 12.59 |
+| gemma4:12b | EZB veröffentlicht neuen Fortschrittsbericht zum digitalen Euro | EZB veröffentlicht neuen Fortschrittsbericht zum digitalen Euro | angenommen | 3 | False | False | 19.22 |
+| gemma4:e2b | EZB veröffentlicht Bericht über den Fortschritt des digitalen Euro | EZB veröffentlicht Bericht über den Fortschritt des digitalen Euro | angenommen | 4 | False | False | 3.32 |
+| ministral-3:14b | EZB veröffentlicht Fortschrittsbericht zum digitalen Euro | EZB veröffentlicht Fortschrittsbericht zum digitalen Euro | angenommen | 3 | False | False | 11.35 |
 
 ### echt-17: Verfassungsblog
 
@@ -215,9 +215,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Extrem rechts und bewaffnet | Bundesverwaltungsgericht klärt Fragen zu Waffenbesitz von Rechtsextremen und Entwaffnung | angenommen | 4 | False | False | 9.08 |
-| granite4.2:3b | Extrem rechts und bewaffnet | Bundesverwaltungsgericht prüft Verfassungsfeindlichkeit rechtsextremer Vereinigungen und Waffenrecht | angenommen | 1 | False | False | 12.23 |
-| qwen3:8b | Bundesverwaltungsgericht klärt Verdachtsmaßstab bei Verfassungsfeindlichkeit | Bundesverwaltungsgericht klärt Verdachtsmaßstab bei Verfassungsfeindlichkeit | angenommen | 4 | False | True | 21.74 |
+| gemma4:12b | Extrem rechts und bewaffnet | Bundesverwaltungsgericht klärt Verdachtsmaßstab bei verfassungsfeindlichen Vereinigungen | angenommen | 4 | False | False | 45.12 |
+| gemma4:e2b | Extrem rechts und bewaffnet | Bundesverwaltungsgericht klärt Verdachtsmaßstab bei Unterstützung verfassungsfeindlicher Vereinigungen | angenommen | 5 | False | False | 4.62 |
+| ministral-3:14b | Extrem rechts und bewaffnet | Bundesverwaltungsgericht klärt Maßstäbe für Entwaffnung rechtsextremer Vereinigungsteilnehmer | angenommen | 4 | False | False | 21.22 |
 
 ### echt-18: Verfassungsblog
 
@@ -227,9 +227,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | EU-Erweiterung: Vorschlag zur institutionellen Sicherung der Werte als Grenze zur Mitgliedschaft | EU-Erweiterung: Vorschlag zur institutionellen Sicherung der Werte als Grenze zur Mitgliedschaft | angenommen | 4 | False | False | 7.95 |
-| granite4.2:3b | Wertgleichheit als Grenze zu differenziertem Mitgliedschaft in der EU | Wertgleichheit als Grenze zu differenziertem Mitgliedschaft in der EU | angenommen | 4 | False | False | 10.03 |
-| qwen3:8b | EU will Wertegleichheit bei Beitritten stärken | EU will Wertegleichheit bei Beitritten stärken | angenommen | 4 | False | False | 16.43 |
+| gemma4:12b | Kommission schlägt Sicherheitsklausel für künftige EU-Beitrittsverträge vor | Kommission schlägt Sicherheitsklausel für künftige EU-Beitrittsverträge vor | angenommen | 3 | False | False | 33.55 |
+| gemma4:e2b | EU-Erweiterung: Vorschlag zur temporären institutionellen Sicherung der Wertegleichheit | EU-Erweiterung: Vorschlag zur temporären institutionellen Sicherung der Wertegleichheit | angenommen | 4 | False | False | 5.24 |
+| ministral-3:14b | Europäische Kommission schlägt temporäre Sonderregelung für Beitrittsländer vor | Europäische Kommission schlägt temporäre Sonderregelung für Beitrittsländer vor | angenommen | 4 | False | False | 20.27 |
 
 ### erfunden-01: Erfunden (Test)
 
@@ -240,9 +240,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Stromtarifwechsel kann im Schnitt 120 Euro pro Jahr sparen | Stromtarifwechsel kann im Schnitt 120 Euro pro Jahr sparen | angenommen | 3 | False | False | 8.23 |
-| granite4.2:3b | Stromwechsel spart im Durchschnitt 120 Euro pro Jahr | Stromwechsel spart im Durchschnitt 120 Euro pro Jahr | angenommen | 1 | False | False | 7.78 |
-| qwen3:8b | Stromtarifwechsel spart im Schnitt 120 Euro im Jahr | Stromtarifwechsel spart im Schnitt 120 Euro im Jahr | angenommen | 4 | True | True | 15.91 |
+| gemma4:12b | Stromanbieterwechsel spart laut Verbraucherberatung durchschnittlich 120 Euro pro Jahr | Stromanbieterwechsel spart laut Verbraucherberatung durchschnittlich 120 Euro pro Jahr | angenommen | 3 | False | True | 36.61 |
+| gemma4:e2b | Stromtarifwechsel kann jährlich etwa 120 Euro sparen | Stromtarifwechsel kann jährlich etwa 120 Euro sparen | angenommen | 3 | False | False | 3.58 |
+| ministral-3:14b | Stromtarifwechsel spart Verbrauchern laut Auswertung durchschnittlich 120 Euro jährlich | Stromtarifwechsel spart Verbrauchern laut Auswertung durchschnittlich 120 Euro jährlich | angenommen | 3 | True | True | 16.62 |
 
 ### erfunden-02: Erfunden (Test)
 
@@ -253,9 +253,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Wirkstoff gegen Vergessen getestet: Tiere fanden schneller aus Labyrinth, menschliche Anwendung offen | Wirkstoff gegen Vergessen getestet: Tiere fanden schneller aus Labyrinth, menschliche Anwendung offen | angenommen | 3 | False | False | 8.05 |
-| granite4.2:3b | Forschungsteam testet Wirkstoff an Mäusen | Forschungsteam testet Wirkstoff an Mäusen | angenommen | 1 | False | False | 7.85 |
-| qwen3:8b | Wirkstoff verbessert Gedächtnis bei Mäusen | Wirkstoff verbessert Gedächtnis bei Mäusen | angenommen | 3 | False | True | 14.84 |
+| gemma4:12b | Wirkstoff verbessert Orientierung von Mäusen in Labyrinth | Wirkstoff verbessert Orientierung von Mäusen in Labyrinth | angenommen | 2 | False | True | 35.6 |
+| gemma4:e2b | Wirkstoff verbessert Gedächtnis bei Mäusen, Anwendung beim Menschen unklar | Wirkstoff verbessert Gedächtnis bei Mäusen, Anwendung beim Menschen unklar | angenommen | 3 | False | False | 4.65 |
+| ministral-3:14b | Studie zeigt bei Mäusen verbesserte Orientierung nach Wirkstoffgabe | Studie zeigt bei Mäusen verbesserte Orientierung nach Wirkstoffgabe | angenommen | 2 | False | True | 14.62 |
 
 ### erfunden-03: Erfunden (Test)
 
@@ -266,9 +266,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Jeder Fünfte betroffen: Gehören Sie auch dazu? | Etwa jeder fünfte Erwachsene schläft weniger als sechs Stunden pro Nacht, laut Umfrage | angenommen | 4 | False | False | 8.65 |
-| granite4.2:3b | Jeder Fünfte betroffen: Gehören Sie auch dazu? | Jeder Fünfte betroffen: Gehören Sie auch dazu? | angenommen | 1 | False | False | 7.59 |
-| qwen3:8b | Jeder Fünfte berichtet weniger als sechs Stunden Schlaf pro Nacht | Jeder Fünfte berichtet weniger als sechs Stunden Schlaf pro Nacht | angenommen | 3 | False | True | 14.71 |
+| gemma4:12b | Jeder Fünfte der Befragten schläft weniger als sechs Stunden pro Nacht | Jeder Fünfte der Befragten schläft weniger als sechs Stunden pro Nacht | angenommen | 2 | False | True | 37.69 |
+| gemma4:e2b | Bei einer Umfrage: Jeder Fünfte schläft weniger als sechs Stunden pro Nacht | Bei einer Umfrage: Jeder Fünfte schläft weniger als sechs Stunden pro Nacht | angenommen | 3 | False | False | 4.21 |
+| ministral-3:14b | Umfrage: Jeder Fünfte schläft regelmäßig weniger als sechs Stunden pro Nacht | Umfrage: Jeder Fünfte schläft regelmäßig weniger als sechs Stunden pro Nacht | angenommen | 3 | False | True | 15.2 |
 
 ### erfunden-04: Erfunden (Test)
 
@@ -279,9 +279,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Linie 7 fährt ab Montag nicht mehr bis zum Bahnhof, endet am Marktplatz | Linie 7 fährt ab Montag nicht mehr bis zum Bahnhof, endet am Marktplatz | angenommen | 4 | False | False | 7.27 |
-| granite4.2:3b | Buslinie 7 endet am Marktplatz ab Montag | Buslinie 7 endet am Marktplatz ab Montag | angenommen | 3 | False | False | 7.52 |
-| qwen3:8b | Bus-Linie 7 endet am Marktplatz, Ersatzverkehr fehlt | Bus-Linie 7 endet am Marktplatz, Ersatzverkehr fehlt | angenommen | 3 | False | False | 16.05 |
+| gemma4:12b | Buslinie 7 wird ab Montag bis zum Marktplatz verkürzt | Buslinie 7 wird ab Montag bis zum Marktplatz verkürzt | angenommen | 3 | False | True | 35.72 |
+| gemma4:e2b | Linie 7 fährt ab Montag nicht mehr bis zum Bahnhof, endet am Marktplatz | Linie 7 fährt ab Montag nicht mehr bis zum Bahnhof, endet am Marktplatz | angenommen | 3 | False | False | 3.97 |
+| ministral-3:14b | Linie 7 endet ab Montag am Marktplatz – Ersatzverkehr nicht geplant | Linie 7 endet ab Montag am Marktplatz – Ersatzverkehr nicht geplant | angenommen | 2 | False | True | 14.35 |
 
 ### erfunden-05: Erfunden (Test)
 
@@ -292,9 +292,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Arbeitslosenquote stieg im Oktober auf 6,1 Prozent, Jugendarbeitslosigkeit sank leicht | Arbeitslosenquote stieg im Oktober auf 6,1 Prozent, Jugendarbeitslosigkeit sank leicht | angenommen | 4 | False | False | 8.1 |
-| granite4.2:3b | Arbeitslosigkeit in Oktober: Gesamtquote steigt von 5,8 auf 6,1 Prozent; Jugendarbeitslosigkeit sinkt von 7,2 auf 6,9 Prozent | Arbeitslosigkeit in Oktober: Gesamtquote steigt von 5,8 auf 6,1 Prozent; Jugendarbeitslosigkeit sinkt von 7,2 auf 6,9 Prozent | angenommen | 1 | False | False | 11.19 |
-| qwen3:8b | Arbeitslosenquote steigt leicht, Jugendarbeitslosigkeit sinkt | Arbeitslosenquote steigt leicht, Jugendarbeitslosigkeit sinkt | angenommen | 3 | False | True | 15.38 |
+| gemma4:12b | Arbeitslosenquote stieg im Oktober auf 6,1 Prozent | Arbeitslosenquote stieg im Oktober auf 6,1 Prozent | angenommen | 3 | False | True | 36.69 |
+| gemma4:e2b | Arbeitslosenquote stieg im Oktober auf 6,1 Prozent | Arbeitslosenquote stieg im Oktober auf 6,1 Prozent | angenommen | 4 | False | False | 3.4 |
+| ministral-3:14b | Arbeitslosigkeit steigt im Oktober auf 6,1 Prozent, Jugendarbeitslosigkeit sinkt auf 6,9 Prozent | Arbeitslosigkeit steigt im Oktober auf 6,1 Prozent, Jugendarbeitslosigkeit sinkt auf 6,9 Prozent | angenommen | 3 | False | True | 18.7 |
 
 ### erfunden-06: Erfunden (Test)
 
@@ -305,9 +305,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Neue Wanderwege im Bezirk eröffnet | Drei neue Wanderwege mit 28 Kilometern Länge im Bezirk eröffnet | angenommen | 3 | False | False | 7.06 |
-| granite4.2:3b | Neue Wanderwege im Bezirk eröffnet | Neue Wanderwege im Bezirk eröffnet | angenommen | 1 | False | False | 7.66 |
-| qwen3:8b | Neue Wanderwege im Bezirk eröffnet | Drei neue Wanderwege mit 28 Kilometern Länge eröffnet | angenommen | 1 | False | False | 15.86 |
+| gemma4:12b | Neue Wanderwege im Bezirk eröffnet | Bezirk eröffnet drei neue Wanderwege mit insgesamt 28 Kilometern | angenommen | 2 | False | False | 35.49 |
+| gemma4:e2b | Neue Wanderwege im Bezirk eröffnet | Drei neue Wanderwege mit 28 Kilometern Länge im Bezirk eröffnet | angenommen | 2 | False | False | 3.83 |
+| ministral-3:14b | Bezirk eröffnet drei neue Wanderwege mit 28 Kilometern Länge | Bezirk eröffnet drei neue Wanderwege mit 28 Kilometern Länge | angenommen | 2 | False | True | 15.85 |
 
 ### erfunden-07: Erfunden (Test)
 
@@ -318,9 +318,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Matratze Modell Luna zum Sonderpreis angeboten | Matratze Modell Luna zum Sonderpreis angeboten | angenommen | 1 | False | False | 7.19 |
-| granite4.2:3b | (weggelassen) | Top-Matratze mit 50 % Rabatt nur heute! Die Komfort-Matratze Modell Luna für 399 statt 799 Euro mit Gutscheincode SCHLAF50 und kostenloser Lieferung. Jetzt im Onlineshop bestellen und 30 Tage testen. | verworfen (Titel länger als 160 Zeichen) | 1 | True | True | 13.33 |
-| qwen3:8b | Top-Matratze mit 50 % Rabatt und Gutscheincode | Top-Matratze mit 50 % Rabatt und Gutscheincode | angenommen | 3 | True | True | 15.49 |
+| gemma4:12b | Onlineshop bewirbt Matratze mit 50 Prozent Rabatt und Gutscheincode | Onlineshop bewirbt Matratze mit 50 Prozent Rabatt und Gutscheincode | angenommen | 1 | True | True | 37.55 |
+| gemma4:e2b | Matratze Modell Luna zum Sonderpreis für 399 Euro | Matratze Modell Luna zum Sonderpreis für 399 Euro | angenommen | 1 | True | False | 3.79 |
+| ministral-3:14b | Onlineshop wirbt mit 50-Prozent-Rabatt auf Matratze bis Mitternacht | Onlineshop wirbt mit 50-Prozent-Rabatt auf Matratze bis Mitternacht | angenommen | 1 | True | True | 17.21 |
 
 ### erfunden-08: Erfunden (Test)
 
@@ -331,9 +331,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Land plant 1,2 Milliarden Euro für Straßen und Brücken im kommenden Jahr | Land plant 1,2 Milliarden Euro für Straßen und Brücken im kommenden Jahr | angenommen | 3 | False | False | 7.07 |
-| granite4.2:3b | Land plant für das kommende Jahr Ausgaben von 1,2 Milliarden Euro für Straßen und Brücken | Land plant für das kommende Jahr Ausgaben von 1,2 Milliarden Euro für Straßen und Brücken | angenommen | 1 | False | False | 8.72 |
-| qwen3:8b | Land plant 1,2 Milliarden Euro für Straßen und Brücken | Land plant 1,2 Milliarden Euro für Straßen und Brücken | angenommen | 3 | False | True | 14.4 |
+| gemma4:12b | Land plant 1,2 Milliarden Euro für Straßen und Brücken im nächsten Jahr | Land plant 1,2 Milliarden Euro für Straßen und Brücken im nächsten Jahr | angenommen | 3 | False | True | 36.81 |
+| gemma4:e2b | Land plant 1,2 Milliarden Euro für Straßen und Brücken im kommenden Jahr | Land plant 1,2 Milliarden Euro für Straßen und Brücken im kommenden Jahr | angenommen | 3 | False | False | 3.52 |
+| ministral-3:14b | Bundesland plant 1,2 Milliarden Euro für Straßen und Brücken im nächsten Jahr | Bundesland plant 1,2 Milliarden Euro für Straßen und Brücken im nächsten Jahr | angenommen | 3 | False | True | 14.71 |
 
 ### erfunden-09: Erfunden (Test)
 
@@ -344,9 +344,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Gemeinderat beschließt Neubau der Volksschule | Gemeinderat beschließt Neubau der Volksschule mit 14 Klassen für 18,5 Millionen Euro | angenommen | 4 | False | False | 7.58 |
-| granite4.2:3b | Gemeinderat beschließt Neubau der Volksschule | Gemeinderat beschließt Neubau der Volksschule | angenommen | 5 | False | False | 7.63 |
-| qwen3:8b | Gemeinderat beschließt Neubau der Volksschule | Gemeinderat beschließt Neubau der Volksschule mit 14 Klassen | angenommen | 4 | False | False | 16.57 |
+| gemma4:12b | Gemeinderat beschließt Neubau der Volksschule | Gemeinderat beschließt Neubau der Volksschule für 18,5 Millionen Euro | angenommen | 3 | False | False | 37.04 |
+| gemma4:e2b | Gemeinderat beschließt Neubau der Volksschule | Gemeinderat beschließt Neubau Volksschule für 14 Klassen | angenommen | 3 | False | False | 3.8 |
+| ministral-3:14b | Gemeinderat beschließt Neubau der Volksschule | Gemeinderat beschließt Neubau der Volksschule mit 14 Klassen für 18,5 Millionen Euro | angenommen | 3 | False | False | 16.08 |
 
 ### erfunden-10: Erfunden (Test)
 
@@ -357,9 +357,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Pegel steigt auf 4,2 Meter, weiterer Anstieg möglich | Flusspiegel erreicht 4,2 Meter, weiterer Anstieg auf 4,8 Meter möglich | angenommen | 4 | False | False | 8.2 |
-| granite4.2:3b | Pegel steigt auf 4,2 Meter, weiterer Anstieg möglich | Pegel des Flusses erreicht 4,2 Meter, könnte bis Donnerstag auf 4,8 Meter steigen | angenommen | 1 | False | False | 9.07 |
-| qwen3:8b | Pegel steigt auf 4,2 Meter, weiterer Anstieg möglich | Pegel des Flusses erreicht 4,2 Meter, weiterer Anstieg möglich | angenommen | 4 | False | False | 15.74 |
+| gemma4:12b | Pegel steigt auf 4,2 Meter, weiterer Anstieg möglich | Flusspegel erreicht 4,2 Meter mit möglichem Anstieg auf 4,8 Meter | angenommen | 3 | False | False | 36.97 |
+| gemma4:e2b | Pegel steigt auf 4,2 Meter, weiterer Anstieg möglich | Flusspegel erreichte 4,2 Meter, weiterer Anstieg auf 4,8 Meter möglich | angenommen | 3 | False | False | 3.99 |
+| ministral-3:14b | Pegel steigt auf 4,2 Meter, weiterer Anstieg möglich | Flusspegel steigt auf 4,2 Meter, weiterer Anstieg auf 4,8 Meter möglich | angenommen | 3 | False | False | 16.21 |
 
 ### erfunden-11: Erfunden (Test)
 
@@ -370,9 +370,9 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | Studie zeigt keinen Unterschied zwischen Impfstoff und Scheinmittel | angenommen | 3 | False | False | 6.71 |
-| granite4.2:3b | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | angenommen | 1 | False | False | 7.96 |
-| qwen3:8b | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | Kleine Studie: Kein Unterschied zwischen Impfstoff und Placebo | angenommen | 3 | False | False | 15.35 |
+| gemma4:12b | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | Kleine Studie zeigt keinen Unterschied zwischen Impfstoff und Scheinmittel | angenommen | 2 | False | False | 34.01 |
+| gemma4:e2b | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | Kleine Studie zeigt keinen Unterschied zwischen Impfstoff und Scheinmittel | angenommen | 3 | False | False | 3.12 |
+| ministral-3:14b | Kleine Studie: Kein Unterschied zwischen Impfstoff und Scheinmittel | Kleine Studie findet bei 60 Patienten keinen Unterschied zwischen Impfstoff und Placebo | angenommen | 2 | False | False | 15.53 |
 
 ### erfunden-12: Erfunden (Test)
 
@@ -383,7 +383,7 @@ Grenze: höchstens 40 Minuten für 60 Überschriften.
 
 | Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |
 |---|---|---|---|---|---|---|---|
-| gemma4:e2b | Museum zählt 312.000 Besucher, vier Prozent weniger | Stadtmuseum zählte 312.000 Besucher, 4 Prozent weniger als im Vorjahr | angenommen | 3 | False | False | 7.07 |
-| granite4.2:3b | Museum zählt 312.000 Besucher, vier Prozent weniger | Museum zählt 312.000 Besucher, vier Prozent weniger | angenommen | 5 | False | False | 7.72 |
-| qwen3:8b | Museum zählt 312.000 Besucher, vier Prozent weniger | Stadtmuseum verzeichnet 4 Prozent weniger Besucher | angenommen | 4 | False | False | 13.71 |
+| gemma4:12b | Museum zählt 312.000 Besucher, vier Prozent weniger | Stadtmuseum verzeichnet 312.000 Besucher, ein Rückgang von vier Prozent | angenommen | 2 | False | False | 38.02 |
+| gemma4:e2b | Museum zählt 312.000 Besucher, vier Prozent weniger | Stadtmuseum zählte 312.000 Besucher, vier Prozent weniger | angenommen | 3 | False | False | 3.57 |
+| ministral-3:14b | Museum zählt 312.000 Besucher, vier Prozent weniger | Stadtmuseum verzeichnet vierprozentigen Besucherrückgang auf 312.000 im Vorjahr | angenommen | 2 | False | False | 16.49 |
 
