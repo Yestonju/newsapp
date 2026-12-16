@@ -72,7 +72,7 @@ Die Ausgaben der letzten 7 Tage sind über die Ausgabe-Anzeige im Kopf erreichba
 - **Die KI bearbeitet nur Überschriften.** Der Text darunter ist der unveränderte Anreißertext aus dem Feed.
   Lange Texte werden nur in der Anzeige auf 4 Zeilen begrenzt, ein Tipp zeigt alles.
 - Eine sachliche deutsche Überschrift bleibt. Eine werbliche oder anreißende wird durch die Information ersetzt.
-- Englische Überschriften werden übersetzt, die Meldung ist als "Original auf Englisch" markiert.
+- Englische Überschriften werden übersetzt, der englische Text darunter bleibt original. Die Meldung ist als "Original auf Englisch" markiert.
 - Jede Quelle hat das Feld `ki`. Bei `ki: false` erscheinen Überschrift und Text genau wie im Feed, ohne jede KI.
   Anreißende Meldungen dieser Quellen werden weggelassen statt umgeschrieben.
 - Werbung, Gewinnspiele und Produktempfehlungen werden als ganze Meldung entfernt.
