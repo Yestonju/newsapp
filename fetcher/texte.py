@@ -93,11 +93,12 @@ _ANHANG = re.compile(
     r"|(m))"
     r"(?![^\W\d_])", re.I)
 # Einzahl-Bruch (a third, one fifth) zählt nur als Bruch, wenn davor "a", "one", "two", "three" oder eine Ziffer
-# steht UND danach ein Bruchkontext folgt ("of", ein Vergleichswort, Satzzeichen, Ende) oder er mit Bindestrich
+# steht UND danach ein Bruchkontext folgt ("of", ein Vergleichswort,
+# eine Präposition oder Konjunktion, Satzzeichen, Ende) oder er mit Bindestrich
 # geschrieben ist ("one-fifth"). Sonst ist es eine Ordnungszahl ("a fifth wave", "a quarter century").
 _BRUCH_DAVOR = re.compile(r"(?:\ba|\bone|\btwo|\bthree|[0-9])([\s-]+)$", re.I)
 _BRUCH_DANACH = re.compile(
-    r"(?:\s+(?:of|more|less|fewer|higher|lower|larger|smaller|bigger)(?![^\W\d_])|\s*(?:[.,;:!?)]|$))", re.I)
+    r"(?:\s+(?:of|more|less|fewer|higher|lower|larger|smaller|bigger|in|to|since|after|over|amid|last|from|this|by|on|as|and|while|compared|during|between|for|at)(?![^\W\d_])|\s*(?:[.,;:!?)]|$))", re.I)
 _BRUCH_EINZAHL = {"third": "1/3", "quarter": "1/4", "fifth": "1/5", "sixth": "1/6", "seventh": "1/7",
                   "eighth": "1/8", "ninth": "1/9", "tenth": "1/10", "twelfth": "1/12", "twentieth": "1/20"}
 
