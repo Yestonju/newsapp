@@ -1,0 +1,265 @@
+# Dreimal täglich eine Ausgabe bauen, verschlüsselt committen und app/ auf GitHub Pages veröffentlichen.
+# Das Repo ist öffentlich: Lesbare Meldungen liegen nur in ausgabe/ auf dem Runner. Sie kommen nie in einen Commit,
+# ins Protokoll, in ein Artefakt oder in den Cache.
+name: News
+
+on:
+  schedule:
+    # Je Ausgabe ein Start und ein zweiter Versuch. Nie zur vollen Stunde, dann ist GitHub am stärksten ausgelastet.
+    - cron: "43 6 * * *"
+      timezone: "Europe/Vienna"
+    - cron: "28 7 * * *"
+      timezone: "Europe/Vienna"
+    - cron: "43 12 * * *"
+      timezone: "Europe/Vienna"
+    - cron: "28 13 * * *"
+      timezone: "Europe/Vienna"
+    - cron: "43 18 * * *"
+      timezone: "Europe/Vienna"
+    - cron: "28 19 * * *"
+      timezone: "Europe/Vienna"
+  workflow_dispatch:
+  # Nur veröffentlichen, ohne neue Ausgabe. Keine Schleife: Commits mit GITHUB_TOKEN starten keinen Lauf,
+  # und ein Lauf durch push committet nie.
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/news.yml"
+
+permissions: {}
+
+# Immer nur ein Lauf. queue: max, weil sonst ein neuer wartender Lauf den vorher wartenden ersetzt.
+concurrency:
+  group: news
+  cancel-in-progress: false
+  queue: max
+
+env:
+  MODELL: "gemma4:e2b"
+  OLLAMA_VERSION: "0.40.22"
+  # SHA-256 von ollama-linux-amd64.tar.zst aus dem GitHub-Release v0.40.22 von ollama/ollama
+  OLLAMA_SHA256: "6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2"
+
+jobs:
+  ausgabe:
+    name: Ausgabe bauen
+    if: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Code holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main  # neuester Stand, auch wenn der Lauf gewartet hat
+          persist-credentials: false  # das Token bekommt nur der Schritt zum Hochladen
+
+      - name: Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Tests
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests
+          node --test "tests/*.test.mjs"
+
+      - name: Gibt es die Ausgabe schon?
+        id: pruefen
+        run: |
+          set -euo pipefail
+          kennung="$(python -c 'from datetime import datetime, timezone; from fetcher.ausgabe import slot; print(slot(datetime.now(timezone.utc)))')"
+          if [ -f "app/data/${kennung}.json" ]; then
+            echo "Ausgabe ${kennung} existiert schon, nichts zu bauen"
+            echo "vorhanden=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Ausgabe ${kennung} fehlt noch"
+            echo "vorhanden=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Frühere Ausgaben entschlüsseln
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
+        env:
+          ZUGANGSWORT: ${{ secrets.ZUGANGSWORT }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ZUGANGSWORT:-}" ]; then
+            echo "::error title=Zugangswort fehlt::Das Secret ZUGANGSWORT fehlt. Anlegen unter Settings, Secrets and variables, Actions, New repository secret."
+            exit 1
+          fi
+          node fetcher/krypto.mjs entschluesseln
+
+      # Ollama und Modell: Scheitert einer dieser Schritte, entsteht die Ausgabe ohne KI (Warnung weiter unten).
+      - name: Ollama laden und Prüfsumme prüfen
+        id: ollama
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          archiv="$RUNNER_TEMP/ollama-linux-amd64.tar.zst"
+          curl -fsSL --retry 3 -o "$archiv" \
+            "https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/ollama-linux-amd64.tar.zst"
+          echo "${OLLAMA_SHA256}  ${archiv}" | sha256sum --check --strict -
+          mkdir -p "$RUNNER_TEMP/ollama"
+          tar --zstd -xf "$archiv" -C "$RUNNER_TEMP/ollama"
+          rm -f "$archiv"
+          "$RUNNER_TEMP/ollama/bin/ollama" --version
+
+      - name: Modelldateien aus dem Cache holen
+        id: cache
+        if: ${{ steps.ollama.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ollama/models
+          key: ollama-modelle-${{ env.MODELL }}-v1
+
+      # Das Protokoll von Ollama bleibt auf dem Runner und wird nie ausgegeben.
+      - name: Ollama starten und Modell laden
+        id: modell
+        if: ${{ steps.ollama.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          ollama="$RUNNER_TEMP/ollama/bin/ollama"
+          export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_KEEP_ALIVE=1h
+          nohup "$ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          bereit=nein
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
+              bereit=ja
+              break
+            fi
+            sleep 1
+          done
+          if [ "$bereit" != ja ]; then
+            echo "Ollama startet nicht" >&2
+            exit 1
+          fi
+          # Aus dem Cache geladene Modelle nicht noch einmal abfragen: gleiche Fassung bei jedem Lauf.
+          if ! "$ollama" show "$MODELL" >/dev/null 2>&1; then
+            "$ollama" pull "$MODELL" 2>&1 | tail -n 1
+          fi
+          # Anfrage ohne Text: lädt das Modell nur in den Speicher.
+          curl -fsS --max-time 180 -o /dev/null -d "{\"model\":\"${MODELL}\"}" http://127.0.0.1:11434/api/generate
+          echo "Modell ${MODELL} ist geladen"
+
+      - name: Warnung, wenn die KI fehlt
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' && steps.modell.outcome != 'success' }}
+        run: |
+          echo "::warning title=Ausgabe ohne KI::Ollama oder das Modell ${MODELL} ist nicht verfügbar. Die Ausgabe entsteht ohne KI."
+
+      - name: Ausgabe bauen
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
+        env:
+          NEWS_MODELL: ${{ steps.modell.outcome == 'success' && env.MODELL || '' }}  # leer: ohne KI
+        run: python -m fetcher.main
+
+      - name: Ausgaben verschlüsseln
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
+        env:
+          ZUGANGSWORT: ${{ secrets.ZUGANGSWORT }}
+        run: node fetcher/krypto.mjs verschluesseln
+
+      - name: Änderungen prüfen und committen
+        id: commit
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
+        run: |
+          set -euo pipefail
+          git add -A -- app/data
+          # Außerhalb von app/data darf sich nichts geändert haben. ausgabe/ steht in .gitignore.
+          andere="$(git diff --name-only; git ls-files --others --exclude-standard)"
+          if [ -n "$andere" ]; then
+            echo "::error::Dateien außerhalb von app/data haben sich geändert, nichts committet"
+            exit 1
+          fi
+          # Nur die erwarteten Dateinamen dürfen in den Commit, damit nie etwas aus ausgabe/.
+          vorgemerkt="$(git diff --cached --name-only --no-renames)"
+          if [ -z "$vorgemerkt" ]; then
+            echo "Keine Änderung"
+            echo "neu=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if grep -qvE '^app/data/(index|schluessel|[0-9]{4}-[0-9]{2}-[0-9]{2}-(08|14|20))\.json$' <<< "$vorgemerkt"; then
+            echo "::error::Unerwartete Datei zum Commit vorgemerkt, nichts committet"
+            exit 1
+          fi
+          kennung="$(python -c 'import json; print(json.load(open("app/data/index.json", encoding="utf-8"))["ausgaben"][0])')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "news: ${kennung}"
+          echo "Committet: news: ${kennung}"
+          echo "neu=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit hochladen
+        if: ${{ steps.commit.outputs.neu == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Git fragt das Token hier ab, es steht in keiner Datei und in keinem Aufruf.
+          anmeldung='!f() { echo username=x-access-token; echo "password=${GH_TOKEN}"; }; f'
+          hochladen() { git -c credential.helper="$anmeldung" push origin HEAD:refs/heads/main; }
+          if hochladen; then
+            exit 0
+          fi
+          echo "main hat sich inzwischen geändert oder ist nicht erreichbar, ein zweiter Versuch"
+          git -c credential.helper="$anmeldung" fetch origin main
+          git rebase FETCH_HEAD
+          hochladen
+
+      # Erst am Ende, damit das Speichern die Ausgabe nicht aufhält. Enthält nur Modelldateien.
+      - name: Modelldateien im Cache speichern
+        if: ${{ steps.modell.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ollama/models
+          key: ollama-modelle-${{ env.MODELL }}-v1
+
+  # Läuft nach jedem erfolgreichen Bau, auch wenn die Ausgabe schon da war: Das holt eine gescheiterte
+  # Veröffentlichung nach. Bei push wird der Bau übersprungen. Nach einem gescheiterten Bau läuft es nicht.
+  veroeffentlichen:
+    name: Veröffentlichen
+    needs: ausgabe
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main'
+      && (needs.ausgabe.result == 'success' || (github.event_name == 'push' && needs.ausgabe.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Kein contents: read, weil jeder das öffentliche Repo lesen darf. Wird es privat, muss das dazu.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Code holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main  # neuester Stand mit dem neuen Commit, nicht der Stand beim Start des Laufs
+          persist-credentials: false
+
+      - name: app/ als Pages-Artefakt hochladen
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: app
+
+      - name: Auf GitHub Pages veröffentlichen
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
