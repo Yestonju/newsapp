@@ -167,6 +167,18 @@ TRENNEN = [
     ("Minister bestätigt Rücktritt von Landeschef", "Minister dementiert Rücktritt von Landeschef"),
     ("Klage nach Unfall in Graz", "Klage gegen Lenker nach Unfall in Graz"),
     ("Opposition fordert Rücktritt der Ministerin nach Skandal", "Opposition fordert nie Rücktritt der Ministerin nach Skandal"),
+    # nur eine Seite nennt eine Wiederholung oder ein früheres Amt
+    ("Kanzler besucht Flutgebiet", "Kanzler besucht Flutgebiet erneut"),
+    ("Kanzler besucht Schule in Linz", "Kanzler besucht wieder Schule in Linz"),
+    ("Streik am Flughafen Wien", "Zweiter Streik am Flughafen Wien"),
+    ("Untersuchung nach Brand in Villach", "Zweite Untersuchung nach Brand in Villach"),
+    ("Todesopfer nach Lawine in Vorarlberg", "Zweites Todesopfer nach Lawine in Vorarlberg"),
+    ("Gemeinde eröffnet Kindergarten in Wels", "Gemeinde eröffnet zweiten Kindergarten in Wels"),
+    ("Anschlag auf Pipeline im Norden", "Dritter Anschlag auf Pipeline im Norden"),
+    ("Impfung gegen Masern empfohlen", "Dritte Impfung gegen Masern empfohlen"),
+    ("Gold für Kärntner Schwimmerin", "Drittes Gold für Kärntner Schwimmerin"),
+    ("Forscher finden Mond bei Saturn", "Forscher finden dritten Mond bei Saturn"),
+    ("Minister gesteht Steuerbetrug im Amt", "Ex-Minister gesteht Steuerbetrug im Amt"),
     # gleiche Wörter, andere Reihenfolge: vertauschte Akteure
     ("Hund beißt Briefträger vor Haus in Linz", "Briefträger beißt Hund vor Haus in Linz"),
     # zwei gemeinsame Wörter reichen nicht
@@ -185,6 +197,10 @@ ZUSAMMEN = [
     ("Österreich gewinnt Länderspiel gegen Italien mit 2:1", "Österreich gewinnt Länderspiel gegen Italien mit 2:1"),
     ("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten",
      "Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten"),
+    # Wiederholung auf beiden Seiten, auch in anderer Beugung
+    ("Kanzler besucht erneut Flutgebiet in Kärnten", "Kanzler besucht erneut Flutgebiet"),
+    ("Ex-Minister gesteht Steuerbetrug im Amt", "Ex-Minister gesteht Steuerbetrug"),
+    ("Zweiter Streik am Flughafen Wien", "Zweiten Streik am Flughafen Wien angekündigt"),
 ]
 # Umschreibungen, die bewusst nicht zusammengelegt werden (beide Seiten haben eigene Wörter oder andere Reihenfolge)
 VERPASST = [

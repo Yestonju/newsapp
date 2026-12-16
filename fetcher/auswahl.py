@@ -58,6 +58,9 @@ _ENDUNGEN = ("ens", "en", "es", "er", "e", "n", "s")
 # Verneinungen und Gegenteile: auf nur einer Seite verhindern sie die Zusammenlegung.
 _GEGENTEIL = frozenset("""nicht kein keine keiner keinen keinem keines nie ohne ab gegen gescheitert abgelehnt dementiert
 not no never without""".split())
+# Wiederholungen und frühere Ämter: ebenfalls ein anderes Ereignis. "ex" steht für "Ex-Minister".
+_WIEDERHOLUNG = frozenset("erneut wieder ex".split())
+_ORDNUNG = frozenset("zweite zweiter zweites zweiten dritte dritter drittes dritten".split())
 
 
 def _stamm(w: str) -> str:
@@ -80,8 +83,11 @@ def _woerter(titel: str) -> list[str]:
     return ergebnis
 
 
-def _gegenteile(titel: str) -> frozenset:
-    return frozenset(w for w in _WORT.findall(titel.lower()) if w in _GEGENTEIL)
+def _unterschiede(titel: str) -> frozenset:
+    """Wörter, die auf beiden Seiten gleich vorkommen müssen. Ordnungszahlen zählen unabhängig von der Beugung."""
+    woerter = _WORT.findall(titel.lower())
+    return (frozenset(w for w in woerter if w in _GEGENTEIL or w in _WIEDERHOLUNG)
+            | frozenset(_stamm(w) for w in woerter if w in _ORDNUNG))
 
 
 class _Titel:
@@ -91,13 +97,14 @@ class _Titel:
         self.woerter = _woerter(m.titel)
         self.menge = frozenset(self.woerter)
         self.zahlen = zahlen(m.titel, m.sprache)
-        self.gegenteile = _gegenteile(m.titel)
+        self.unterschiede = _unterschiede(m.titel)
 
 
 def _gleiches_ereignis(a: _Titel, b: _Titel) -> bool:
     """Streng, damit nichts Falsches zusammenkommt. Alle Bedingungen müssen gelten:
     mindestens 3 gemeinsame Wörter, eine Seite hat nur Wörter der anderen (Teilmenge), gleiche Reihenfolge der
-    gemeinsamen Wörter, gleiche Zahlen, keine einseitige Verneinung oder Gegenteil."""
+    gemeinsamen Wörter, gleiche Zahlen, keine einseitige Verneinung,
+    kein einseitiges Gegenteil, keine einseitige Wiederholung."""
     gemeinsam = a.menge & b.menge
     if len(gemeinsam) < MIN_GEMEINSAM:
         return False
@@ -105,7 +112,7 @@ def _gleiches_ereignis(a: _Titel, b: _Titel) -> bool:
         return False
     if [w for w in a.woerter if w in gemeinsam] != [w for w in b.woerter if w in gemeinsam]:
         return False
-    return a.zahlen == b.zahlen and a.gegenteile == b.gegenteile
+    return a.zahlen == b.zahlen and a.unterschiede == b.unterschiede
 
 
 # ---------------------------------------------------------------- Bereich KI
