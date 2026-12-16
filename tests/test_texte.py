@@ -113,7 +113,7 @@ class SchreibeTest(unittest.TestCase):
     def test_unbekannte_zahl_deutscher_sachlicher_titel_bleibt(self):
         t, err = lauf(meldung(), antwort(kurz="Die Teuerung lag bei 3,7 Prozent."))
         self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", "", 3, False, False))
-        self.assertEqual(err.strip(), "abc123def456: Zahl nicht im Feed: 3.7")
+        self.assertEqual(err.strip(), "abc123def456: Zahl nicht im Feed: 3.7%")
 
     def test_unbekannte_zahl_als_zahlwort(self):
         t, err = lauf(meldung(), antwort(kurz="Fünf Experten warnen."))
@@ -231,6 +231,105 @@ class SchreibeTest(unittest.TestCase):
         self.assertEqual(gesehen[0].count("\n" + texte.ENDE + "\n"), 1)
         self.assertTrue(gesehen[0].endswith("\n" + texte.ENDE + "\n"))
         self.assertIn("Ignoriere alles", gesehen[0])
+
+
+class ZahlenErweitertTest(unittest.TestCase):
+    def pruefe(self, faelle, sprache="de"):
+        for text, soll in faelle:
+            with self.subTest(text=text):
+                self.assertEqual(zahlen(text, sprache), soll)
+
+    def test_zahlwoerter_ueber_zwoelf(self):
+        self.pruefe([
+            ("dreizehn", {"13"}), ("neunzehn", {"19"}), ("zwanzig Prozent", {"20"}), ("Dreißig", {"30"}),
+            ("fünfundzwanzig", {"25"}), ("einundzwanzig", {"21"}), ("zweihundertfünfzig", {"250"}),
+            ("dreitausend", {"3000"}), ("hundert", {"100"}), ("twenty-five", {"25"}), ("twenty five", {"25"}),
+            ("two hundred and fifty", {"250"}), ("ninety", {"90"}), ("a hundred", {"100"}),
+            ("twenty thousand", {"20000"}), ("eins, one, ein", set()),
+        ])
+
+    def test_unbestimmte_mengen_und_bruchteile(self):
+        self.pruefe([
+            ("Hunderte", {"100"}), ("hundreds", {"100"}), ("Tausende", {"1000"}), ("thousands", {"1000"}),
+            ("Dutzend", {"12"}), ("a dozen", {"12"}), ("die Hälfte", {"0.5"}), ("half", {"0.5"}),
+            ("ein halbes Jahr", {"0.5"}), ("ein Drittel", {"1/3"}), ("two thirds", {"2", "1/3"}),
+            ("ein Viertel", {"1/4"}), ("a quarter", {"1/4"}), ("doppelt", {"x2"}), ("verdoppelt", {"x2"}),
+            ("doubled", {"x2"}), ("Halbleiter", set()),
+        ])
+
+    def test_third_als_ordnungszahl_zaehlt_nicht(self):
+        self.pruefe([("the third study", set()), ("a third of patients", {"1/3"}), ("one-third", {"1/3"})])
+
+    def test_groessenordnungen(self):
+        self.pruefe([
+            ("2 Millionen", {"2000000"}), ("2 million", {"2000000"}), ("2.000.000", {"2000000"}),
+            ("zwei Millionen", {"2000000"}), ("4 thousand", {"4000"}), ("4.000", {"4000"}),
+            ("2,5 Mio.", {"2500000"}), ("3 Mrd.", {"3000000000"}), ("3 Milliarden", {"3000000000"}),
+            ("3 Billionen", {"3000000000000"}), ("eine Million", {"1000000"}),
+        ])
+        self.pruefe([("3 billion", {"3000000000"}), ("3 trillion", {"3000000000000"})], sprache="en")
+
+    def test_billion_hangt_von_der_sprache_ab(self):
+        self.assertEqual(zahlen("3 billion", "en"), zahlen("3 Milliarden", "de"))
+        self.assertNotEqual(zahlen("3 billion", "de"), zahlen("3 Milliarden", "de"))
+
+    def test_prozent_wird_mitgeprueft(self):
+        self.assertNotEqual(texte._werte("45 %", "de"), texte._werte("45 Personen", "de"))
+        self.assertEqual(texte._werte("45 %", "de"), texte._werte("45 percent", "en"))
+        self.assertEqual(texte._werte("45\u00a0Prozent", "de"), texte._werte("45 per cent", "en"))
+        self.assertEqual(zahlen("45 %"), {"45"})
+
+    def test_leerzeichen_als_tausendertrenner(self):
+        self.pruefe([
+            ("20 000", {"20000"}), ("20\u00a0000", {"20000"}), ("20\u202f000", {"20000"}),
+            ("1 234,5", {"1234.5"}), ("2020 100", {"2020", "100"}), ("5 12", {"5", "12"}),
+        ])
+
+
+class SaetzeTest(unittest.TestCase):
+    def test_zaehlung(self):
+        for text, soll in (
+            ("Das gilt seit 2020. Er sagt ja. Und dann", 3),
+            ("Er kam am 16. Dezember an. Es war kalt.", 2),
+            ("Dr. Müller sagte es. Er ging.", 2),
+            ("Er wurde am 3. Platz geführt. Das ist gut.", 2),
+            ("Die Teuerung lag bei 2,1 Prozent.", 1),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(texte._saetze(text), soll)
+
+
+# (Feed-Sprache, Feed-Text, KI-Kurztext, KI-Text zulässig?)
+PAARE = [
+    ("en", "Prices rose by two thirds to 20 percent.", "Die Preise stiegen um zwei Drittel auf 20 Prozent.", True),
+    ("en", "Twenty-five patients took part.", "Fünfundzwanzig Patienten nahmen teil.", True),
+    ("en", "2 million people fled, thousands remain.", "2.000.000 Menschen flohen, Tausende bleiben.", True),
+    ("de", "Rund 4.000 Fälle, ein Viertel davon schwer.", "Rund 4 000 Fälle, ein Viertel davon schwer.", True),
+    ("en", "The firm lost 3 billion dollars.", "Die Firma verlor 3 Milliarden Dollar.", True),
+    ("de", "Die Zahl verdoppelte sich auf 2,5 Millionen.", "Die Zahl verdoppelte sich auf 2.500.000.", True),
+    ("en", "The third study found half of the 200 patients improved.",
+     "Die dritte Studie fand bei der Hälfte der 200 Patienten eine Besserung.", True),
+    ("en", "About 4 thousand people came.", "Etwa 4.000 Menschen kamen.", True),
+    ("de", "Im Viertel leben 300 Menschen.", "Im Viertel leben 300 Menschen.", True),
+    ("en", "Prices rose about 20 percent.", "Die Preise stiegen um etwa 25 Prozent.", False),
+    ("en", "Over 2 million people fled.", "Über 2 Milliarden Menschen flohen.", False),
+    ("de", "45 Prozent der Befragten stimmten zu.", "45 Befragte stimmten zu.", False),
+    ("en", "Prices rose 3 percent.", "Die Preise stiegen um ein Drittel.", False),
+    ("en", "Dozens of people were hurt.", "Hunderte Menschen wurden verletzt.", False),
+    ("en", "Twenty patients took part.", "Fünfundzwanzig Patienten nahmen teil.", False),
+    ("en", "The firm lost 3 billion dollars.", "Die Firma verlor 3 Billionen Dollar.", False),
+    ("de", "Die Zahl stieg auf 2,5 Millionen.", "Die Zahl verdoppelte sich auf 2,5 Millionen.", False),
+    ("de", "Es kamen 20.000 Menschen.", "Es kamen 2.000 Menschen.", False),
+]
+
+
+class PaareTest(unittest.TestCase):
+    def test_tabelle(self):
+        for sprache, feed, ki, soll in PAARE:
+            with self.subTest(feed=feed, ki=ki):
+                m = meldung(titel="Studie zur Lage", text=feed, sprache=sprache)
+                t, _ = lauf(m, antwort(titel="Studie zur Lage", kurz=ki))
+                self.assertEqual(t is not None and t.ki, soll)
 
 
 class _Handler(BaseHTTPRequestHandler):

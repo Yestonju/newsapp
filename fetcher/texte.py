@@ -9,6 +9,7 @@ import re
 import sys
 import urllib.request
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Callable
 
 from fetcher.feeds import Meldung
@@ -46,14 +47,119 @@ class Text:
 
 # ---------------------------------------------------------------- Zahlen
 
-_WOERTER = {
-    "zwei": "2", "drei": "3", "vier": "4", "fünf": "5", "sechs": "6", "sieben": "7",
-    "acht": "8", "neun": "9", "zehn": "10", "elf": "11", "zwölf": "12",
-    "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7",
-    "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12",
-}
-_WORT = re.compile(r"(?<!\w)(" + "|".join(_WOERTER) + r")(?!\w)", re.I)
-_ZAHL = re.compile(r"[0-9]+(?:[.,][0-9]+)*")
+_DE_EINER = {"ein": 1, "eine": 1, "eins": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6,
+             "sieben": 7, "acht": 8, "neun": 9}
+_DE_TEEN = {"zehn": 10, "elf": 11, "zwölf": 12, "dreizehn": 13, "vierzehn": 14, "fünfzehn": 15,
+            "sechzehn": 16, "siebzehn": 17, "achtzehn": 18, "neunzehn": 19}
+_DE_ZEHNER = {"zwanzig": 20, "dreißig": 30, "dreissig": 30, "vierzig": 40, "fünfzig": 50,
+              "sechzig": 60, "siebzig": 70, "achtzig": 80, "neunzig": 90}
+_EN = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+       "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+       "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+       "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+       "hundred": 100, "thousand": 1000}
+
+# Unbestimmte Mengen, Bruchteile und Vervielfachungen: gleiche Bedeutung = gleicher Wert (Deutsch und Englisch).
+_FEST = {}
+for _werte_, _wort_ in (
+    ("0.5", "hälfte hälften halb halbe halben halber halbes halbem halbiert halbierte half halves halved"),
+    ("1/3", "drittel thirds"),
+    ("1/4", "viertel quarter quarters"),
+    ("12", "dutzend dutzende dutzenden dozen dozens"),
+    ("100", "hunderte hunderten hundreds"),
+    ("1000", "tausende tausenden thousands"),
+    ("x2", "doppelt doppelte doppelten doppelter doppeltes verdoppelt verdoppelte verdoppelten verdoppeln "
+           "verdoppelung double doubled doubles doubling"),
+    ("x3", "verdreifacht verdreifachte tripled triple"),
+):
+    for _w_ in _wort_.split():
+        _FEST[_w_] = _werte_
+
+_TOKEN = re.compile(
+    r"(?<![0-9])[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+(?:[.,][0-9]+)?(?![0-9])"  # 20 000 (Leerzeichen als Tausender)
+    r"|[0-9]+(?:[.,][0-9]+)*"
+    r"|[^\W\d_]+"
+)
+# Direkt nach einer Zahl: Prozent oder Größenordnung. Beides wird mit der Zahl zusammen verglichen.
+_ANHANG = re.compile(
+    r"\s*(?:(%|percent|per\s+cent|prozent)"
+    r"|(million(?:en|s)?|mio\.?|milliarden?|mrd\.?|billion(?:en|s)?|trillion(?:en|s)?|thousand|tausend))"
+    r"(?![^\W\d_])", re.I)
+_DRITTEL_BRUCH = re.compile(r"(?:\ba|\bone|\btwo|\bthree|[0-9])[\s-]+$", re.I)
+
+
+def _skala(wort: str, sprache: str) -> Decimal:
+    """Faktor einer Größenordnung. Englisch billion = Milliarde, deutsch Billion = 10^12."""
+    w = wort.lower().rstrip(".")
+    deutsch = sprache == "de"
+    if w.startswith("million") or w == "mio":
+        return Decimal(10) ** 6
+    if w.startswith("milliard") or w == "mrd":
+        return Decimal(10) ** 9
+    if w.startswith("billion"):
+        return Decimal(10) ** (12 if deutsch else 9)
+    if w.startswith("trillion"):
+        return Decimal(10) ** (18 if deutsch else 12)
+    return Decimal(1000)  # thousand, tausend
+
+
+def _de100(s: str) -> int | None:
+    for tabelle in (_DE_TEEN, _DE_ZEHNER, _DE_EINER):
+        if s in tabelle:
+            return tabelle[s]
+    for m in re.finditer("und", s):  # fünfundzwanzig
+        a, b = s[:m.start()], s[m.end():]
+        if a in _DE_EINER and b in _DE_ZEHNER:
+            return _DE_EINER[a] + _DE_ZEHNER[b]
+    return None
+
+
+def _de999(s: str) -> int | None:
+    if "hundert" in s:
+        a, b = s.split("hundert", 1)
+        h = 1 if a == "" else _DE_EINER.get(a)
+        r = 0 if b == "" else _de100(b)
+        return None if h is None or r is None else h * 100 + r
+    return _de100(s)
+
+
+def _de(s: str) -> int | None:
+    """Deutsches Zahlwort (auch zusammengesetzt) als Zahl, sonst None."""
+    if "tausend" in s:
+        a, b = s.split("tausend", 1)
+        t = 1 if a == "" else _de999(a)
+        r = 0 if b == "" else _de999(b)
+        return None if t is None or r is None else t * 1000 + r
+    return _de999(s)
+
+
+def _en_weiter(letztes: str, naechstes: str) -> bool:
+    """Darf das englische Zahlwort `naechstes` die Zahl mit `letztes` fortsetzen (twenty-five, two hundred)?"""
+    v, n = _EN[letztes], _EN[naechstes]
+    if v >= 100:
+        return n < 100 or naechstes == "thousand" and letztes == "hundred"
+    if v >= 20:
+        return n < 10 or n >= 100
+    return n >= 100
+
+
+def _en_summe(woerter: list[str]) -> int:
+    gesamt = aktuell = 0
+    for w in woerter:
+        if w == "and":
+            continue
+        if w == "hundred":
+            aktuell = (aktuell or 1) * 100
+        elif w == "thousand":
+            gesamt += (aktuell or 1) * 1000
+            aktuell = 0
+        else:
+            aktuell += _EN[w]
+    return gesamt + aktuell
+
+
+def _zahl_text(d: Decimal) -> str:
+    return format(d.normalize(), "f")
 
 
 def _kanonisch(ganz: str, dezimal: str = "") -> str:
@@ -85,7 +191,8 @@ def _normiere(tok: str) -> set[str]:
         a, b = teile
         # Regel für mehrdeutige Formen: genau eine Trennstelle, danach genau 3 Ziffern, davor 1-3 Ziffern
         # ohne führende 0 -> Tausendertrennung (1.500 und 1,500 sind 1500). Sonst Dezimalzeichen
-        # (1.5, 1,50, 0,500). Die Gegenlesart (1.500 = 1,5) wird bewusst nicht erkannt.
+        # (1.5, 1,50, 0,500). Die Gegenlesart (1.500 = 1,5) wird bewusst nicht erkannt: lieber
+        # eine unbekannte Zahl melden (Text verworfen) als einen falschen Wert durchlassen.
         if len(b) == 3 and _ist_tausender(a):
             return {_kanonisch(a + b)}
         return {_kanonisch(a, b)}
@@ -94,14 +201,84 @@ def _normiere(tok: str) -> set[str]:
     return einzeln
 
 
-def zahlen(text: str) -> set[str]:
-    """Alle Zahlen eines Textes in kanonischer Form (Ziffern und Zahlwörter 2 bis 12)."""
-    ergebnis = set()
-    for tok in _ZAHL.findall(text):
-        ergebnis |= _normiere(tok)
-    for w in _WORT.findall(text):
-        ergebnis.add(_WOERTER[w.lower()])
+def _werte(text: str, sprache: str = "de") -> set[str]:
+    """Zahlen eines Textes zum Vergleichen: Wert, bei Prozent mit angehängtem "%", Größenordnungen
+    ausmultipliziert (2 Millionen = 2000000). `sprache` ist die Sprache des Textes (für billion)."""
+    ergebnis: set[str] = set()
+    tokens = list(_TOKEN.finditer(text))
+    pos = 0
+    i = 0
+
+    def mit_anhang(wert: str, ende: int) -> int:
+        """Trägt den Wert ein, ggf. mit direkt folgendem Prozent- oder Größenordnungswort. Gibt die neue Position zurück."""
+        m = _ANHANG.match(text, ende)
+        if not m:
+            ergebnis.add(wert)
+            return ende
+        if m.group(1):
+            ergebnis.add(wert + "%")
+        else:
+            ergebnis.add(_zahl_text(Decimal(wert) * _skala(m.group(2), sprache)))
+        return m.end()
+
+    while i < len(tokens):
+        t = tokens[i]
+        i += 1
+        if t.start() < pos:
+            continue
+        s = t.group()
+        pos = t.end()
+        if s[0].isdigit():
+            werte = _normiere(re.sub(r"[ \u00a0\u202f]", "", s))
+            if len(werte) == 1:
+                pos = mit_anhang(next(iter(werte)), t.end())
+            else:
+                ergebnis |= werte
+            continue
+        l = s.lower()
+        if l in _FEST:
+            ergebnis.add(_FEST[l])
+        elif l == "third":
+            if _DRITTEL_BRUCH.search(text[:t.start()]):
+                ergebnis.add("1/3")
+        elif l in _EN:
+            woerter, letztes, j = [l], l, i
+            while j < len(tokens):
+                n = tokens[j]
+                nl = n.group().lower()
+                if not re.fullmatch(r"[\s-]+", text[pos:n.start()]):
+                    break
+                if nl == "and" and letztes in ("hundred", "thousand") and j + 1 < len(tokens):
+                    nn = tokens[j + 1]
+                    if (nn.group().lower() in _EN and _EN[nn.group().lower()] < 100
+                            and re.fullmatch(r"[\s-]+", text[n.end():nn.start()])):
+                        woerter += ["and", nn.group().lower()]
+                        letztes, pos, j = nn.group().lower(), nn.end(), j + 2
+                        continue
+                    break
+                if nl in _EN and _en_weiter(letztes, nl):
+                    woerter.append(nl)
+                    letztes, pos, j = nl, n.end(), j + 1
+                    continue
+                break
+            i = j
+            wert = _en_summe(woerter)
+            if wert > 1:
+                pos = mit_anhang(str(wert), pos)
+        elif re.fullmatch(r"million(?:en|s)?|mio|milliarden?|mrd|billion(?:en|s)?|trillion(?:en|s)?", l):
+            ergebnis.add(_zahl_text(_skala(l, sprache)))  # allein: "eine Million", "Millionen"
+        else:
+            wert = _de(l)
+            if wert is not None and wert > 1:
+                pos = mit_anhang(str(wert), t.end())
     return ergebnis
+
+
+def zahlen(text: str, sprache: str = "de") -> set[str]:
+    """Alle Zahlen eines Textes in kanonischer Form (Ziffern, Zahlwörter, Größenordnungen, Bruchteile).
+    Prozent- und Größenordnungswörter werden direkt in den Wert eingerechnet; ein "%" bleibt hier weg
+    (die Prüfung in `_pruefe` vergleicht es mit). `sprache` ist die Sprache des Textes."""
+    return {w.removesuffix("%") for w in _werte(text, sprache)}
 
 
 # ------------------------------------------------------------- Anreißer
@@ -176,12 +353,18 @@ def frage_ollama(modell: str, prompt: str) -> dict:
 # --------------------------------------------------------------- Prüfung
 
 _ABKUERZUNG = re.compile(r"\b(?:z\. ?B|d\. ?h|u\. ?a|ca|bzw|usw|etc|vs|Dr|Prof|Nr|St)\.")
-_SATZENDE = re.compile(r"(?<![0-9])[.!?]+[\"“”']?\s+(?=[A-ZÄÖÜ0-9„\"“])")
+_SATZENDE = re.compile(r"[.!?]+[\"“”']?\s+(?=[A-ZÄÖÜ0-9„\"“])")
+_MONAT = "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember"
+# Ordnungszahl mit Punkt ("16. Dezember", "am 3. Platz") ist kein Satzende.
+_ORDNUNG_MONAT = re.compile(rf"(?<![0-9])([0-9]{{1,2}})\.(?=\s+(?:{_MONAT})\b)")
+_ORDNUNG_WORT = re.compile(
+    r"\b((?:am|vom|zum|zur|dem|der|den|des|bis|seit|ab|nach|vor|Platz|Rang)\s+[0-9]{1,2})\.(?=\s)", re.I)
 _VERBOTEN = re.compile(r"<|>|https?|www\.", re.I)
 
 
 def _saetze(s: str) -> int:
-    return len([t for t in _SATZENDE.split(_ABKUERZUNG.sub("", s)) if t.strip()])
+    s = _ORDNUNG_WORT.sub(r"\1", _ORDNUNG_MONAT.sub(r"\1", _ABKUERZUNG.sub("", s)))
+    return len([t for t in _SATZENDE.split(s) if t.strip()])
 
 
 def _pruefe(m: Meldung, a) -> dict:
@@ -209,7 +392,8 @@ def _pruefe(m: Meldung, a) -> dict:
         raise ValueError(f"Kurztext mit mehr als {MAX_SAETZE} Sätzen")
     if _VERBOTEN.search(titel) or _VERBOTEN.search(kurz):
         raise ValueError("Tag oder Link im KI-Text")
-    unbekannt = zahlen(f"{titel}\n{kurz}") - zahlen(f"{m.titel}\n{m.text}")
+    # Die KI schreibt immer Deutsch; der Feed hat die Sprache der Quelle.
+    unbekannt = _werte(f"{titel}\n{kurz}", "de") - _werte(f"{m.titel}\n{m.text}", m.sprache)
     if unbekannt:
         raise ValueError("Zahl nicht im Feed: " + ", ".join(sorted(unbekannt)))
     return {"titel": titel, "kurz": kurz, "wichtig": a["wichtig"], "werbung": a["werbung"],
