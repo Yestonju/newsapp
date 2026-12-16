@@ -128,7 +128,7 @@ node --test "tests/*.test.mjs"
   Kürzel `bn` und `m` nach Zahlen (`$4m` = 4 Millionen). Feed "5 Prozent" mit "ein Zehntel" wird verworfen
 - [ ] Commit `feat: KI nur für Überschriften`
 
- Modelle vergleichen (Entscheidungspunkt)
+### Task 4: Modelle vergleichen (Entscheidungspunkt)
 **Dateien:** `fetcher/modelltest.py`, `.github/workflows/modelltest.yml`, `docs/MODELLTEST.md`
 **Braucht:** GitHub-Konto und öffentliches Repo des Auftraggebers.
 
