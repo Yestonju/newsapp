@@ -124,6 +124,8 @@ node --test "tests/*.test.mjs"
 - [ ] `Meldung` und `sources.json` erhalten `ki: bool`. Bei `ki == False` wird `frage` nie aufgerufen; eine anreißende
   Überschrift ergibt `None`, sonst gilt das Original mit `wichtig == 3`
 - [ ] Tests dafür, plus: `text` ist bei jeder KI-Antwort Zeichen für Zeichen der Feed-Text
+- [ ] Zahlenprüfung ergänzen: Fünftel/fifth und Zehntel/tenth prüfen, "jeder Fünfte" = "one in five",
+  Kürzel `bn` und `m` nach Zahlen (`$4m` = 4 Millionen). Feed "5 Prozent" mit "ein Zehntel" wird verworfen
 - [ ] Commit `feat: KI nur für Überschriften`
 
  Modelle vergleichen (Entscheidungspunkt)
