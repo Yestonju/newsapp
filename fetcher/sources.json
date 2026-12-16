@@ -42,6 +42,12 @@
     "url": "https://www.tagesschau.de/ausland/index~rss2.xml"
   },
   {
+    "name": "BBC World",
+    "bereich": "weltpolitik",
+    "sprache": "en",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+  },
+  {
     "name": "ORF Österreich",
     "bereich": "inland",
     "sprache": "de",
