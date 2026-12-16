@@ -99,6 +99,9 @@ Bestanden ist der Test bei:
 Besteht kein Modell, wird nicht heimlich ein schlechteres verwendet. Dann entscheidet der Auftraggeber neu.
 
 ## 6. Quellen
+Der Standard erlaubt höchstens ein Drittel einer Seite. Die App gilt dabei als eine Seite: Die Grenze gilt für die
+Titelseite und für die ganze Ausgabe, nicht für einzelne Filter (Entscheidung des Auftraggebers, 16.12.2026).
+
 **Es gilt die Liste in `docs/QUELLEN.md` und `fetcher/sources.json`.** Die Tabelle hier ist der Stand vor der Prüfung.
 Quellen, deren Regeln unsere Nutzung verbieten, kommen nicht hinein, auch nicht über Umwege wie Suchmaschinen,
 fremde Sammelseiten oder einen automatisch gesteuerten Browser. Lücken füllen frei lizenzierte Quellen.

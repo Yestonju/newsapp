@@ -1,34 +1,35 @@
 # Handoff
 
 ## Current Goal
-Newsapp (Web-App für iPhone und Windows) mit Ausgaben um 8, 14 und 20 Uhr, kostenlos über GitHub.
+"Dreiblatt" (Ordner `newsapp`): private, kostenlose News-Web-App für iPhone und Windows mit Ausgaben um 8, 14 und
+20 Uhr. Alles ist gebaut, als Nächstes geht sie online.
 
 ## Done
-- Design-Entwurf fertig und freigegeben (nur Beispieltexte), inklusive "Außerdem wichtig"
-- Quellen für alle 18 Bereiche technisch geprüft (16.12.2026)
-- `docs/SPEC.md` geschrieben und freigegeben
-- `docs/PLAN.md` geschrieben (9 Aufgaben)
-- Aufgabe 1 fertig: `fetcher/feeds.py`, `fetcher/sources.json`, Tests in `tests/test_feeds.py`
-- Aufgabe 2 fertig: Nutzungsbedingungen von 22 Anbietern geprüft (`docs/QUELLEN.md`, 16.12.2026). 16 Feeds entfernt, 22 bleiben. `.gitattributes` (LF) angelegt
+- Quellen geprüft (`docs/QUELLEN.md`), 41 Feeds in `fetcher/sources.json`
+- Programm: Feeds lesen, auswählen, KI nur für Überschriften mit Zahlenprüfung, Ausgabe als JSON
+- Verschlüsselung (`fetcher/krypto.mjs`, `app/js/krypto.js`), lesbare Ausgaben nur in `ausgabe/` (von Git ignoriert)
+- App mit Titelseite, 18 Bereichen, Direktlinks, Notizen, Offline-Funktion
+- Automatischer Betrieb gebaut (`.github/workflows/news.yml`), auf GitHub noch nie gelaufen
+- KI-Modelltest (`.github/workflows/modelltest.yml`, startet beim Hochladen des Zweigs `modelltest`)
+- Abschlussprüfung des ganzen Codes
 
 ## Next
-1. Auftraggeber entscheidet über die "unklar"-Anbieter und die leeren Bereiche (Abschnitt "Entscheidung nötig" in `docs/QUELLEN.md`), vor der Veröffentlichung
-2. Aufgabe 3 aus dem Plan
-3. Vor Aufgabe 4: GitHub-Konto und öffentliches Repo vom Auftraggeber
+1. Korrekturen aus der Abschlussprüfung abschließen und prüfen
+2. KI-Modell wählen, in `news.yml` eintragen, Zeitlimit, Platz und Cache daran anpassen
+3. Auftraggeber: Secret `ZUGANGSWORT` anlegen, Pages auf "GitHub Actions" stellen
+4. `bau` nach `main` übernehmen, "News" von Hand zweimal starten (nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43,
+   sonst entsteht die nächste Ausgabe zu früh)
+5. Test auf dem iPhone, danach 3 Tage beobachten
 
 ## Known Issues
-- KI-Modell nicht festgelegt, deutsche Textqualität ungetestet
-- 15 Anbieter "unklar", fast alle bei KI-Kurztext. Offen: zählt eine öffentliche Seite als "Veröffentlichung"?
-- Leere Bereiche in `sources.json`: gesellschaft, ernaehrung, bildung, geschichte. Kein Ersatz gefunden
-- BMJ-Feed liefert 0 Meldungen, scinexx-Feed gab zuletzt HTTP 500
-- Offen: App-Name, GitHub-Konto, "Inland" = Österreich ist eine Annahme
 - Nichts auf einem echten iPhone getestet
-- Git-Identität ist nur lokal und neutral gesetzt, GitHub ist nicht verbunden
+- Rechtliches Restrisiko bei Der Standard und bei Quellen mit "unklar", siehe `docs/QUELLEN.md`
+- Dieselbe Nachricht kann doppelt erscheinen, wenn Quellen sie verschieden formulieren
+- Die Zahlenprüfung erkennt vertauschte Aussagen ("stieg" statt "fiel") nicht
+- Jede Änderung in `app/` braucht einen neuen Wert `VERSION` in `app/sw.js`, der Test nennt ihn
 
 ## Key Files
-- `fetcher/feeds.py`: `Meldung`, `lies_feed`, `lade_alle`
-- `docs/QUELLEN.md`: Bedingungen je Anbieter, Entscheidungen offen
-- `docs/SPEC.md`: was gebaut wird und warum
-- `docs/PLAN.md`: Aufgaben mit Tests
-- `docs/anforderungen.txt`: alle Anfragen
-- `docs/entwurf.html`: Design-Vorlage, kein fertiger App-Code
+- `docs/SPEC.md`, `docs/PLAN.md`, `docs/anforderungen.txt`: was, wie, alle Wünsche
+- `fetcher/main.py`: Ablauf einer Ausgabe, `fetcher/texte.py`: KI und Prüfung
+- `app/js/app.js`, `app/js/ansicht.js`, `app/js/logik.js`: die App
+- Tests: `python -m unittest discover -s tests` und `node --test "tests/*.test.mjs"`
