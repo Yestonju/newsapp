@@ -84,13 +84,6 @@
     "ki": false
   },
   {
-    "name": "MIT Technology Review",
-    "bereich": "ki",
-    "sprache": "en",
-    "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
-    "ki": false
-  },
-  {
     "name": "NASA",
     "bereich": "weltraum",
     "sprache": "en",
@@ -186,7 +179,8 @@
     "bereich": "gesellschaft",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/panorama",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "EFSA",
@@ -200,7 +194,8 @@
     "bereich": "bildung",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/karriere",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "The Public Domain Review",
@@ -214,7 +209,8 @@
     "bereich": "weltpolitik",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/international",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "EU-Kommission Presse",
@@ -228,7 +224,8 @@
     "bereich": "inland",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/inland",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "EZB",
@@ -242,14 +239,16 @@
     "bereich": "wirtschaft",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/wirtschaft",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "Der Standard Web",
     "bereich": "ki",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/web",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "Verfassungsblog",
@@ -263,14 +262,16 @@
     "bereich": "recht",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/recht",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "Der Standard Kultur",
     "bereich": "kultur",
     "sprache": "de",
     "url": "https://www.derstandard.at/rss/kultur",
-    "ki": false
+    "ki": false,
+    "max_anteil": 0.33
   },
   {
     "name": "The Conversation",
@@ -294,10 +295,10 @@
     "ki": false
   },
   {
-    "name": "bpb Online-Angebote",
-    "bereich": "gesellschaft",
-    "sprache": "de",
-    "url": "https://www.bpb.de/rss-feed/133223.rss",
-    "ki": false
+    "name": "arXiv cs.AI",
+    "bereich": "ki",
+    "sprache": "en",
+    "url": "https://rss.arxiv.org/rss/cs.AI",
+    "ki": true
   }
 ]
