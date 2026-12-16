@@ -178,6 +178,9 @@ TRENNEN = [
     ("Impfung gegen Masern empfohlen", "Dritte Impfung gegen Masern empfohlen"),
     ("Gold für Kärntner Schwimmerin", "Drittes Gold für Kärntner Schwimmerin"),
     ("Forscher finden Mond bei Saturn", "Forscher finden dritten Mond bei Saturn"),
+    ("Tote bei Unfall in Graz", "Tote bei zweitem Unfall in Graz"),
+    ("Verletzte bei Brand in Linz", "Verletzte bei drittem Brand in Linz"),
+    ("Tote bei zweitem Unfall in Wels", "Tote bei drittem Unfall in Wels"),
     ("Minister gesteht Steuerbetrug im Amt", "Ex-Minister gesteht Steuerbetrug im Amt"),
     # gleiche Wörter, andere Reihenfolge: vertauschte Akteure
     ("Hund beißt Briefträger vor Haus in Linz", "Briefträger beißt Hund vor Haus in Linz"),
@@ -201,6 +204,8 @@ ZUSAMMEN = [
     ("Kanzler besucht erneut Flutgebiet in Kärnten", "Kanzler besucht erneut Flutgebiet"),
     ("Ex-Minister gesteht Steuerbetrug im Amt", "Ex-Minister gesteht Steuerbetrug"),
     ("Zweiter Streik am Flughafen Wien", "Zweiten Streik am Flughafen Wien angekündigt"),
+    ("Zweiter Unfall in Graz", "Tote bei zweitem Unfall in Graz"),
+    ("Dritter Brand in Villach", "Verletzte nach drittem Brand in Villach"),
 ]
 # Umschreibungen, die bewusst nicht zusammengelegt werden (beide Seiten haben eigene Wörter oder andere Reihenfolge)
 VERPASST = [

@@ -60,10 +60,13 @@ _GEGENTEIL = frozenset("""nicht kein keine keiner keinen keinem keines nie ohne 
 not no never without""".split())
 # Wiederholungen und frühere Ämter: ebenfalls ein anderes Ereignis. "ex" steht für "Ex-Minister".
 _WIEDERHOLUNG = frozenset("erneut wieder ex".split())
-_ORDNUNG = frozenset("zweite zweiter zweites zweiten dritte dritter drittes dritten".split())
+_ORDNUNG = frozenset("""zweite zweiter zweites zweiten zweitem
+dritte dritter drittes dritten drittem""".split())
 
 
 def _stamm(w: str) -> str:
+    if w in _ORDNUNG:
+        return w[:5]  # zweit, dritt: alle Beugungen sind dasselbe Wort
     if len(w) > 5:
         for e in _ENDUNGEN:
             if w.endswith(e):
