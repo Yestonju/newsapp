@@ -15,7 +15,7 @@
 
 ## Next
 1. Korrekturen aus der Abschlussprüfung abschließen und prüfen
-2. KI-Modell wählen, in `news.yml` eintragen, Zeitlimit, Platz und Cache daran anpassen
+2. KI-Modell ist gewählt (`gemma4:12b`) und in `news.yml` eingetragen, der erste echte Lauf steht aus
 3. Auftraggeber: Secret `ZUGANGSWORT` anlegen, Pages auf "GitHub Actions" stellen
 4. `bau` nach `main` übernehmen, "News" von Hand zweimal starten (nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43,
    sonst entsteht die nächste Ausgabe zu früh)

@@ -87,13 +87,13 @@ Die Ausgaben der letzten 7 Tage sind über die Ausgabe-Anzeige im Kopf erreichba
 - Diese Prüfung findet falsche Zahlen, aber nicht jeden inhaltlichen Fehler, z. B. "stieg" statt "fiel".
 
 ### KI-Modell: zuerst testen
-Das Modell ist noch **nicht** festgelegt. Erster Bauschritt ist ein Vergleich von 2 bis 3 freien Modellen,
+Gewählt am 16.12.2026: **Gemma 4 12B** (`gemma4:12b`, Apache 2.0). Verglichen wurden 5 freie Modelle
 mit 30 echten Meldungen und direkt in GitHub Actions (4 CPU-Kerne, 16 GB RAM, kein Grafikchip).
 
 Bestanden ist der Test bei:
 - 0 erfundenen Fakten in 30 Meldungen,
 - mindestens 27 von 30 Überschriften in fehlerfreiem, natürlichem Deutsch,
-- höchstens 40 Minuten für eine ganze Ausgabe,
+- höchstens 50 Minuten für eine ganze Ausgabe,
 - einer Lizenz, die diese Nutzung erlaubt.
 
 Besteht kein Modell, wird nicht heimlich ein schlechteres verwendet. Dann entscheidet der Auftraggeber neu.

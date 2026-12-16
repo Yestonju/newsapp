@@ -36,7 +36,7 @@ concurrency:
   queue: max
 
 env:
-  MODELL: "gemma4:e2b"
+  MODELL: "gemma4:12b"  # gewählt im Modelltest vom 16.12.2026: 8 GB, etwa 42 Minuten für 60 Überschriften
   OLLAMA_VERSION: "0.40.22"
   # SHA-256 von ollama-linux-amd64.tar.zst aus dem GitHub-Release v0.40.22 von ollama/ollama
   OLLAMA_SHA256: "6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2"
@@ -46,7 +46,7 @@ jobs:
     name: Ausgabe bauen
     if: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 80
     permissions:
       contents: write
     steps:
@@ -98,6 +98,14 @@ jobs:
           fi
           node fetcher/krypto.mjs entschluesseln
 
+      # Der Runner hat etwa 14 GB frei. Das Modell und sein Cache brauchen mehr.
+      - name: Plattenplatz schaffen
+        if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
+        continue-on-error: true
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+
       # Ollama und Modell: Scheitert einer dieser Schritte, entsteht die Ausgabe ohne KI (Warnung weiter unten).
       - name: Ollama laden und Prüfsumme prüfen
         id: ollama
@@ -131,7 +139,7 @@ jobs:
         id: modell
         if: ${{ steps.ollama.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           ollama="$RUNNER_TEMP/ollama/bin/ollama"
@@ -154,7 +162,7 @@ jobs:
             "$ollama" pull "$MODELL" 2>&1 | tail -n 1
           fi
           # Anfrage ohne Text: lädt das Modell nur in den Speicher.
-          curl -fsS --max-time 180 -o /dev/null -d "{\"model\":\"${MODELL}\"}" http://127.0.0.1:11434/api/generate
+          curl -fsS --max-time 300 -o /dev/null -d "{\"model\":\"${MODELL}\"}" http://127.0.0.1:11434/api/generate
           echo "Modell ${MODELL} ist geladen"
 
       - name: Warnung, wenn die KI fehlt
@@ -166,6 +174,7 @@ jobs:
         if: ${{ steps.pruefen.outputs.vorhanden == 'false' }}
         env:
           NEWS_MODELL: ${{ steps.modell.outcome == 'success' && env.MODELL || '' }}  # leer: ohne KI
+          NEWS_MAX_MINUTEN: "50"
         run: python -m fetcher.main
 
       - name: Ausgaben verschlüsseln

@@ -41,7 +41,8 @@ class NewsWorkflow(unittest.TestCase):
 
     def test_ein_lauf_ohne_abbruch(self):
         self.assertIn("cancel-in-progress: false", self.kopf)
-        self.assertIn("timeout-minutes: 60", self.bau)
+        self.assertIn("timeout-minutes: 80", self.bau)
+        self.assertIn('NEWS_MAX_MINUTEN: "50"', self.bau)  # 80 lässt Platz für Laden, letzten Aufruf und Commit
 
     def test_zugangswort_nur_in_den_krypto_schritten(self):
         mit = [s for s in self.schritte if "ZUGANGSWORT" in s]
