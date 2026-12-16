@@ -1,0 +1,10 @@
+{
+ "v": 1,
+ "salt": "krd1cLpCeZGnPNVqxkwp8g==",
+ "runden": 600000,
+ "pruefung": {
+  "v": 1,
+  "iv": "0zK7JgY9aDXxji8D",
+  "daten": "vcwTmMv8Z5S0TFU/yK5PSXJpQ1yGVya8xf+dXmzKRaTGKn0jB3iMv5cVIMHk"
+ }
+}
