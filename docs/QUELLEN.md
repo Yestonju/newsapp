@@ -1,6 +1,6 @@
 # Nutzungsbedingungen der Quellen
 
-Stand der Prüfung: 16.12.2026.
+Stand der Prüfung: 16.12.2026. Das ist das Datum, an dem die Seiten gelesen wurden. Einige Seiten tragen ein älteres Datum des Anbieters (zum Beispiel die tagesschau-RSS-Seite: 30.10.2023).
 
 Das ist eine Recherche-Notiz. Es ist keine Rechtsberatung.
 
@@ -26,15 +26,15 @@ Das ist eine Recherche-Notiz. Es ist keine Rechtsberatung.
 ## Zusammenfassung
 
 - 22 Anbieter für 38 Feeds geprüft.
-- (a) Titel und Link: 4 erlaubt, 3 verboten, 15 unklar.
+- (a) Titel und Link: 4 erlaubt, 4 verboten, 14 unklar.
 - (b) KI-Kurztext: 1 erlaubt, 3 verboten, 18 unklar.
-- 15 Feeds aus `fetcher/sources.json` entfernt (5 Anbieter). 23 Feeds bleiben.
+- 16 Feeds aus `fetcher/sources.json` entfernt (6 Anbieter). 22 Feeds bleiben.
 - "Verboten" nur bei (b) führt auch zur Entfernung, weil die App jede Meldung mit KI verarbeitet.
 - Nur NASA ist bei (a) und (b) erlaubt.
 - Bereiche nur mit "unklar"-Quellen: medizin, psychologie, weltpolitik, europa, wirtschaft, ki, recht, kultur, sport.
 - Bereiche mit mindestens einer bei (a) erlaubten Quelle: wissenschaft, inland, technik, umwelt, weltraum.
 - Bereiche ohne Quelle: gesellschaft, ernaehrung, bildung, geschichte.
-- Bereiche mit nur einer Quelle: psychologie, inland, europa, wirtschaft, ki, recht, kultur, sport.
+- Bereiche mit nur einer Quelle: psychologie, weltpolitik, inland, europa, wirtschaft, ki, recht, kultur, sport.
 - Ersatzsuche: kein Ersatz übernommen. Siehe Abschnitt "Ersatzsuche".
 - Wichtigster Punkt: Mehrere Anbieter erlauben Nutzung nur "privat" und verbieten "Veröffentlichung". Eine öffentlich erreichbare Seite und ein öffentliches GitHub-Repo mit den Meldungen könnten als Veröffentlichung zählen.
 
@@ -59,16 +59,14 @@ Datum der Prüfung bei allen: 16.12.2026.
 | ESA (weltraum) | [Terms and conditions](https://www.esa.int/terms-and-conditions) | [robots](https://www.esa.int/robots.txt): alles erlaubt. | unklar | unklar | Nur persönliche, nicht-kommerzielle Nutzung. "ESA does not grant the right to resell or redistribute any information". Abgeleitete Werke ohne Genehmigung ausgeschlossen. Allgemeiner Hinweis, nicht feed-spezifisch, nichts zu KI. |
 | klimareporter (umwelt) | [Impressum](https://www.klimareporter.de/impressum) | [robots](https://www.klimareporter.de/robots.txt): Feed nicht gesperrt. KI-Trainings-Crawler gesperrt. | unklar | unklar | Nutzung braucht vorherige schriftliche Zustimmung. "Eine Genehmigung wird nicht kommerziellen Projekten im Normalfall gegen Quellenangabe jedoch gern erteilt". |
 | Carbon Brief (umwelt) | [About (Lizenzhinweis)](https://www.carbonbrief.org/about) | [robots](https://www.carbonbrief.org/robots.txt): Feed nicht gesperrt, Crawl-Delay 10. | erlaubt | unklar | Lizenz CC BY-NC-ND 4.0: "reproduce unadapted material in full for non-commercial use". Titel unverändert zeigen, Quelle und Link nennen. Umformuliert oder übersetzt wäre eine Bearbeitung (ND). KI-Kurztext ist keine Wiedergabe, aber nicht geklärt. |
-| BBC (World; weltpolitik) | [Can I use BBC content?](https://www.bbc.co.uk/usingthebbc/terms/can-i-use-bbc-content/), [Business-Seite](https://www.bbc.co.uk/usingthebbc/terms/can-i-use-bbc-content-for-my-business/) | [robots](https://feeds.bbci.co.uk/robots.txt): Feeds nicht gesperrt. | unklar | unklar | Der BBC-News-Feed darf auf eigenen Seiten stehen, wenn er nicht verändert wird und die Quelle genannt wird. Die Seite verlangt Erlaubnis für KI-Entwicklung und "computer analysis" von Inhalten der Seiten. Ob ein lokaler KI-Kurztext darunter fällt, sagt sie nicht. Umformulierte oder übersetzte Titel wären eine Änderung. |
 | LTO (recht) | [Nutzungsbedingungen](https://www.lto.de/rechtliches/nutzungsbedingungen) | [robots](https://www.lto.de/robots.txt): `Content-Signal: search=yes, ai-input=yes, ai-train=no`. Feed nicht gesperrt. | unklar | unklar | Nur eigene nicht-kommerzielle Zwecke, Inhalte "nicht in sonstiger Art und Weise bearbeitet oder verändert". Öffentlicher Gebrauch und Aufnahme in fremde Angebote brauchen Zustimmung. `ai-input=yes` spricht für KI-Zusammenfassungen. |
 
 ## Tabelle 2: Anbieter, deren Feeds entfernt wurden
 
-BBC steht seit der Korrektur in Tabelle 1.
-
 | Anbieter (entfernte Feeds) | Bedingungen gelesen | robots.txt | (a) | (b) | Begründung |
 |---|---|---|---|---|---|
 | ScienceDaily (Health, Psychology, Nutrition, Archaeology) | [Terms](https://www.sciencedaily.com/terms.htm), [RSS-Seite](https://www.sciencedaily.com/newsfeeds.htm) | [robots](https://www.sciencedaily.com/robots.txt): nur `/test/` gesperrt. | verboten | verboten | "you may not edit or modify the text". Feed-Daten dürfen nicht kopiert, gespeichert oder in eine Datenbank übernommen werden. Die App speichert 7 Tage, formuliert um und fasst mit KI zusammen. |
+| BBC (World) | [Can I use BBC content?](https://www.bbc.co.uk/usingthebbc/terms/can-i-use-bbc-content/), [Business-Seite](https://www.bbc.co.uk/usingthebbc/terms/can-i-use-bbc-content-for-my-business/) | [robots](https://feeds.bbci.co.uk/robots.txt): Feeds nicht gesperrt. | verboten | unklar | "You're not allowed to pluck metadata from our content or RSS feeds". Der Feed darf nur unverändert auf eigenen Seiten stehen. Die App liest Titel und Teaser aus, ändert und speichert sie. Zu KI-Kurztext: Erlaubnis nötig für KI-Entwicklung und "computer analysis", Zusammenfassen steht nicht dort. |
 | Der Standard (Inland, Wirtschaft, Panorama, Recht, Karriere, Kultur) | [AGB, Abschnitt VI](https://about.derstandard.at/agb/) | [robots](https://www.derstandard.at/robots.txt): `*` erlaubt, benannte KI-Crawler gesperrt. | unklar | verboten | Ohne Lizenz untersagt: "das Erstellen von Zusammenfassungen, Antworten oder Empfehlungen". Dazu Grounding, Retrieval und KI-Training. Automatische Zugriffe nur nach robots.txt oder schriftlich. (a) nicht abschließend geprüft, wegen (b) entfernt. |
 | The Decoder (ki) | [Impressum](https://the-decoder.de/impressum/) | [robots](https://the-decoder.de/robots.txt): `User-agent: *` mit `Disallow: */feed/`. | verboten | unklar | robots.txt sperrt den Feed-Pfad für alle Abrufer. Bedingungen hatten keine KI-Aussage. |
 | ZEIT (Gesellschaft, Campus) | Seite nicht abrufbar: `https://www.zeit.de/` (HTTP 403) | [robots newsfeed.zeit.de](https://newsfeed.zeit.de/robots.txt): `User-agent: *` mit `Disallow: /`. Zusätzlich Vorbehalt § 44b UrhG und Verbot automatischer Zugriffe ohne Erlaubnis. | verboten | unklar | robots.txt sperrt den Feed-Host für unbenannte Abrufer. Nutzungsbedingungen konnten nicht geladen werden. |
@@ -87,19 +85,18 @@ Frage für alle: Darf die Seite öffentlich erreichbar bleiben, und darf das öf
 5. Spektrum: Bedingungen sind gesperrt (403). Im Browser lesen oder entfernen?
 6. scinexx: Keine Bedingungen gefunden. Und der Feed gab beim Test Fehler 500. Behalten?
 7. ARD (tagesschau, Sportschau): Gilt eine öffentlich erreichbare Seite als "Veröffentlichung"? Wenn ja: Seite hinter Zugang, oder Entfernung. Zählt der KI-Kurztext als erlaubtes Grounding?
-8. BBC: Fällt ein lokaler KI-Kurztext unter "computer analysis"? Titel dort nie umformulieren oder übersetzen?
-9. heise: Reicht ein Link plus Titel? Soll bei heise um Erlaubnis angefragt werden?
-10. Golem: Titel und Link sind gestattet. Ist KI-Kurztext aus dem Teaser trotz "verarbeitet" akzeptabel?
-11. MIT Technology Review: Fällt ein KI-Kurztext unter die KI-Klausel, die Training und Entwicklung meint?
-12. Raumfahrer.net: Soll um Erlaubnis für Bearbeitung und Übersetzung gebeten werden?
-13. ESA: Reicht "persönliche, nicht-kommerzielle Nutzung" für eine öffentlich erreichbare Seite?
-14. klimareporter: Soll um die in Aussicht gestellte Genehmigung für nicht-kommerzielle Projekte gebeten werden?
-15. Carbon Brief: Ist KI-Kurztext eine "Bearbeitung" (ND)? Titel dort nie umformulieren oder übersetzen?
-16. LTO: Zählt die öffentlich erreichbare Seite als "öffentlicher Gebrauch"? Soll angefragt werden?
+8. heise: Reicht ein Link plus Titel? Soll bei heise um Erlaubnis angefragt werden?
+9. Golem: Titel und Link sind gestattet. Ist KI-Kurztext aus dem Teaser trotz "verarbeitet" akzeptabel?
+10. MIT Technology Review: Fällt ein KI-Kurztext unter die KI-Klausel, die Training und Entwicklung meint?
+11. Raumfahrer.net: Soll um Erlaubnis für Bearbeitung und Übersetzung gebeten werden?
+12. ESA: Reicht "persönliche, nicht-kommerzielle Nutzung" für eine öffentlich erreichbare Seite?
+13. klimareporter: Soll um die in Aussicht gestellte Genehmigung für nicht-kommerzielle Projekte gebeten werden?
+14. Carbon Brief: Ist KI-Kurztext eine "Bearbeitung" (ND)? Titel dort nie umformulieren oder übersetzen?
+15. LTO: Zählt die öffentlich erreichbare Seite als "öffentlicher Gebrauch"? Soll angefragt werden?
 
 Leere Bereiche (Entscheidung: Ersatz suchen oder Bereich leer lassen): gesellschaft, ernaehrung, bildung, geschichte.
 
-Bereiche mit nur einer Quelle (Entscheidung: Ersatz suchen oder so lassen): psychologie, inland, europa, wirtschaft, ki, recht, kultur, sport.
+Bereiche mit nur einer Quelle (Entscheidung: Ersatz suchen oder so lassen): psychologie, weltpolitik, inland, europa, wirtschaft, ki, recht, kultur, sport.
 
 ## Ersatzsuche
 
