@@ -60,7 +60,7 @@ class NewsWorkflow(unittest.TestCase):
         self.assertEqual(stellen, sorted(stellen))
 
     def test_nur_die_ki_darf_scheitern(self):
-        erlaubt = ("Ollama", "Modelldateien")
+        erlaubt = ("Plattenplatz", "Ollama", "Modelldateien")  # alles nur für das Modell
         for s in self.schritte:
             self.assertEqual("continue-on-error: true" in s, s.startswith(erlaubt), s.split("\n")[0])
 
