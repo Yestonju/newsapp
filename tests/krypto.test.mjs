@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +16,8 @@ const ANDERES = 'Testbirne Tunnel Geige Segler Biber';
 const SLOT = '2026-12-16-08';
 const SLOT2 = '2026-12-16-14';
 const SLOT3 = '2026-12-15-20';
+const GRENZE = '2026-12-09-08'; // 7 Tage vor SLOT: bleibt noch
+const ABGELAUFEN = '2026-12-08-20'; // 8 Tage vor SLOT: darf weg
 
 const TITEL = 'Überschwemmung bedroht Dörfer an der Donau';
 const TEASER = 'Der Pegel steigt seit Dienstag, sagt die Feuerwehr in Krems.';
@@ -147,6 +149,14 @@ describe('krypto.js', () => {
     await assert.rejects(entschluessle(key, paket, SLOT2), beschaedigt);
   });
 
+  test('gekürzte Pakete werfen BESCHAEDIGT', async () => {
+    const paket = await verschluessle(key, ausgabe(SLOT), SLOT);
+    const bytes = Buffer.from(paket.daten, 'base64');
+    for (const laenge of [bytes.length - 1, bytes.length >> 1]) {
+      await assert.rejects(entschluessle(key, { ...paket, daten: bytes.subarray(0, laenge).toString('base64') }, SLOT), beschaedigt);
+    }
+  });
+
   test('ohne Kennung oder ohne Inhalt geht nichts', async () => {
     await assert.rejects(verschluessle(key, {}), TypeError);
     await assert.rejects(verschluessle(key, {}, ''), TypeError);
@@ -223,19 +233,111 @@ describe('verschluesseln', () => {
     assert.deepEqual(stand(o.daten), vorher);
   });
 
-  test('nur geänderte und neue werden geschrieben, entfallene gelöscht', () => {
-    const o = gefuellt([SLOT, SLOT2, SLOT3]);
+  test('nur geänderte und neue werden geschrieben, abgelaufene gelöscht', () => {
+    const o = gefuellt([SLOT, SLOT2, ABGELAUFEN]);
     const vorher = stand(o.daten);
     schreibe(o, SLOT2, ausgabe(SLOT2, ' neu'));
     schreibe(o, '2026-12-16-20');
-    fs.rmSync(pfad(o.klar, SLOT3));
+    fs.rmSync(pfad(o.klar, ABGELAUFEN));
     assert.equal(lauf('verschluesseln', o).code, 0);
     const nachher = stand(o.daten);
     assert.equal(nachher[`${SLOT}.json`], vorher[`${SLOT}.json`]);
     assert.equal(nachher['schluessel.json'], vorher['schluessel.json']);
     assert.notEqual(nachher[`${SLOT2}.json`], vorher[`${SLOT2}.json`]);
-    assert.ok(!(`${SLOT3}.json` in nachher));
+    assert.ok(!(`${ABGELAUFEN}.json` in nachher));
     assert.deepEqual(liesJson(path.join(o.daten, 'index.json')).ausgaben, ['2026-12-16-20', SLOT2, SLOT]);
+  });
+
+  test('entschluesseln ausgelassen oder abgebrochen: Exit 1, nichts gelöscht, fehlende genannt', () => {
+    for (const da of [[], [SLOT2, GRENZE]]) { // 4 von 4 und 2 von 4 fehlen
+      const alle = [SLOT, SLOT2, SLOT3, GRENZE];
+      const o = gefuellt(alle);
+      const vorher = stand(o.daten);
+      alle.filter((id) => !da.includes(id)).forEach((id) => fs.rmSync(pfad(o.klar, id)));
+      schreibe(o, '2026-12-16-20'); // main.py hat eine neue Ausgabe erstellt
+      const r = lauf('verschluesseln', o);
+      assert.equal(r.code, 1);
+      for (const id of alle) assert.equal(r.protokoll.includes(id), !da.includes(id), id);
+      assert.deepEqual(stand(o.daten), vorher);
+    }
+  });
+
+  test('Aufbewahrung zählt ab der neuesten lesbaren Ausgabe und ist gleich lang wie in ausgabe.py', () => {
+    const o = gefuellt([SLOT, ABGELAUFEN]);
+    const vorher = stand(o.daten);
+    fs.rmSync(pfad(o.klar, ABGELAUFEN));
+    fs.rmSync(pfad(o.klar, SLOT));
+    schreibe(o, '2026-12-15-08'); // genau 7 Tage nach ABGELAUFEN
+    fs.writeFileSync(pfad(o.klar, '2027-12-16-08'), 'defekt'); // zählt nicht als neueste
+    schreibe(o, SLOT, 'defekt');
+    assert.equal(lauf('verschluesseln', o).code, 1);
+    assert.deepEqual(stand(o.daten), vorher);
+    const py = fs.readFileSync(path.join(WURZEL, 'fetcher', 'ausgabe.py'), 'utf8');
+    const js = fs.readFileSync(PROGRAMM, 'utf8');
+    assert.equal(/^const AUFBEWAHREN_TAGE = (\d+);/m.exec(js)?.[1], /^AUFBEWAHREN_TAGE = (\d+)/m.exec(py)[1]);
+  });
+
+  test('Datei mit Ausgaben-Namen ohne Paketform: Exit 1 mit Namen, nichts geschrieben', () => {
+    const o = gefuellt([SLOT, SLOT2]);
+    const p = pfad(o.daten, SLOT);
+    const text = fs.readFileSync(p, 'utf8');
+    for (const inhalt of [JSON.stringify(ausgabe(SLOT)), TITEL, '', '[]', 'null', text.slice(0, text.length >> 1),
+      JSON.stringify({ ...JSON.parse(text), titel: TITEL }), JSON.stringify({ v: 1, iv: 'AAAA', daten: TITEL })]) {
+      fs.writeFileSync(p, inhalt);
+      fs.rmSync(o.klar, { recursive: true });
+      const vorher = stand(o.daten);
+      let r = lauf('entschluesseln', o);
+      assert.equal(r.code, 1);
+      assert.match(r.protokoll, /2026-12-16-08\.json/);
+      assert.ok(!fs.existsSync(o.klar));
+      fs.mkdirSync(o.klar);
+      [SLOT, SLOT2, '2026-12-16-20'].forEach((id) => schreibe(o, id));
+      r = lauf('verschluesseln', o);
+      assert.equal(r.code, 1);
+      assert.match(r.protokoll, /2026-12-16-08\.json/);
+      assert.deepEqual(stand(o.daten), vorher);
+    }
+  });
+
+  test('gekürzte Pakete: melden und behalten', () => {
+    const o = gefuellt([SLOT, SLOT2, SLOT3]);
+    for (const [id, kuerze] of [[SLOT, (n) => n - 1], [SLOT3, (n) => n >> 1]]) {
+      const paket = liesJson(pfad(o.daten, id));
+      const bytes = Buffer.from(paket.daten, 'base64');
+      fs.writeFileSync(pfad(o.daten, id), JSON.stringify({ ...paket, daten: bytes.subarray(0, kuerze(bytes.length)).toString('base64') }));
+      fs.rmSync(pfad(o.klar, id));
+    }
+    const vorher = stand(o.daten);
+    const r = lauf('verschluesseln', o);
+    assert.equal(r.code, 0);
+    assert.match(r.protokoll, /2026-12-16-08\.json/);
+    assert.match(r.protokoll, /2026-12-15-20\.json/);
+    const nachher = stand(o.daten);
+    for (const id of [SLOT, SLOT3]) assert.equal(nachher[`${id}.json`], vorher[`${id}.json`]);
+  });
+
+  test('zwei erste Läufe zugleich: genau einer gewinnt, sein Schlüssel passt', async () => {
+    for (let runde = 0; runde < 3; runde++) {
+      const o = ordner();
+      schreibe(o, SLOT);
+      const codes = await Promise.all([WORT, ANDERES].map((wort) => new Promise((fertig) => {
+        spawn(process.execPath, [PROGRAMM, 'verschluesseln', '--ausgabe', o.klar, '--daten', o.daten],
+          { env: { ...process.env, ZUGANGSWORT: wort }, stdio: 'ignore' }).on('close', fertig);
+      })));
+      assert.deepEqual([...codes].sort(), [0, 1]);
+      const k = await pruefeWort(liesJson(path.join(o.daten, 'schluessel.json')), codes[0] === 0 ? WORT : ANDERES);
+      assert.deepEqual(await entschluessle(k, liesJson(pfad(o.daten, SLOT)), SLOT), ausgabe(SLOT));
+      assert.deepEqual(fs.readdirSync(o.daten).sort(), [`${SLOT}.json`, 'index.json', 'schluessel.json']);
+    }
+  });
+
+  test('liegengebliebene Zwischendateien in app/data werden entfernt', () => {
+    const o = gefuellt([SLOT]);
+    const vorher = stand(o.daten);
+    for (const n of ['.tmp-1-2.json', '.tmp-abc.json']) fs.writeFileSync(path.join(o.daten, n), 'rest');
+    fs.writeFileSync(path.join(o.daten, '.tmp-notiz.txt'), 'fremd');
+    assert.equal(lauf('verschluesseln', o).code, 0);
+    assert.deepEqual(stand(o.daten), { ...vorher, '.tmp-notiz.txt': Buffer.from('fremd').toString('base64') });
   });
 
   test('Zugangswort fehlt oder ist zu schwach: Exit 1, nichts geschrieben', () => {
@@ -325,11 +427,10 @@ describe('verschluesseln', () => {
       fs.writeFileSync(path.join(o.klar, `k${n}`), 'fremd');
     }
     fs.mkdirSync(pfad(o.daten, '2026-12-14-08'));
-    fs.rmSync(pfad(o.klar, SLOT));
     assert.equal(lauf('verschluesseln', o).code, 0);
     assert.equal(lauf('entschluesseln', o).code, 0);
     for (const n of fremd) assert.equal(fs.readFileSync(path.join(o.daten, n), 'utf8'), 'fremd');
-    assert.deepEqual(fs.readdirSync(o.daten).sort(), [...fremd, '2026-12-14-08.json', `${SLOT2}.json`, 'index.json', 'schluessel.json'].sort());
+    assert.deepEqual(fs.readdirSync(o.daten).sort(), [...fremd, '2026-12-14-08.json', `${SLOT}.json`, `${SLOT2}.json`, 'index.json', 'schluessel.json'].sort());
   });
 });
 
@@ -372,6 +473,29 @@ describe('entschluesseln', () => {
 });
 
 describe('Aufruf und Ablage', () => {
+  test('entschluesseln zählt überschriebene abweichende Dateien', () => {
+    const o = gefuellt([SLOT, SLOT2]);
+    assert.match(lauf('entschluesseln', o).protokoll, /überschrieben: 0/);
+    schreibe(o, SLOT, ausgabe(SLOT, ' lokal'));
+    assert.match(lauf('entschluesseln', o).protokoll, /überschrieben: 1/);
+    assert.deepEqual(liesJson(pfad(o.klar, SLOT)), ausgabe(SLOT));
+  });
+
+  test('gleiche, verschachtelte und verlinkte Ordner werden abgelehnt', () => {
+    const o = ordner();
+    schreibe(o, SLOT);
+    const link = path.join(path.dirname(o.klar), 'link');
+    fs.symlinkSync(o.klar, link, 'junction');
+    const vorher = stand(o.klar);
+    for (const daten of [o.klar, path.join(o.klar, 'neu', 'data'), path.dirname(o.klar), link, path.join(link, 'data')]) {
+      for (const befehl of ['verschluesseln', 'entschluesseln']) {
+        assert.equal(lauf(befehl, { klar: o.klar, daten }).code, 1, `${befehl} ${path.basename(daten)}`);
+      }
+    }
+    assert.deepEqual(stand(o.klar), vorher);
+    assert.equal(lauf('verschluesseln', { klar: link, daten: o.daten }).code, 0); // Link auf getrennten Ordner ist erlaubt
+  });
+
   test('falsche Aufrufe: Exit 1, Argumente erscheinen nicht im Protokoll', () => {
     const o = ordner();
     schreibe(o, SLOT);

@@ -16,6 +16,7 @@ import { KENNUNG_PRUEFUNG, RUNDEN, SALT_BYTES, entschluessle, normalisiere, prue
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCHLUESSELDATEI = 'schluessel.json';
+const AUFBEWAHREN_TAGE = 7; // wie in fetcher/ausgabe.py
 const MIN_WOERTER = 5;
 const MIN_BUCHSTABEN = 3;
 
@@ -38,15 +39,33 @@ function ausgabenIn(ordner) {
     .filter((e) => e.isFile() && istAusgabe(e.name)).map((e) => e.name.slice(0, -5)).sort().reverse();
 }
 
-function schreibeAtomar(ziel, text) {
+/** Mit `neu` wird eine vorhandene Datei nie ersetzt, sondern EEXIST geworfen. */
+function schreibeAtomar(ziel, text, { neu = false } = {}) {
   const tmp = path.join(path.dirname(ziel), `.tmp-${process.pid}-${Date.now()}.json`);
   try {
     fs.writeFileSync(tmp, text, { flag: 'wx' });
-    fs.renameSync(tmp, ziel);
-  } catch (e) {
+    if (neu) fs.linkSync(tmp, ziel);
+    else fs.renameSync(tmp, ziel);
+  } finally {
     fs.rmSync(tmp, { force: true });
-    throw e;
   }
+}
+
+/** Reste abgebrochener Läufe. Fehler beim Löschen stoppen nichts. */
+function raeumeZwischendateien(ordner) {
+  for (const e of fs.readdirSync(ordner, { withFileTypes: true })) {
+    if (!e.isFile() || !/^\.tmp-.*\.json$/.test(e.name)) continue;
+    try {
+      fs.unlinkSync(path.join(ordner, e.name));
+    } catch { /* beim nächsten Lauf */ }
+  }
+}
+
+/** Erster Tag, der noch aufbewahrt wird, gerechnet ab dem Tag der neuesten Ausgabe (wie `_aufraeumen`). */
+function aeltesterTag(neueste) {
+  const tag = new Date(`${neueste.slice(0, 10)}T00:00:00Z`);
+  tag.setUTCDate(tag.getUTCDate() - AUFBEWAHREN_TAGE);
+  return tag.toISOString().slice(0, 10);
 }
 
 function zugangswort() {
@@ -86,10 +105,29 @@ async function neuerSchluessel(wort) {
   return { key, inhalt: { v: 1, salt: Buffer.from(salt).toString('base64'), runden: RUNDEN, pruefung } };
 }
 
-/** Verschlüsselte Ausgabe aus app/data, oder null, wenn sie beschädigt ist. */
-async function oeffne(key, daten, kennung) {
+function istPaket(x) {
+  const base64 = (t) => typeof t === 'string' && /^[A-Za-z0-9+/]*={0,2}$/.test(t);
+  return x !== null && typeof x === 'object' && Object.keys(x).sort().join() === 'daten,iv,v'
+    && Number.isInteger(x.v) && base64(x.iv) && base64(x.daten);
+}
+
+/** Alle Pakete aus app/data: Kennung zu Paket. Hat eine Datei nicht die Form eines Pakets, ist sie vielleicht
+ *  lesbarer Klartext in einem öffentlichen Ordner: Abbruch, damit sie nicht mit veröffentlicht wird. */
+function liesPakete(daten) {
+  return new Map(ausgabenIn(daten).map((kennung) => {
+    let paket = null;
+    try {
+      paket = JSON.parse(fs.readFileSync(path.join(daten, datei(kennung)), 'utf8'));
+    } catch { /* unten gemeldet */ }
+    if (!istPaket(paket)) throw new Abbruch(`${datei(kennung)} ist keine verschlüsselte Ausgabe, nichts geschrieben`);
+    return [kennung, paket];
+  }));
+}
+
+/** Inhalt des Pakets, oder null, wenn es beschädigt ist. */
+async function oeffne(key, paket, kennung) {
   try {
-    return await entschluessle(key, JSON.parse(fs.readFileSync(path.join(daten, datei(kennung)), 'utf8')), kennung);
+    return await entschluessle(key, paket, kennung);
   } catch {
     return null;
   }
@@ -114,18 +152,22 @@ async function entschluesseln({ ausgabe, daten }) {
   }
   let gut = 0;
   let schlecht = 0;
-  for (const kennung of ausgabenIn(daten)) {
-    const objekt = await oeffne(key, daten, kennung);
+  let ueberschrieben = 0;
+  for (const [kennung, paket] of liesPakete(daten)) {
+    const objekt = await oeffne(key, paket, kennung);
     if (objekt === null) {
       schlecht++;
       console.error(`${datei(kennung)} ist beschädigt, übersprungen`);
       continue;
     }
     fs.mkdirSync(ausgabe, { recursive: true });
-    schreibeAtomar(path.join(ausgabe, datei(kennung)), JSON.stringify(objekt, null, 1) + '\n');
+    const ziel = path.join(ausgabe, datei(kennung));
+    const text = JSON.stringify(objekt, null, 1) + '\n';
+    if (fs.existsSync(ziel) && fs.readFileSync(ziel, 'utf8') !== text) ueberschrieben++;
+    schreibeAtomar(ziel, text);
     gut++;
   }
-  console.log(`Entschlüsselt: ${gut}, beschädigt: ${schlecht}`);
+  console.log(`Entschlüsselt: ${gut}, beschädigt: ${schlecht}, überschrieben: ${ueberschrieben}`);
 }
 
 async function verschluesseln({ ausgabe, daten }) {
@@ -140,18 +182,19 @@ async function verschluesseln({ ausgabe, daten }) {
   let key = await vorhandenerSchluessel(daten, wort);
   let neueDatei = null;
   if (!key) ({ key, inhalt: neueDatei } = await neuerSchluessel(wort));
+  const pakete = liesPakete(daten);
 
   // Erst alles im Speicher vorbereiten, dann schreiben.
   const schreiben = new Map();
-  const loeschen = [];
+  const nichtInAusgabe = []; // verschlüsselt und lesbar, aber ohne Gegenstück in ausgabe/
   const index = [];
   let unveraendert = 0;
-  let lesbar = 0;
-  for (const kennung of new Set([...klar, ...alt])) {
+  let neueste = ''; // neueste lesbare Ausgabe in ausgabe/
+  for (const kennung of new Set([...klar, ...pakete.keys()])) {
     const neu = klar.includes(kennung) ? liesKlar(ausgabe, kennung) : null;
-    const bisher = alt.includes(kennung) ? await oeffne(key, daten, kennung) : null;
+    const bisher = pakete.has(kennung) ? await oeffne(key, pakete.get(kennung), kennung) : null;
     if (neu !== null) {
-      lesbar++;
+      if (kennung > neueste) neueste = kennung;
       index.push(kennung);
       if (bisher !== null && isDeepStrictEqual(neu, bisher)) unveraendert++;
       else schreiben.set(kennung, await verschluessle(key, neu, kennung));
@@ -159,18 +202,50 @@ async function verschluesseln({ ausgabe, daten }) {
     }
     if (klar.includes(kennung)) console.error(`${datei(kennung)} ist nicht lesbar, nicht verschlüsselt`);
     if (bisher === null) {
-      if (alt.includes(kennung)) console.error(`${datei(kennung)} ist beschädigt, bleibt liegen`);
+      if (pakete.has(kennung)) console.error(`${datei(kennung)} ist beschädigt, bleibt liegen`);
     } else if (klar.includes(kennung)) index.push(kennung); // alte Fassung gilt weiter
-    else loeschen.push(kennung);
+    else nichtInAusgabe.push(kennung);
   }
-  if (!lesbar) throw new Abbruch('Keine Ausgabe ist lesbar, nichts geändert');
+  if (!neueste) throw new Abbruch('Keine Ausgabe ist lesbar, nichts geändert');
+  // Nur Abgelaufenes löschen. Fehlt eine jüngere Ausgabe, lief `entschluesseln` nicht oder nicht bis zum Ende.
+  const grenze = aeltesterTag(neueste);
+  const fehlend = nichtInAusgabe.filter((kennung) => kennung.slice(0, 10) >= grenze);
+  if (fehlend.length) {
+    throw new Abbruch(`In ausgabe/ fehlen: ${fehlend.sort().join(', ')}. Nichts geändert, zuerst entschluesseln ausführen`);
+  }
 
   fs.mkdirSync(daten, { recursive: true });
-  if (neueDatei) schreibeAtomar(path.join(daten, SCHLUESSELDATEI), JSON.stringify(neueDatei, null, 1) + '\n');
+  if (neueDatei) {
+    try {
+      schreibeAtomar(path.join(daten, SCHLUESSELDATEI), JSON.stringify(neueDatei, null, 1) + '\n', { neu: true });
+    } catch (e) {
+      if (e.code === 'EEXIST') throw new Abbruch(`${SCHLUESSELDATEI} wurde gerade von einem anderen Lauf angelegt`);
+      throw e;
+    }
+  }
+  raeumeZwischendateien(daten); // erst hier: Abbrüche ändern nichts, und nur der Lauf mit gültigem Schlüssel räumt auf
   for (const [kennung, paket] of schreiben) schreibeAtomar(path.join(daten, datei(kennung)), JSON.stringify(paket) + '\n');
-  for (const kennung of loeschen) fs.unlinkSync(path.join(daten, datei(kennung)));
+  for (const kennung of nichtInAusgabe) fs.unlinkSync(path.join(daten, datei(kennung)));
   schreibeAtomar(path.join(daten, 'index.json'), JSON.stringify({ ausgaben: index.sort().reverse() }, null, 1) + '\n');
-  console.log(`Verschlüsselt: ${schreiben.size}, unverändert: ${unveraendert}, gelöscht: ${loeschen.length}`);
+  console.log(`Verschlüsselt: ${schreiben.size}, unverändert: ${unveraendert}, gelöscht: ${nichtInAusgabe.length}`);
+}
+
+/** Echter Pfad ohne Links. Was noch nicht existiert, wird an den nächsten vorhandenen Ordner angehängt. */
+function echterPfad(pfad) {
+  try {
+    return fs.realpathSync.native(pfad);
+  } catch (e) {
+    const oben = path.dirname(pfad);
+    if (e.code !== 'ENOENT' || oben === pfad || fs.lstatSync(pfad, { throwIfNoEntry: false })) {
+      throw new Abbruch('Ein Ordner ist nicht erreichbar');
+    }
+    return path.join(echterPfad(oben), path.basename(pfad));
+  }
+}
+
+function liegtIn(innen, aussen) {
+  const weg = path.relative(aussen, innen);
+  return weg !== '..' && !weg.startsWith(`..${path.sep}`) && !path.isAbsolute(weg);
 }
 
 function liesAufruf() {
@@ -185,9 +260,11 @@ function liesAufruf() {
   if (auf.positionals.length !== 1 || !Object.hasOwn(befehle, name)) {
     throw new Abbruch('Aufruf: node fetcher/krypto.mjs entschluesseln|verschluesseln [--ausgabe ORDNER] [--daten ORDNER]');
   }
-  const ausgabe = path.resolve(auf.values.ausgabe ?? path.join(WURZEL, 'ausgabe'));
-  const daten = path.resolve(auf.values.daten ?? path.join(WURZEL, 'app', 'data'));
-  if (path.relative(ausgabe, daten) === '') throw new Abbruch('Beide Ordner sind gleich');
+  const ausgabe = echterPfad(path.resolve(auf.values.ausgabe ?? path.join(WURZEL, 'ausgabe')));
+  const daten = echterPfad(path.resolve(auf.values.daten ?? path.join(WURZEL, 'app', 'data')));
+  if (liegtIn(ausgabe, daten) || liegtIn(daten, ausgabe)) {
+    throw new Abbruch('Die beiden Ordner sind gleich oder liegen ineinander');
+  }
   return () => befehle[name]({ ausgabe, daten });
 }
 
