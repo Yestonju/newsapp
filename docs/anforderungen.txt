@@ -11,6 +11,7 @@ TECHNIK
 3.  Sorge dafür, dass die App am iPhone ohne eigenen Server und ohne eingeschalteten PC funktioniert.
 4.  Veröffentliche täglich drei Ausgaben: um 8, 14 und 20 Uhr.
 5.  Zeige beim Öffnen immer die letzte fertige Ausgabe, z. B. um 10 Uhr die von 8 Uhr.
+23. Halte die App privat: Die News sind nur mit einem Zugangswort lesbar.
 
 ARBEITSWEISE
 6.  Lege eine klare Ordnerstruktur an und zeige sie als Ordnerbaum.
@@ -32,6 +33,10 @@ TITELSEITE
 14. Fächere diese vier Bereiche beim Runterscrollen in eigenen Spalten weiter auf.
 22. Zeige zusätzlich einen kleinen Block "Außerdem wichtig" mit 2-3 Meldungen
     aus allen übrigen Bereichen.
+
+QUELLEN
+24. Nutze so viele gute Quellen wie möglich. Verwende nur solche, die unsere private Nutzung nicht verbieten,
+    und ergänze frei lizenzierte Quellen für die Lücken.
 
 THEMEN-TAB
 15. Baue oben Tabs ein, mit denen man zwischen den Ansichten wechselt.

@@ -79,6 +79,16 @@ node --test "tests/*.test.mjs"
 - [ ] "Unklar" und leere Bereiche dem Auftraggeber vorlegen. **Er entscheidet vor der Veröffentlichung**
 - [ ] Commit `docs: Nutzungsbedingungen der Quellen`
 
+### Task 2b: Freie Quellen ergänzen
+**Dateien:** `docs/QUELLEN.md`, `fetcher/sources.json`
+
+- [ ] Vorhandene Quellen neu bewerten: Die App ist jetzt privat und verschlüsselt, zwei Personen nutzen sie
+- [ ] Frei lizenzierte Quellen suchen, zuerst für gesellschaft, ernaehrung, bildung, geschichte und weltpolitik,
+  danach für alle Bereiche mit nur einer Quelle. Gleiche Prüfung wie in Task 2, Feed muss mit `feeds.py` laden
+- [ ] Lizenzen ohne Bearbeitung (ND) nicht nehmen, weil die App kürzt und übersetzt
+- [ ] Ziel: jeder der 18 Bereiche hat mindestens 1 Quelle mit Meldungen aus den letzten 7 Tagen
+- [ ] Commit `feat: freie Quellen ergänzen`
+
 ### Task 3: KI-Texte mit Prüfung
 **Dateien:** `fetcher/texte.py`, `tests/test_texte.py`
 
@@ -114,7 +124,8 @@ node --test "tests/*.test.mjs"
   und ein kleines Gemma-Modell. Name, Größe und Lizenz vorher auf der Modellseite prüfen
 - [ ] `modelltest.py` verarbeitet mit jedem Modell dieselben 30 Meldungen (je 5 aus 6 Bereichen, 15 davon englisch)
   und speichert Feed-Text, KI-Text und Sekunden nebeneinander
-- [ ] Workflow nur mit Handstart (`workflow_dispatch`), Ergebnis als Download
+- [ ] Workflow nur mit Handstart (`workflow_dispatch`). Downloads eines öffentlichen Repos kann jeder laden, daher
+  enthält der Test nur Meldungen aus Quellen, die öffentliche Wiedergabe erlauben. Keine Texte im Protokoll
 - [ ] Alle Texte einzeln mit dem Feed-Text vergleichen. Grenzen: 0 erfundene Fakten, 27 von 30 in gutem Deutsch,
   hochgerechnet höchstens 40 Minuten für 60 Texte
 - [ ] Ergebnis mit Beispielen dem Auftraggeber zeigen. **Besteht kein Modell: anhalten und fragen**
@@ -155,6 +166,19 @@ node --test "tests/*.test.mjs"
   Texte aus früheren Ausgaben werden über die `id` wiederverwendet
 - [ ] Commit `feat: Ausgaben erstellen`
 
+### Task 5b: Verschlüsselung
+**Dateien:** `app/js/krypto.js`, `fetcher/krypto.mjs`, `tests/krypto.test.mjs`, Anpassung von `fetcher/ausgabe.py`
+
+**Liefert:** `schluessel(wort, salt) -> CryptoKey` (nicht auslesbar), `verschluessle(key, objekt) -> {v, iv, daten}`,
+`entschluessle(key, paket) -> objekt`, gemeinsam für Browser und Node
+
+- [ ] Tests: hin und zurück ergibt dasselbe Objekt; falsches Wort und veränderte Daten werfen einen Fehler;
+  zwei Verschlüsselungen desselben Objekts unterscheiden sich; weniger als 5 Wörter werden beim Erstellen abgelehnt
+- [ ] `fetcher/krypto.mjs` verschlüsselt die Ausgaben vor dem Commit und entschlüsselt frühere zum Wiederverwenden.
+  Das Wort kommt aus der Umgebungsvariable `ZUGANGSWORT`. Fehlt sie: Abbruch, nichts wird geschrieben
+- [ ] Test: In `app/data/` steht nach einem Lauf kein Klartext einer Meldung
+- [ ] Commit `feat: News verschlüsseln`
+
 ### Task 6: App mit Titelseite und Themen
 **Dateien:** `app/index.html`, `app/css/app.css`, `app/js/logik.js`, `app/js/app.js`, `tests/logik.test.mjs`
 **Vorlage:** `docs/entwurf.html`, Aussehen und Icons übernehmen
@@ -164,6 +188,7 @@ node --test "tests/*.test.mjs"
 - [ ] Tests: 14 h alt ist nicht veraltet, 14 h 1 min schon. `ausgabeName("2026-12-16-08")` ergibt
   `"Mittwoch, 16. Dezember, 8 Uhr"`. `sichereUrl("javascript:alert(1)")` ergibt `null`. `BEREICHE` hat 18 Einträge
 - [ ] Umsetzen. Texte aus Daten nur über `textContent`, nie `innerHTML`. Links mit `rel="noopener noreferrer"`
+- [ ] Beim ersten Öffnen Eingabe des Zugangsworts, klare Meldung bei falschem Wort, Schlüssel bleibt im Gerät (IndexedDB)
 - [ ] Zusätzlich zum Entwurf: frühere Ausgaben im Kopf wählbar, "Original auf Englisch", Datum bei Meldungen über 24 h,
   Hinweis bei veralteter Ausgabe, KI-Hinweis im Fuß, `noindex`, verständliche Meldung ohne Daten
 - [ ] Im Browser prüfen: 375 und 1280 px, alle 18 Filter, Tastatur, leerer Bereich, `<img onerror>` im Titel bleibt Text
@@ -204,4 +229,5 @@ node --test "tests/*.test.mjs"
 2. Beim ersten Hochladen im Browserfenster bei GitHub anmelden
 3. Über unklare Quellen und das KI-Modell entscheiden
 4. Name der App festlegen (vor Aufgabe 6)
-5. Test auf dem iPhone
+5. Zugangswort selbst als GitHub-Secret eintragen (vor Task 8), nie in den Chat schreiben
+6. Test auf dem iPhone

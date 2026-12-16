@@ -1,6 +1,6 @@
 # Newsapp: Was gebaut wird
 
-Stand: 16.12.2026. Status: freigegeben am 16.12.2026.
+Stand: 16.12.2026. Status: freigegeben am 16.12.2026, am selben Tag geändert: privat mit Zugangswort, Quellen nach Prüfung.
 Grundlage: `anforderungen.txt` (alle Anfragen) und `entwurf.html` (freigegebenes Design).
 Mit **[Vorschlag]** markierte Punkte hat der Auftraggeber nicht selbst festgelegt.
 
@@ -90,6 +90,10 @@ Bestanden ist der Test bei:
 Besteht kein Modell, wird nicht heimlich ein schlechteres verwendet. Dann entscheidet der Auftraggeber neu.
 
 ## 6. Quellen
+**Es gilt die Liste in `docs/QUELLEN.md` und `fetcher/sources.json`.** Die Tabelle hier ist der Stand vor der Prüfung.
+Quellen, deren Regeln unsere Nutzung verbieten, kommen nicht hinein, auch nicht über Umwege wie Suchmaschinen,
+fremde Sammelseiten oder einen automatisch gesteuerten Browser. Lücken füllen frei lizenzierte Quellen.
+
 Am 16.12.2026 abgerufen. Alle liefern Meldungen aus den letzten 7 Tagen.
 
 | Bereich | Quellen |
@@ -133,7 +137,15 @@ geprüft. Wer die Nutzung oder die Verarbeitung durch KI nicht erlaubt, kommt ni
 - Die App bittet das System um dauerhaften Speicher. iOS kann ihn trotzdem löschen, daher ab und zu kopieren.
 
 ## 8. Datenschutz und Öffentlichkeit
-- Repo und App-Adresse sind öffentlich. Keine persönlichen Angaben in Code, Texten oder Commits.
+- Repo und App-Adresse sind technisch öffentlich. Keine persönlichen Angaben in Code, Texten oder Commits.
+- **Die News sind verschlüsselt.** Ohne Zugangswort sieht man nur eine leere App mit Eingabefeld.
+- Verfahren: AES-256-GCM, Schlüssel aus dem Zugangswort mit PBKDF2-SHA-256 und 600.000 Runden, ein fester Salt je
+  Repo, ein neuer Zufallswert je Datei. Umgesetzt mit WebCrypto in Node und Browser, ohne Zusatzpakete.
+- Das Zugangswort hat mindestens 5 zufällige Wörter, weil jeder die verschlüsselten Dateien laden kann.
+  Es steht nur als Secret bei GitHub, nie im Code, in Protokollen oder in der Adresse.
+- Nach der ersten Eingabe merkt sich das Gerät nur den nicht auslesbaren Schlüssel. Löscht iOS den Speicher,
+  muss man das Zugangswort erneut eingeben.
+- Meldungstexte stehen nie unverschlüsselt in Commits, Protokollen oder Downloads von GitHub Actions.
 - Kein Tracking, keine Cookies, keine fremden Skripte oder Schriften.
 - Suchmaschinen werden gebeten, die Seite nicht aufzunehmen (`noindex`).
 
