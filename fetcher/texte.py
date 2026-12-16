@@ -428,12 +428,13 @@ def _prompt(m: Meldung) -> str:
 
 
 def frage_ollama(modell: str, prompt: str) -> dict:
-    """Fragt das lokale Ollama (Temperatur 0, Antwort als JSON-Schema). Wirft bei Fehlern."""
+    """Fragt das lokale Ollama (Temperatur 0, ohne Denkmodus, Antwort als JSON-Schema). Wirft bei Fehlern."""
     body = json.dumps({
         "model": modell,
         "messages": [{"role": "user", "content": prompt}],
         "stream": False,
         "format": SCHEMA,
+        "think": False,  # kein Denkmodus: gilt für alle Modelle, spart Zeit und hält die Antwort im Schema
         "options": {"temperature": 0},
     }).encode("utf-8")
     anfrage = urllib.request.Request(OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})

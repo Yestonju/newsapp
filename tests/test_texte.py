@@ -569,6 +569,7 @@ class OllamaTest(unittest.TestCase):
         self.assertEqual(body["model"], "qwen")
         self.assertEqual(body["options"]["temperature"], 0)
         self.assertIs(body["stream"], False)
+        self.assertIs(body["think"], False)  # Denkmodus aus, bei jedem Modell
         self.assertEqual(body["messages"][-1], {"role": "user", "content": "Hallo"})
         self.assertEqual(set(body["format"]["required"]), {"titel", "wichtig", "werbung", "anreisser"})
         self.assertEqual(body["format"]["properties"]["wichtig"]["minimum"], 1)

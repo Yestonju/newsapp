@@ -1,0 +1,166 @@
+# Modelltest: dieselben 30 Meldungen mit mehreren freien Ollama-Modellen auf einem GitHub-Runner
+# (4 Kerne, 16 GB, ohne Grafikchip). Ergebnis: Zweig modelltest-ergebnis (docs/MODELLTEST.md und rohe JSON-Dateien).
+# Das Protokoll enthält nur Nummern, Zeiten und feste Gründe, nie Meldungstexte.
+name: Modelltest
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [modelltest]
+
+permissions: {}
+
+env:
+  OLLAMA_VERSION: "0.40.22"
+  # SHA-256 von ollama-linux-amd64.tar.zst aus dem GitHub-Release v0.40.22 von ollama/ollama
+  OLLAMA_SHA256: "6145ff43ff5238ad5ff4ddec271f45ab87e6f068dd6be8c288b95417e78c4bc2"
+
+jobs:
+  messen:
+    name: Messen (${{ matrix.modell }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - modell: "qwen3:8b"
+            datei: "qwen3-8b"
+          - modell: "gemma4:e2b"
+            datei: "gemma4-e2b"
+          - modell: "granite4.2:3b"
+            datei: "granite4.2-3b"
+    env:
+      MODELL: ${{ matrix.modell }}
+      DATEI: ${{ matrix.datei }}
+    steps:
+      - name: Code holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Ollama laden und Prüfsumme prüfen
+        run: |
+          set -euo pipefail
+          command -v zstd >/dev/null || sudo apt-get install -y zstd
+          archiv="$RUNNER_TEMP/ollama-linux-amd64.tar.zst"
+          curl -fsSL --retry 3 -o "$archiv" \
+            "https://github.com/ollama/ollama/releases/download/v${OLLAMA_VERSION}/ollama-linux-amd64.tar.zst"
+          echo "${OLLAMA_SHA256}  ${archiv}" | sha256sum --check --strict -
+          mkdir -p "$RUNNER_TEMP/ollama"
+          tar --zstd -xf "$archiv" -C "$RUNNER_TEMP/ollama"
+          rm -f "$archiv"
+          "$RUNNER_TEMP/ollama/bin/ollama" --version
+
+      - name: Modelldateien aus dem Cache holen
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ollama/models
+          key: ollama-modelle-${{ matrix.datei }}-v1
+
+      - name: Ollama starten
+        run: |
+          set -euo pipefail
+          export OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_KEEP_ALIVE=1h
+          nohup "$RUNNER_TEMP/ollama/bin/ollama" serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
+              echo "Ollama läuft"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Ollama startet nicht" >&2
+          exit 1
+
+      - name: Modell laden
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/ollama/bin/ollama" pull "$MODELL"
+          du -sh "$HOME/.ollama/models"
+
+      - name: Modelldateien im Cache speichern
+        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.ollama/models
+          key: ollama-modelle-${{ matrix.datei }}-v1
+
+      - name: Modell messen
+        run: |
+          set -euo pipefail
+          python -m fetcher.modelltest --modell "$MODELL" --aus tests/daten/modelltest.json \
+            --nach "ergebnis/${DATEI}.json"
+
+      - name: Ergebnis hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ergebnis-${{ matrix.datei }}
+          path: ergebnis/${{ matrix.datei }}.json
+          if-no-files-found: error
+          retention-days: 14
+
+  sammeln:
+    name: Bericht bauen und speichern
+    needs: messen
+    if: ${{ !cancelled() && needs.messen.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      LAUF: ${{ github.run_id }}
+    steps:
+      - name: Code holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true  # nötig zum Hochladen in den Ergebnis-Zweig
+
+      - name: Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Ergebnisse holen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ergebnis-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ergebnis
+
+      - name: Bericht bauen
+        run: |
+          set -euo pipefail
+          python -m fetcher.modelltest --aus tests/daten/modelltest.json \
+            --sammle "$RUNNER_TEMP/ergebnis" --md "$RUNNER_TEMP/MODELLTEST.md"
+
+      - name: In Zweig modelltest-ergebnis speichern
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ziel="$RUNNER_TEMP/zweig"
+          if git ls-remote --exit-code --heads origin modelltest-ergebnis >/dev/null 2>&1; then
+            git fetch --depth=1 origin modelltest-ergebnis
+            git worktree add -B modelltest-ergebnis "$ziel" FETCH_HEAD
+          else
+            git worktree add --orphan -b modelltest-ergebnis "$ziel"
+          fi
+          mkdir -p "$ziel/docs" "$ziel/ergebnis/lauf-${LAUF}"
+          cp "$RUNNER_TEMP/MODELLTEST.md" "$ziel/docs/MODELLTEST.md"
+          cp "$RUNNER_TEMP/ergebnis/"*.json "$ziel/ergebnis/lauf-${LAUF}/"
+          git -C "$ziel" add docs ergebnis
+          if git -C "$ziel" diff --cached --quiet; then
+            echo "Keine Änderung"
+            exit 0
+          fi
+          git -C "$ziel" commit -m "Modelltest: Lauf ${LAUF}"
+          git -C "$ziel" push origin HEAD:refs/heads/modelltest-ergebnis
