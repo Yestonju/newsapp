@@ -203,7 +203,8 @@ node --test "tests/*.test.mjs"
 - [ ] Tests: 14 h alt ist nicht veraltet, 14 h 1 min schon. `ausgabeName("2026-12-16-08")` ergibt
   `"Mittwoch, 16. Dezember, 8 Uhr"`. `sichereUrl("javascript:alert(1)")` ergibt `null`. `BEREICHE` hat 18 Einträge
 - [ ] Umsetzen. Texte aus Daten nur über `textContent`, nie `innerHTML`. Links mit `rel="noopener noreferrer"`
-- [ ] Liste "Direkt lesen" am Ende des Themen-Tabs, Links öffnen im Browser
+- [ ] Liste "Direkt lesen" am Ende des Themen-Tabs, passend zum gewählten Bereich, Links öffnen im Browser.
+  Seiten: ZEIT, Guardian, BBC, ScienceDaily, The Decoder, MIT Technology Review, ProPublica, bpb. Adressen prüfen
 - [ ] Beim ersten Öffnen Eingabe des Zugangsworts, klare Meldung bei falschem Wort, Schlüssel bleibt im Gerät (IndexedDB)
 - [ ] Zusätzlich zum Entwurf: frühere Ausgaben im Kopf wählbar, "Original auf Englisch", Datum bei Meldungen über 24 h,
   Hinweis bei veralteter Ausgabe, KI-Hinweis im Fuß, `noindex`, verständliche Meldung ohne Daten

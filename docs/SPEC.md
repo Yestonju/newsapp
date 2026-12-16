@@ -55,7 +55,9 @@ Am Handy sind zuerst 6 Bereiche und "Alle" sichtbar, der Rest über "Mehr Bereic
 
 ### Direkt lesen
 Am Ende des Themen-Tabs steht eine Liste mit Links zu Zeitungen, die nicht eingelesen werden dürfen.
-Ein Tipp öffnet ihre Startseite im Browser. Die App ruft von dort nichts ab.
+Ein Tipp öffnet die Seite im Browser. Die App ruft von dort nichts ab.
+Ist ein Bereich gewählt, zeigt die Liste die dazu passenden Seiten, z. B. bei Bildung ZEIT Campus und
+Guardian Education. Bei "Alle" stehen alle Seiten da.
 
 ### Frühere Ausgaben [Vorschlag]
 Die Ausgaben der letzten 7 Tage sind über die Ausgabe-Anzeige im Kopf erreichbar. Ältere werden gelöscht.
