@@ -245,6 +245,6 @@ node --test "tests/*.test.mjs"
 1. GitHub-Konto und leeres öffentliches Repo anlegen (vor Aufgabe 4)
 2. Beim ersten Hochladen im Browserfenster bei GitHub anmelden
 3. Über unklare Quellen und das KI-Modell entscheiden
-4. Name der App festlegen (vor Aufgabe 6)
+4. Name der App: "Dreiblatt" (entschieden)
 5. Zugangswort selbst als GitHub-Secret eintragen (vor Task 8), nie in den Chat schreiben
 6. Test auf dem iPhone

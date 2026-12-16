@@ -1,4 +1,4 @@
-# Newsapp: Was gebaut wird
+# Dreiblatt (Projektordner "newsapp"): Was gebaut wird
 
 Stand: 16.12.2026. Status: freigegeben am 16.12.2026, am selben Tag geändert: privat mit Zugangswort, Quellen nach Prüfung.
 Grundlage: `anforderungen.txt` (alle Anfragen) und `entwurf.html` (freigegebenes Design).
@@ -193,6 +193,4 @@ GitHub schaltet Zeitpläne nach 60 Tagen ohne Aktivität ab. Die `news:`-Commits
 5. Test auf iPhone und PC
 
 ## 13. Offen für den Auftraggeber
-- Name der App (im Entwurf steht "Name offen")
 - Bestätigung, dass "Inland" Österreich bedeutet
-- GitHub-Konto für das öffentliche Repo
