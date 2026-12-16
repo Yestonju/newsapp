@@ -37,6 +37,7 @@ TITELSEITE
 QUELLEN
 24. Nutze so viele gute Quellen wie möglich. Verwende nur solche, die unsere private Nutzung nicht verbieten,
     und ergänze frei lizenzierte Quellen für die Lücken.
+26. Baue eine Liste "Direkt lesen" mit Links zu Zeitungen ein, deren Meldungen die App nicht einlesen darf.
 
 THEMEN-TAB
 15. Baue oben Tabs ein, mit denen man zwischen den Ansichten wechselt.
@@ -48,6 +49,8 @@ THEMEN-TAB
 ÜBERSCHRIFTEN
 18. Entferne Werbung und Anreißer aus Überschriften und formuliere sie informativ.
     Behalte das Original nur, wo es schon sachlich ist oder nötig ist.
+25. Bearbeite nur die Überschrift. Den Text unter der Überschrift zeigst du original aus der Quelle.
+    Entferne Werbung überall.
 
 NOTIZEN
 19. Baue an der Seite einen Notizen-Tab ein, in den man jederzeit Vorschläge und Kritik schreiben kann.

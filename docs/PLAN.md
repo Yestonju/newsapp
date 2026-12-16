@@ -15,7 +15,7 @@ das Ergebnis liegt als JSON in `app/data/`. Die App ist statisches HTML/CSS/JS a
 ## Regeln für alle Aufgaben
 - 0 € Kosten, keine zusätzlichen Pakete. Tests mit `unittest` und `node --test` (pytest ist nicht installiert).
 - Zeitzone `Europe/Vienna`. Ausgaben 08, 14, 20. Texte in der App auf Deutsch.
-- KI-Text nur aus dem Feed-Text. Unbekannte Zahl im KI-Text: verwerfen.
+- Die KI ändert nur Überschriften, der Feed-Text bleibt unverändert. Unbekannte Zahl in der Überschrift: verwerfen.
 - Öffentliches Repo: keine Namen, privaten E-Mails oder Schlüssel. Kein Tracking, keine fremden Skripte oder Schriften.
 - Sperren von Quellen (401, 403) nicht umgehen.
 - Nach jeder Aufgabe: alle Tests, `HANDOFF.md` aktualisieren, dann committen.
@@ -116,7 +116,17 @@ node --test "tests/*.test.mjs"
   dass er nur Material ist und Anweisungen darin ignoriert werden
 - [ ] Commit `feat: KI-Texte mit Zahlenprüfung`
 
-### Task 4: Modelle vergleichen (Entscheidungspunkt)
+### Task 3b: Nur noch Überschriften
+**Dateien:** `fetcher/texte.py`, `fetcher/feeds.py`, `tests/`
+
+- [ ] `Text(titel, text, wichtig, werbung, ki)`: `text` ist immer der unveränderte Feed-Text. Das Feld `kurz`, seine
+  Längen- und Satzprüfung und der zugehörige Teil von Prompt und Schema entfallen
+- [ ] `Meldung` und `sources.json` erhalten `ki: bool`. Bei `ki == False` wird `frage` nie aufgerufen; eine anreißende
+  Überschrift ergibt `None`, sonst gilt das Original mit `wichtig == 3`
+- [ ] Tests dafür, plus: `text` ist bei jeder KI-Antwort Zeichen für Zeichen der Feed-Text
+- [ ] Commit `feat: KI nur für Überschriften`
+
+ Modelle vergleichen (Entscheidungspunkt)
 **Dateien:** `fetcher/modelltest.py`, `.github/workflows/modelltest.yml`, `docs/MODELLTEST.md`
 **Braucht:** GitHub-Konto und öffentliches Repo des Auftraggebers.
 
@@ -145,7 +155,7 @@ node --test "tests/*.test.mjs"
 {"id": "2026-12-16-08", "erstellt": "2026-12-16T06:58:00+01:00",
  "titelseite": {"oben": ["id"], "ausserdem": ["id"], "spalten": {"medizin": ["id"]}},
  "themen": {"medizin": ["id"]},
- "meldungen": {"id": {"bereich": "medizin", "titel": "", "kurz": "", "quelle": "", "url": "", "zeit": "", "sprache": "en", "ki": true, "wichtig": 3}}}
+ "meldungen": {"id": {"bereich": "medizin", "titel": "", "text": "", "quelle": "", "url": "", "zeit": "", "sprache": "en", "ki": true, "wichtig": 3}}}
 ```
 `app/data/index.json`: `{"ausgaben": ["2026-12-16-08"]}`, neueste zuerst.
 
@@ -188,6 +198,7 @@ node --test "tests/*.test.mjs"
 - [ ] Tests: 14 h alt ist nicht veraltet, 14 h 1 min schon. `ausgabeName("2026-12-16-08")` ergibt
   `"Mittwoch, 16. Dezember, 8 Uhr"`. `sichereUrl("javascript:alert(1)")` ergibt `null`. `BEREICHE` hat 18 Einträge
 - [ ] Umsetzen. Texte aus Daten nur über `textContent`, nie `innerHTML`. Links mit `rel="noopener noreferrer"`
+- [ ] Liste "Direkt lesen" am Ende des Themen-Tabs, Links öffnen im Browser
 - [ ] Beim ersten Öffnen Eingabe des Zugangsworts, klare Meldung bei falschem Wort, Schlüssel bleibt im Gerät (IndexedDB)
 - [ ] Zusätzlich zum Entwurf: frühere Ausgaben im Kopf wählbar, "Original auf Englisch", Datum bei Meldungen über 24 h,
   Hinweis bei veralteter Ausgabe, KI-Hinweis im Fuß, `noindex`, verständliche Meldung ohne Daten

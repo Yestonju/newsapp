@@ -26,7 +26,7 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 1. GitHub Actions startet `fetcher/main.py`, dreimal täglich, Zeitzone `Europe/Vienna`.
 2. Das Programm liest die RSS-Feeds aus `fetcher/sources.json`.
 3. Es entfernt alte, doppelte und werbliche Meldungen und wählt aus.
-4. Ein freies KI-Modell, das direkt in GitHub Actions läuft, schreibt Überschrift und Zusammenfassung.
+4. Ein freies KI-Modell, das direkt in GitHub Actions läuft, schreibt sachliche Überschriften, wo es nötig ist.
 5. Das Ergebnis wird geprüft, als JSON gespeichert, committet (`news: ...`) und auf GitHub Pages veröffentlicht.
 6. Die App lädt beim Öffnen die neueste Ausgabe und behält sie für offline.
 
@@ -53,6 +53,10 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 18 Bereiche mit je bis zu 8 Meldungen **[Vorschlag]**, Filter per Knopf mit Icon.
 Am Handy sind zuerst 6 Bereiche und "Alle" sichtbar, der Rest über "Mehr Bereiche".
 
+### Direkt lesen
+Am Ende des Themen-Tabs steht eine Liste mit Links zu Zeitungen, die nicht eingelesen werden dürfen.
+Ein Tipp öffnet ihre Startseite im Browser. Die App ruft von dort nichts ab.
+
 ### Frühere Ausgaben [Vorschlag]
 Die Ausgaben der letzten 7 Tage sind über die Ausgabe-Anzeige im Kopf erreichbar. Ältere werden gelöscht.
 
@@ -64,18 +68,21 @@ Die Ausgaben der letzten 7 Tage sind über die Ausgabe-Anzeige im Kopf erreichba
 - Dasselbe Ereignis erscheint nur einmal. Quellen mit festem Bereich bestimmen den Bereich.
 - Gibt es nichts Gutes, bleibt ein Platz leer. Es wird nicht aufgefüllt.
 
-## 5. Überschriften und Zusammenfassungen
-- Sprache: Deutsch. Englische Meldungen werden übersetzt und als "Original auf Englisch" markiert.
+## 5. Überschriften und Texte
+- **Die KI bearbeitet nur Überschriften.** Der Text darunter ist der unveränderte Anreißertext aus dem Feed.
+  Lange Texte werden nur in der Anzeige auf 4 Zeilen begrenzt, ein Tipp zeigt alles.
 - Eine sachliche deutsche Überschrift bleibt. Eine werbliche oder anreißende wird durch die Information ersetzt.
-- Die Zusammenfassung hat 1 bis 2 Sätze in eigenen Worten und darf **nur** verwenden, was im Feed-Text steht.
+- Englische Überschriften werden übersetzt, die Meldung ist als "Original auf Englisch" markiert.
+- Jede Quelle hat das Feld `ki`. Bei `ki: false` erscheinen Überschrift und Text genau wie im Feed, ohne jede KI.
+  Anreißende Meldungen dieser Quellen werden weggelassen statt umgeschrieben.
+- Werbung, Gewinnspiele und Produktempfehlungen werden als ganze Meldung entfernt.
 - Jede Meldung zeigt die Quelle und den Link zum Original.
-- Im Fuß der App steht, dass eine KI die Texte kürzt und das Original gilt.
+- Im Fuß der App steht, dass eine KI manche Überschriften umschreibt und das Original gilt.
 
 ### Schutz vor erfundenen Angaben
-- Jede Zahl im KI-Text muss auch im Feed-Text stehen. Sonst wird der KI-Text verworfen.
-- Wird er verworfen, erscheint die Originalüberschrift ohne Zusammenfassung.
-- Ist auch die Originalüberschrift anreißend, entfällt die Meldung.
-- Diese Prüfung findet falsche Zahlen, aber nicht jeden inhaltlichen Fehler.
+- Jede Zahl in einer KI-Überschrift muss auch im Feed-Text stehen. Sonst wird sie verworfen.
+- Dann erscheint die Originalüberschrift. Ist sie anreißend, entfällt die Meldung.
+- Diese Prüfung findet falsche Zahlen, aber nicht jeden inhaltlichen Fehler, z. B. "stieg" statt "fiel".
 
 ### KI-Modell: zuerst testen
 Das Modell ist noch **nicht** festgelegt. Erster Bauschritt ist ein Vergleich von 2 bis 3 freien Modellen,
@@ -83,7 +90,7 @@ mit 30 echten Meldungen und direkt in GitHub Actions (4 CPU-Kerne, 16 GB RAM, ke
 
 Bestanden ist der Test bei:
 - 0 erfundenen Fakten in 30 Meldungen,
-- mindestens 27 von 30 Texten in fehlerfreiem, natürlichem Deutsch,
+- mindestens 27 von 30 Überschriften in fehlerfreiem, natürlichem Deutsch,
 - höchstens 40 Minuten für eine ganze Ausgabe,
 - einer Lizenz, die diese Nutzung erlaubt.
 
@@ -165,7 +172,7 @@ newsapp\
 |---|---|
 | Eine Quelle fällt aus | Die Ausgabe erscheint ohne sie, der Fehler steht im Protokoll |
 | Über die Hälfte der Quellen fällt aus | Keine neue Ausgabe, der Lauf gilt als Fehler, die alte bleibt |
-| KI fällt aus | Nur sachliche deutsche Originalüberschriften, ohne Zusammenfassung |
+| KI fällt aus | Nur sachliche Originalüberschriften, Texte unverändert |
 | GitHub lässt einen Lauf aus | 2. Versuch, danach der Hinweis in der App |
 
 GitHub schaltet Zeitpläne nach 60 Tagen ohne Aktivität ab. Die `news:`-Commits sollten als Aktivität zählen.
