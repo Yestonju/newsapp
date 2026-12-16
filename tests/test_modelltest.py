@@ -3,7 +3,8 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 from pathlib import Path
 
 from fetcher import modelltest
@@ -175,21 +176,33 @@ class BerichtTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sammle(Path(d) / "aus", ziel)  # keine json-Dateien
 
-    def test_main_misst_mit_falscher_frage(self):
+    def test_main_misst_mit_falscher_frage_und_reicht_zeitlimit_durch(self):
+        gesehen = []
+
+        def falsch(modell, prompt, zeitlimit=None):
+            gesehen.append(zeitlimit)
+            return gut()
+
         with tempfile.TemporaryDirectory() as d:
             daten = Path(d) / "d.json"
             daten.write_text(json.dumps([eintrag(i) for i in range(1, 31)]), encoding="utf-8")
-            alt = modelltest.messe.__defaults__
-            try:
-                modelltest.messe.__defaults__ = (lambda mod, p: gut(), *alt[1:])
-                puffer = io.StringIO()
-                with redirect_stdout(puffer):
-                    code = modelltest.main(["--aus", str(daten), "--modell", "x:1", "--nach", str(Path(d) / "o.json")])
-            finally:
-                modelltest.messe.__defaults__ = alt
-            self.assertEqual(code, 0)
+            for args, erwartet in (([], None), (["--zeitlimit", "300"], 300.0)):
+                gesehen.clear()
+                with mock.patch.object(modelltest, "frage_ollama", falsch), redirect_stdout(io.StringIO()):
+                    code = modelltest.main(["--aus", str(daten), "--modell", "x:1",
+                                            "--nach", str(Path(d) / "o.json"), *args])
+                self.assertEqual(code, 0)
+                self.assertEqual(set(gesehen), {erwartet})
             r = json.loads((Path(d) / "o.json").read_text(encoding="utf-8"))
             self.assertEqual((r["modell"], r["anzahl"], r["angenommen"]), ("x:1", 30, 30))
+
+    def test_main_lehnt_unsinniges_zeitlimit_ab(self):
+        with tempfile.TemporaryDirectory() as d:
+            daten = Path(d) / "d.json"
+            daten.write_text(json.dumps([eintrag(i) for i in range(1, 31)]), encoding="utf-8")
+            for wert in ("0", "-5", "99999"):
+                with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+                    modelltest.main(["--aus", str(daten), "--modell", "x", "--zeitlimit", wert])
 
     def test_main_meldet_kaputte_datei(self):
         with tempfile.TemporaryDirectory() as d:

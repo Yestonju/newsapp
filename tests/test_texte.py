@@ -287,6 +287,89 @@ class BewertetTest(unittest.TestCase):
             self.assertNotIn("77", puffer.getvalue())
 
 
+class AnspracheTest(unittest.TestCase):
+    def test_ansprache_mit_frage_oder_lockwort_ist_anreisser(self):
+        for titel in ("Gehören Sie auch dazu?", "Haben Sie das wirklich gewusst", "Das wird Ihnen nicht gefallen, darauf wetten wir",
+                      "Kennst du das schon?", "Das macht dich staunen", "Wussten Sie, dass Wasser nass ist?"):
+            with self.subTest(titel=titel):
+                self.assertTrue(ist_anreisser(titel))
+
+    def test_sachliche_titel_bleiben_unberuehrt(self):
+        for titel in ("Wie Sie sich gegen Betrug schützen können", "Ihr Rücktritt sorgt für Streit im Gemeinderat",
+                      "Ministerin: Ihre Pläne stoßen auf Kritik", "Sie fordert mehr Geld für Schulen",
+                      "Gericht gibt Klage statt", "Wirklich Neues zur Inflation: Rate sinkt auf 2,1 Prozent",
+                      "Fahrplan: Was dazu beschlossen wurde", "Die Mieten steigen: Behörden prüfen Maßnahmen"):
+            with self.subTest(titel=titel):
+                self.assertFalse(ist_anreisser(titel))
+
+
+class Runde2Test(unittest.TestCase):
+    def test_fussnotenzeichen_nur_beim_ki_titel(self):
+        t, _ = lauf(meldung(), antwort(titel="Inflation liegt bei 2,1 Prozent*", anreisser=True))
+        self.assertEqual(t.titel, "Inflation liegt bei 2,1 Prozent")
+        t, _ = lauf(meldung(titel="Inflation sinkt auf 2,1 Prozent*"), antwort(titel="Inflation liegt bei 2,1 Prozent ** "))
+        self.assertEqual(t.titel, "Inflation sinkt auf 2,1 Prozent*")  # Original bleibt unverändert
+        self.assertFalse(t.ki)
+
+    def test_nur_fussnote_ist_leer(self):
+        t, err = lauf(meldung(sprache="en", titel="Prices"), antwort(titel=" * "))
+        self.assertIsNone(t)
+        self.assertIn("Titel leer", err)
+
+    def test_nicht_uebersetzt_gleicher_titel(self):
+        m = meldung(titel="Prices fall in Austria", text="Prices fell 2 percent.", sprache="en")
+        t, err = lauf(m, antwort(titel="Prices fall in Austria"))
+        self.assertIsNone(t)
+        self.assertIn("nicht übersetzt", err)
+        t, err = lauf(m, antwort(titel="prices fall in austria."))
+        self.assertIsNone(t)
+
+    def test_nicht_uebersetzt_ueberwiegend_englisch(self):
+        m = meldung(titel="Prices fall", text="Prices fell 2 percent.", sprache="en")
+        t, err = lauf(m, antwort(titel="Prices of the euro zone fall"))
+        self.assertIsNone(t)
+        self.assertEqual(err.strip().split(": ", 1)[1], "nicht übersetzt")
+
+    def test_namen_und_fachwoerter_loesen_nicht_aus(self):
+        m = meldung(titel="Prices fall", text="Prices fell 2 percent.", sprache="en")
+        for titel in ("NASA-Sonde IMAP kartiert den Rand des Sonnensystems", "Machine Learning senkt Preise um 2 Prozent",
+                      "EZB zeigt Entwurf für neue Euro-Banknoten", "Preise in Wien fallen um 2 Prozent",
+                      "Was ist los: Preise fallen um 2 Prozent"):
+            with self.subTest(titel=titel):
+                t, err = lauf(m, antwort(titel=titel))
+                self.assertIsNotNone(t)
+                self.assertNotIn("übersetzt", err)
+
+    def test_gleicher_deutscher_titel_bei_deutscher_quelle_ist_ok(self):
+        m = meldung(titel="Dieser Trick hilft sofort", text="Die Teuerung lag bei 2,1 Prozent.")
+        t, _ = lauf(m, antwort(titel="Dieser Trick hilft sofort"))
+        self.assertIsNotNone(t)
+
+    def test_prompt_hat_regeln_beispiele_und_schutz(self):
+        gesehen = []
+
+        def frage(modell, prompt):
+            gesehen.append(prompt)
+            return antwort()
+        with redirect_stderr(io.StringIO()):
+            schreibe(meldung(), "m", frage)
+        p = gesehen[0]
+        for teil in ("Qualitätszeitung", "12 Wörter", "EZB statt ECB", "Hauptergebnis", "werbung: true, wenn", "anreisser: true, wenn",
+                     "Beispiele nur für Form und Ton"):
+            self.assertIn(teil, p)
+        self.assertEqual(p.count("-> {"), 5)
+        self.assertTrue(p.index("Beispiele nur") < p.index("\n" + texte.ANFANG + "\n"))
+        self.assertEqual(p.count(texte.ANFANG), 2)
+
+    def test_beispiele_gleichen_nicht_den_testmeldungen(self):
+        import json
+        from pathlib import Path
+        daten = json.loads((Path(__file__).parent / "daten" / "modelltest.json").read_text(encoding="utf-8"))
+        for x in daten:
+            self.assertNotIn(x["titel"], texte.BEISPIELE)
+            self.assertNotIn(x["titel"].lower(), texte.BEISPIELE.lower())
+
+
 class OhneKiTest(unittest.TestCase):
     def lauf_ohne(self, m):
         def verboten(modell, prompt):
@@ -595,6 +678,14 @@ class OllamaTest(unittest.TestCase):
         with mock.patch.object(texte, "ZEITLIMIT_KI", 0.2):
             with self.assertRaises(OSError):
                 frage_ollama("m", "p")
+
+    def test_zeitlimit_parameter_gilt_vor_standard(self):
+        self.server.verhalten = "warten"
+        with mock.patch.object(texte, "ZEITLIMIT_KI", 30):  # Standard wäre lang, Parameter kurz
+            with self.assertRaises(OSError):
+                frage_ollama("m", "p", zeitlimit=0.2)
+        self.server.verhalten = "ok"
+        self.assertEqual(frage_ollama("m", "p", zeitlimit=5), antwort())
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Modelltest: dieselben 30 Meldungen mit einem Ollama-Modell durch `schreibe` schicken und messen.
 
 Aufruf:
-  python -m fetcher.modelltest --modell qwen3:8b --aus tests/daten/modelltest.json
+  python -m fetcher.modelltest --modell qwen3:8b --aus tests/daten/modelltest.json [--zeitlimit 300]
   python -m fetcher.modelltest --sammle ergebnis --md docs/MODELLTEST.md --aus tests/daten/modelltest.json
 
 Das Protokoll (stdout/stderr) zeigt nur Nummern, Zahlen und feste Gründe, nie Texte.
@@ -233,6 +233,8 @@ def main(argv=None) -> int:
     p.add_argument("--aus", required=True, help="Datendatei mit den 30 Meldungen")
     p.add_argument("--modell", help="Ollama-Modellname, z. B. qwen3:8b")
     p.add_argument("--nach", help="Ergebnisdatei (Standard: ergebnis/<modell>.json)")
+    p.add_argument("--zeitlimit", type=float, default=None,
+                   help="Sekunden je KI-Aufruf (Standard: ZEITLIMIT_KI), für große Modelle auf langsamer CPU")
     p.add_argument("--sammle", help="Ordner mit Ergebnisdateien: Bericht bauen statt messen")
     p.add_argument("--md", default="docs/MODELLTEST.md", help="Berichtsdatei für --sammle")
     a = p.parse_args(argv)
@@ -243,7 +245,13 @@ def main(argv=None) -> int:
             return 0
         if not a.modell:
             p.error("--modell fehlt")
-        r = messe(a.modell, items)
+        if a.zeitlimit is not None and not 0 < a.zeitlimit <= 3600:
+            p.error("--zeitlimit muss zwischen 0 und 3600 Sekunden liegen")
+
+        def frage(modell: str, prompt: str) -> dict:
+            return frage_ollama(modell, prompt, zeitlimit=a.zeitlimit)
+
+        r = messe(a.modell, items, frage)
         ziel = Path(a.nach) if a.nach else Path("ergebnis") / dateiname(a.modell)
         ziel.parent.mkdir(parents=True, exist_ok=True)
         ziel.write_text(json.dumps(r, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")

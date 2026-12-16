@@ -26,16 +26,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - modell: "qwen3:8b"
-            datei: "qwen3-8b"
+          # Runde 2. Cache nur für das kleinste Modell: das Repo hat 10 GB Cache, die großen Modelle füllen ihn.
           - modell: "gemma4:e2b"
             datei: "gemma4-e2b"
-          - modell: "granite4.2:3b"
-            datei: "granite4.2-3b"
+            zeitlimit: "300"
+            cache: true
+          - modell: "gemma4:12b"
+            datei: "gemma4-12b"
+            zeitlimit: "300"
+            cache: false
+          - modell: "ministral-3:14b"
+            datei: "ministral-3-14b"
+            zeitlimit: "300"
+            cache: false
     env:
       MODELL: ${{ matrix.modell }}
       DATEI: ${{ matrix.datei }}
+      ZEITLIMIT: ${{ matrix.zeitlimit }}
     steps:
+      - name: Plattenplatz schaffen
+        run: |
+          set -euo pipefail
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+
       - name: Code holen
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,6 +76,7 @@ jobs:
 
       - name: Modelldateien aus dem Cache holen
         id: cache
+        if: ${{ matrix.cache }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ollama/models
@@ -88,7 +104,7 @@ jobs:
           du -sh "$HOME/.ollama/models"
 
       - name: Modelldateien im Cache speichern
-        if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ matrix.cache && steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ollama/models
@@ -98,7 +114,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m fetcher.modelltest --modell "$MODELL" --aus tests/daten/modelltest.json \
-            --nach "ergebnis/${DATEI}.json"
+            --zeitlimit "$ZEITLIMIT" --nach "ergebnis/${DATEI}.json"
 
       - name: Ergebnis hochladen
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -156,6 +172,7 @@ jobs:
           fi
           mkdir -p "$ziel/docs" "$ziel/ergebnis/lauf-${LAUF}"
           cp "$RUNNER_TEMP/MODELLTEST.md" "$ziel/docs/MODELLTEST.md"
+          cp "$RUNNER_TEMP/MODELLTEST.md" "$ziel/docs/MODELLTEST-lauf-${LAUF}.md"
           cp "$RUNNER_TEMP/ergebnis/"*.json "$ziel/ergebnis/lauf-${LAUF}/"
           git -C "$ziel" add docs ergebnis
           if git -C "$ziel" diff --cached --quiet; then
