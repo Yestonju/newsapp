@@ -346,6 +346,50 @@ class ZahlenErweitertTest(unittest.TestCase):
                      ("der fünfte Platz", set())])
         self.pruefe([("one in five", {"1/5"}), ("One in five adults", {"1/5"})], sprache="en")
 
+    def test_anteile_jeder_ordnungszahl(self):
+        self.pruefe([
+            ("jeder Zehnte", {"1/10"}), ("Jeder Dritte", {"1/3"}), ("jede Vierte", {"1/4"}),
+            ("jedem fünften Kind", {"1/5"}), ("jeden Sechsten", {"1/6"}), ("jedes zwölfte Kind", {"1/12"}),
+            ("jeder Zwanzigste", {"1/20"}), ("jeder Hundertste", {"1/100"}), ("jeder 10. Mensch", {"1/10"}),
+            ("jeder zweite", {"0.5"}), ("jeder dritte Tag", {"1/3"}), ("jeder Fünfundzwanzigste", {"1/25"}),
+            ("jede Woche, jeder Gast, jeder Tote", set()),
+        ])
+        self.pruefe([("every third day", {"1/3"}), ("every tenth patient", {"1/10"}),
+                     ("every day, every other week", set())], sprache="en")
+
+    def test_anteile_einer_von_und_one_in(self):
+        self.pruefe([
+            ("Einer von fünf", {"1/5"}), ("eine von zehn Frauen", {"1/10"}), ("1 von 5 Patienten", {"1/5"}),
+            ("eine von zwei", {"0.5"}), ("einer von 100", {"1/100"}), ("eine von vielen", set()),
+        ])
+        self.pruefe([
+            ("one in five", {"1/5"}), ("one in ten", {"1/10"}), ("1 in 10", {"1/10"}),
+            ("one out of three", {"1/3"}), ("one in two", {"0.5"}), ("one in twenty-five", {"1/25"}),
+            ("one in the house", set()),
+        ], sprache="en")
+
+    def test_anteile_gleich_dem_bruch(self):
+        for a, b in (("Jeder Fünfte", "Ein Fünftel"), ("Einer von fünf", "Ein Fünftel"),
+                     ("Jeder zweite", "die Hälfte"), ("Jeder Dritte", "ein Drittel"),
+                     ("Jeder Zehnte", "Ein Zehntel"), ("Eine von vier", "ein Viertel")):
+            with self.subTest(a=a, b=b):
+                self.assertEqual(zahlen(a), zahlen(b))
+        self.assertEqual(zahlen("one in two", "en"), zahlen("half", "en"))
+        self.assertEqual(zahlen("one in ten", "en"), zahlen("Jeder Zehnte"))
+        self.assertEqual(zahlen("one in five", "en"), zahlen("Einer von fünf"))
+        self.assertEqual(zahlen("every third day", "en"), zahlen("jeder dritte Tag"))
+
+    def test_zwei_zahlen_bleiben_zwei_zahlen(self):
+        self.pruefe([("2 in 5", {"2", "5"}), ("zwei von fünf", {"2", "5"}), ("2 von 5", {"2", "5"})])
+
+    def test_einzahl_bruch_nur_im_bruchkontext(self):
+        self.pruefe([
+            ("a fifth of adults", {"1/5"}), ("a fifth.", {"1/5"}), ("rose by a third", {"1/3"}),
+            ("a quarter more", {"1/4"}), ("a tenth, then", {"1/10"}), ("one-fifth wave", {"1/5"}),
+            ("a fifth wave", set()), ("a third wave of attacks", set()), ("the first quarter", set()),
+            ("a quarter century", set()), ("one tenth place", set()),
+        ])
+
     def test_bn_nach_zahl(self):
         self.pruefe([("1.2bn euros", {"1200000000"}), ("3 bn", {"3000000000"}), ("$2Bn", {"2000000000"})])
 
@@ -395,6 +439,25 @@ PAARE = [
     ("de", "5 Prozent stimmten zu.", "Ein Zehntel stimmte zu.", False),
     ("en", "5 percent agreed.", "Ein Fünftel stimmte zu.", False),
     ("en", "The fifth study found little.", "Ein Fünftel stimmte zu.", False),
+    ("en", "One in ten agreed.", "Ein Zehntel stimmte zu.", True),
+    ("en", "One in ten agreed.", "Jeder Zehnte stimmte zu.", True),
+    ("de", "Jeder Zehnte stimmte zu.", "Ein Zehntel stimmte zu.", True),
+    ("de", "Jeder Dritte stimmte zu.", "Ein Drittel stimmte zu.", True),
+    ("en", "Every third day it rained.", "Jeden dritten Tag regnete es.", True),
+    ("en", "Half of them agreed.", "Jeder Zweite stimmte zu.", True),
+    ("en", "One in two agreed.", "Die Hälfte stimmte zu.", True),
+    ("de", "Einer von fünf stimmte zu.", "Jeder Fünfte stimmte zu.", True),
+    ("en", "5 percent agreed.", "Jeder Zehnte stimmte zu.", False),
+    ("en", "5 percent agreed.", "Jeder Dritte stimmte zu.", False),
+    ("en", "One in five agreed.", "Jeder Zehnte stimmte zu.", False),
+    ("de", "Jeder Dritte stimmte zu.", "Jeder Vierte stimmte zu.", False),
+    ("de", "Eine von zehn stimmte zu.", "Jeder Fünfte stimmte zu.", False),
+    ("en", "Every third day it rained.", "Jeden fünften Tag regnete es.", False),
+    ("en", "Two in five agreed.", "Jeder Fünfte stimmte zu.", False),
+    ("en", "Two in five agreed.", "Zwei von fünf stimmten zu.", True),
+    ("en", "A fifth wave hit the coast.", "Ein Fünftel traf die Küste.", False),
+    ("en", "A third wave hit the coast.", "Ein Drittel traf die Küste.", False),
+    ("en", "The firm grew by a third.", "Die Firma wuchs um ein Drittel.", True),
     ("en", "One in five adults agreed.", "5 Erwachsene stimmten zu.", False),
     ("en", "The firm raised $4m.", "Die Firma sammelte 4 Millionen Dollar ein.", True),
     ("en", "Revenue hit 1.2bn euros.", "Der Umsatz erreichte 1,2 Milliarden Euro.", True),

@@ -61,9 +61,16 @@ _FEST = {}
 for _werte_, _wort_ in (
     ("0.5", "hälfte hälften halb halbe halben halber halbes halbem halbiert halbierte half halves halved"),
     ("1/3", "drittel thirds"),
-    ("1/4", "viertel quarter quarters"),
+    ("1/4", "viertel quarters"),
     ("1/5", "fünftel fifths"),
+    ("1/6", "sechstel sixths"),
+    ("1/7", "siebtel sevenths"),
+    ("1/8", "achtel eighths"),
+    ("1/9", "neuntel ninths"),
     ("1/10", "zehntel tenths"),
+    ("1/12", "zwölftel twelfths"),
+    ("1/20", "zwanzigstel twentieths"),
+    ("1/100", "hundertstel"),
     ("12", "dutzend dutzende dutzenden dozen dozens"),
     ("100", "hunderte hunderten hundreds"),
     ("1000", "tausende tausenden thousands"),
@@ -85,11 +92,28 @@ _ANHANG = re.compile(
     r"|(million(?:en|s)?|mio\.?|milliarden?|mrd\.?|billion(?:en|s)?|trillion(?:en|s)?|thousand|tausend|bn)"
     r"|(m))"
     r"(?![^\W\d_])", re.I)
-# Einzahl-Bruch (third, fifth, tenth) nur nach "a", "one", "two", "three" oder einer Ziffer; sonst Ordnungszahl.
-_DRITTEL_BRUCH = re.compile(r"(?:\ba|\bone|\btwo|\bthree|[0-9])[\s-]+$", re.I)
-_BRUCH_EINZAHL = {"third": "1/3", "fifth": "1/5", "tenth": "1/10"}
-_JEDER = re.compile(r"\bjede[rnsm]?\s+$", re.I)
-_ONE_IN = re.compile(r"\bone\s+in\s+$", re.I)
+# Einzahl-Bruch (a third, one fifth) zählt nur als Bruch, wenn davor "a", "one", "two", "three" oder eine Ziffer
+# steht UND danach ein Bruchkontext folgt ("of", ein Vergleichswort, Satzzeichen, Ende) oder er mit Bindestrich
+# geschrieben ist ("one-fifth"). Sonst ist es eine Ordnungszahl ("a fifth wave", "a quarter century").
+_BRUCH_DAVOR = re.compile(r"(?:\ba|\bone|\btwo|\bthree|[0-9])([\s-]+)$", re.I)
+_BRUCH_DANACH = re.compile(
+    r"(?:\s+(?:of|more|less|fewer|higher|lower|larger|smaller|bigger)(?![^\W\d_])|\s*(?:[.,;:!?)]|$))", re.I)
+_BRUCH_EINZAHL = {"third": "1/3", "quarter": "1/4", "fifth": "1/5", "sixth": "1/6", "seventh": "1/7",
+                  "eighth": "1/8", "ninth": "1/9", "tenth": "1/10", "twelfth": "1/12", "twentieth": "1/20"}
+
+# Anteile "1 von N": jeder/jede/... + Ordnungszahl, einer/eine/1 von N, one/1 in N, one out of N, every + Ordnungszahl.
+# Alle bedeuten 1/N und sind gleich dem Bruchwort (N = 2: "0.5" wie "Hälfte"). Nicht erkannte Formen
+# laufen als normale Zahlen weiter. "2 in 5" und "zwei von fünf" sind keine Anteile mit Zähler 1.
+_N_ZIFFER = r"[0-9]+(?![.,]?[0-9])"
+_WORT = r"[^\W\d_]+"
+_JEDER = re.compile(rf"\bjede[rnsm]?\s+(?:({_WORT})|([0-9]+)\.)", re.I)
+_EINER_VON = re.compile(rf"\b(?:einer|eine|eines|(?<![0-9.,])1)\s+von\s+(?:({_N_ZIFFER})|({_WORT}))", re.I)
+_ONE_IN = re.compile(rf"\b(?:one|(?<![0-9.,])1)\s+(?:in|out\s+of)\s+(?:({_N_ZIFFER})|({_WORT}(?:-{_WORT})?))", re.I)
+_EVERY = re.compile(rf"\bevery\s+({_WORT})", re.I)
+_ORDNUNG_DE = {"zweit": 2, "dritt": 3, "viert": 4, "fünft": 5, "sechst": 6, "siebt": 7, "acht": 8, "neunt": 9,
+               "zehnt": 10, "elft": 11, "zwölft": 12}
+_ORDNUNG_EN = {"third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9,
+               "tenth": 10, "twelfth": 12, "twentieth": 20, "hundredth": 100}
 # "m" ist nur mit Währung Million: Währungszeichen direkt vor der Zahl oder Währungswort direkt nach dem "m".
 # Sonst bleibt es die einfache Zahl (100m-Lauf, 4 m hoch), damit Meter keine Million werden.
 _WAEHRUNG_VOR = re.compile(r"[$€£]\s*$")
@@ -168,6 +192,56 @@ def _en_summe(woerter: list[str]) -> int:
     return gesamt + aktuell
 
 
+def _ordnung_de(wort: str) -> int | None:
+    """Deutsche Ordnungszahl in jeder Beugung (zehnte, fünften, zwanzigster) als Zahl, sonst None."""
+    w = wort.lower()
+    for ende in ("en", "er", "es", "em", "e"):
+        if not w.endswith(ende):
+            continue
+        stamm = w[:-len(ende)]
+        if stamm in _ORDNUNG_DE:
+            return _ORDNUNG_DE[stamm]
+        if stamm.endswith("st"):
+            n = _de(stamm[:-2])  # zwanzigst, hundertst
+        elif stamm.endswith("t"):
+            n = _de(stamm[:-1])  # dreizehnt
+        else:
+            continue
+        if n is not None:
+            return n
+    return None
+
+
+def _anteil_wert(n: int | None) -> str | None:
+    if n is None or n < 2:
+        return None
+    return "0.5" if n == 2 else f"1/{n}"
+
+
+def _anteile(text: str) -> dict[int, tuple[int, str]]:
+    """Anteile "1 von N" im Text: Startposition -> (Ende, Wert). Siehe Kommentar bei _JEDER."""
+    gefunden: dict[int, tuple[int, str]] = {}
+
+    def merke(m: re.Match, n: int | None):
+        wert = _anteil_wert(n)
+        if wert:
+            gefunden.setdefault(m.start(), (m.end(), wert))
+
+    for m in _JEDER.finditer(text):
+        merke(m, _ordnung_de(m.group(1)) if m.group(1) else int(m.group(2)))
+    for m in _EINER_VON.finditer(text):
+        merke(m, int(m.group(1)) if m.group(1) else _de(m.group(2).lower()))
+    for m in _ONE_IN.finditer(text):
+        if m.group(1):
+            merke(m, int(m.group(1)))
+        else:
+            teile = m.group(2).lower().split("-")
+            merke(m, _en_summe(teile) if all(t in _EN for t in teile) else None)
+    for m in _EVERY.finditer(text):
+        merke(m, _ORDNUNG_EN.get(m.group(1).lower()))
+    return gefunden
+
+
 def _zahl_text(d: Decimal) -> str:
     return format(d.normalize(), "f")
 
@@ -216,6 +290,7 @@ def _werte(text: str, sprache: str = "de") -> set[str]:
     ausmultipliziert (2 Millionen = 2000000). `sprache` ist die Sprache des Textes (für billion)."""
     ergebnis: set[str] = set()
     tokens = list(_TOKEN.finditer(text))
+    anteile = _anteile(text)
     pos = 0
     i = 0
 
@@ -243,6 +318,10 @@ def _werte(text: str, sprache: str = "de") -> set[str]:
             continue
         s = t.group()
         pos = t.end()
+        if t.start() in anteile:
+            pos, wert = anteile[t.start()]
+            ergebnis.add(wert)
+            continue
         if s[0].isdigit():
             werte = _normiere(re.sub(r"[ \u00a0\u202f]", "", s))
             if len(werte) == 1:
@@ -254,10 +333,9 @@ def _werte(text: str, sprache: str = "de") -> set[str]:
         if l in _FEST:
             ergebnis.add(_FEST[l])
         elif l in _BRUCH_EINZAHL:
-            if _DRITTEL_BRUCH.search(text[:t.start()]):
+            davor = _BRUCH_DAVOR.search(text[:t.start()])
+            if davor and ("-" in davor.group(1) or _BRUCH_DANACH.match(text, t.end())):
                 ergebnis.add(_BRUCH_EINZAHL[l])
-        elif l in ("fünfte", "fünften") and _JEDER.search(text[:t.start()]):
-            ergebnis.add("1/5")  # "jeder Fünfte" = "one in five"
         elif l in _EN:
             woerter, letztes, j = [l], l, i
             while j < len(tokens):
@@ -280,9 +358,7 @@ def _werte(text: str, sprache: str = "de") -> set[str]:
                 break
             i = j
             wert = _en_summe(woerter)
-            if woerter == ["five"] and _ONE_IN.search(text[:t.start()]):
-                ergebnis.add("1/5")  # "one in five" statt der Zahl 5
-            elif wert > 1:
+            if wert > 1:
                 pos = mit_anhang(str(wert), pos)
         elif re.fullmatch(r"million(?:en|s)?|mio|milliarden?|mrd|billion(?:en|s)?|trillion(?:en|s)?", l):
             ergebnis.add(_zahl_text(_skala(l, sprache)))  # allein: "eine Million", "Millionen"
