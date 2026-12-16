@@ -35,6 +35,7 @@ class Meldung:
     text: str
     url: str
     zeit: datetime
+    ki: bool
 
 
 def lade_quellen(pfad=QUELLEN_DATEI) -> list[dict]:
@@ -147,6 +148,7 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
             text=_text(e),
             url=url,
             zeit=zeit,
+            ki=quelle.get("ki") is True,
         ))
     return ergebnis
 

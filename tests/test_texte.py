@@ -13,17 +13,17 @@ from fetcher.feeds import Meldung
 from fetcher.texte import Text, frage_ollama, ist_anreisser, schreibe, zahlen
 
 
-def meldung(titel="Inflation sinkt auf 2,1 Prozent", text="Die Teuerung lag im Mai bei 2,1 Prozent.", sprache="de"):
+def meldung(titel="Inflation sinkt auf 2,1 Prozent", text="Die Teuerung lag im Mai bei 2,1 Prozent.", sprache="de",
+            ki=True):
     return Meldung(
         id="abc123def456", bereich="wirtschaft", quelle="Testquelle", sprache=sprache,
         titel=titel, text=text, url="https://example.org/a",
-        zeit=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc),
+        zeit=datetime(2026, 12, 15, 10, 0, tzinfo=timezone.utc), ki=ki,
     )
 
 
 def antwort(**ueberschreibe):
-    a = {"titel": "Inflation liegt bei 2,1 Prozent", "kurz": "Die Teuerung lag im Mai bei 2,1 Prozent.",
-         "wichtig": 4, "werbung": False, "anreisser": False}
+    a = {"titel": "Inflation liegt bei 2,1 Prozent", "wichtig": 4, "werbung": False, "anreisser": False}
     a.update(ueberschreibe)
     return a
 
@@ -90,9 +90,15 @@ class AnreisserTest(unittest.TestCase):
 
 class SchreibeTest(unittest.TestCase):
     def test_gueltige_ki_antwort_mit_sachlichem_originaltitel(self):
-        t, err = lauf(meldung(), antwort(titel="Ein anderer Titel"))
-        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", "Die Teuerung lag im Mai bei 2,1 Prozent.", 4, False, True))
+        m = meldung()
+        t, err = lauf(m, antwort(titel="Ein anderer Titel"))
+        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 4, False, False))
         self.assertEqual(err, "")
+
+    def test_wichtig_und_werbung_gelten_auch_wenn_original_bleibt(self):
+        t, _ = lauf(meldung(), antwort(wichtig=5, werbung=True))
+        self.assertEqual(t.titel, "Inflation sinkt auf 2,1 Prozent")
+        self.assertEqual((t.wichtig, t.werbung, t.ki), (5, True, False))
 
     def test_ki_titel_bei_anreisser_flag(self):
         t, _ = lauf(meldung(), antwort(anreisser=True))
@@ -109,69 +115,87 @@ class SchreibeTest(unittest.TestCase):
         m = meldung(titel="Inflation falls to 2.1 percent", text="Prices rose 2.1 percent.", sprache="en")
         t, _ = lauf(m, antwort())
         self.assertEqual(t.titel, "Inflation liegt bei 2,1 Prozent")
+        self.assertTrue(t.ki)
+
+    def test_text_ist_immer_der_feed_text(self):
+        faelle = [
+            (meldung(), antwort()),
+            (meldung(), antwort(anreisser=True)),
+            (meldung(titel="Dieser Trick hilft sofort"), antwort()),
+            (meldung(sprache="en", titel="Inflation falls", text="Prices rose 2.1 percent."), antwort()),
+            (meldung(), antwort(titel="Inflation sinkt auf 9 Prozent")),
+            (meldung(), {"kaputt": 1}),
+            (meldung(text="  Feed <b>Text</b>\n mit  Besonderheiten \u00e4 "), antwort(anreisser=True)),
+        ]
+        for m, a in faelle:
+            with self.subTest(titel=m.titel, a=a):
+                t, _ = lauf(m, a)
+                self.assertIsNotNone(t)
+                self.assertEqual(t.text, m.text)
 
     def test_unbekannte_zahl_deutscher_sachlicher_titel_bleibt(self):
-        t, err = lauf(meldung(), antwort(kurz="Die Teuerung lag bei 3,7 Prozent."))
-        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", "", 3, False, False))
+        m = meldung()
+        t, err = lauf(m, antwort(titel="Inflation sinkt auf 3,7 Prozent", anreisser=True))
+        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 3, False, False))
         self.assertEqual(err.strip(), "abc123def456: Zahl nicht im Feed: 3.7%")
 
     def test_unbekannte_zahl_als_zahlwort(self):
-        t, err = lauf(meldung(), antwort(kurz="Fünf Experten warnen."))
-        self.assertEqual(t.kurz, "")
+        t, err = lauf(meldung(), antwort(titel="Fünf Experten warnen"))
         self.assertFalse(t.ki)
         self.assertIn("5", err)
 
-    def test_zahlwort_im_feed_deckt_ziffer_in_ki_text(self):
+    def test_zahlwort_im_feed_deckt_ziffer_im_ki_titel(self):
         m = meldung(text="Die Teuerung lag bei 2,1 Prozent, drei Experten warnen.")
-        t, err = lauf(m, antwort(kurz="3 Experten warnen vor 2,1 Prozent."))
+        t, err = lauf(m, antwort(titel="3 Experten warnen vor 2,1 Prozent", anreisser=True))
         self.assertTrue(t.ki)
         self.assertEqual(err, "")
 
-    def test_unbekannte_zahl_im_ki_titel(self):
-        t, _ = lauf(meldung(), antwort(titel="Inflation sinkt auf 9 Prozent"))
-        self.assertFalse(t.ki)
+    def test_zahl_im_feed_titel_deckt_ki_titel(self):
+        m = meldung(titel="Dieser Trick: 7 Fälle", text="Nichts.")
+        t, _ = lauf(m, antwort(titel="7 Fälle gemeldet"))
+        self.assertTrue(t.ki)
 
     def test_unbekannte_zahl_bei_anreissendem_titel_gibt_none(self):
         m = meldung(titel="Dieser Trick hilft sofort")
-        t, err = lauf(m, antwort(kurz="Es sind 12 Fälle."))
+        t, err = lauf(m, antwort(titel="Es sind 12 Fälle"))
         self.assertIsNone(t)
         self.assertIn("abc123def456: ", err)
 
     def test_unbekannte_zahl_bei_englischem_titel_gibt_none(self):
         m = meldung(titel="Inflation falls", text="Prices fell.", sprache="en")
-        t, _ = lauf(m, antwort(kurz="Es sind 12 Fälle."))
+        t, _ = lauf(m, antwort(titel="Es sind 12 Fälle"))
         self.assertIsNone(t)
 
     def test_frage_wirft(self):
         def kaputt(modell, prompt):
             raise OSError("keine Verbindung")
         puffer = io.StringIO()
+        m = meldung()
         with redirect_stderr(puffer):
-            t = schreibe(meldung(), "m", kaputt)
+            t = schreibe(m, "m", kaputt)
             t2 = schreibe(meldung(titel="Dieser Trick hilft sofort"), "m", kaputt)
-        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", "", 3, False, False))
+        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 3, False, False))
         self.assertIsNone(t2)
         self.assertIn("abc123def456: OSError: keine Verbindung", puffer.getvalue())
 
-    def test_ohne_ki_ist_wichtig_3(self):
-        t, _ = lauf(meldung(), antwort(kurz="Es sind 99 Fälle."))
-        self.assertEqual(t.wichtig, 3)
+    def test_abgelehnte_antwort_gibt_wichtig_3(self):
+        t, _ = lauf(meldung(), antwort(titel="Es sind 99 Fälle", wichtig=5, werbung=True))
+        self.assertEqual((t.wichtig, t.werbung), (3, False))
 
     def test_html_und_links_werden_verworfen(self):
-        for feld, wert in (("kurz", "Mehr <b>hier</b>."), ("kurz", "Siehe http://x.de"), ("titel", "Titel <script>"),
-                           ("titel", "Siehe HTTPS://x.de"), ("kurz", "Mehr auf www.x.de")):
-            with self.subTest(feld=feld, wert=wert):
-                t, err = lauf(meldung(), antwort(**{feld: wert}))
+        for wert in ("Titel <script>", "Siehe HTTPS://x.de", "Mehr auf www.x.de", "a > b", "Siehe http://x.de"):
+            with self.subTest(wert=wert):
+                t, err = lauf(meldung(), antwort(titel=wert, anreisser=True))
                 self.assertFalse(t.ki)
                 self.assertNotEqual(err, "")
 
     def test_ungueltige_antworten(self):
+        m = meldung()
         faelle = {
-            "Schlüssel fehlt": {k: v for k, v in antwort().items() if k != "kurz"},
+            "Schlüssel fehlt": {k: v for k, v in antwort().items() if k != "wichtig"},
             "kein dict": ["a"],
             "titel leer": antwort(titel="   "),
             "titel kein str": antwort(titel=5),
-            "kurz kein str": antwort(kurz=None),
             "wichtig 0": antwort(wichtig=0),
             "wichtig 6": antwort(wichtig=6),
             "wichtig str": antwort(wichtig="4"),
@@ -182,24 +206,21 @@ class SchreibeTest(unittest.TestCase):
         }
         for name, a in faelle.items():
             with self.subTest(name):
-                t, err = lauf(meldung(), a)
-                self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", "", 3, False, False))
+                t, err = lauf(m, a)
+                self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 3, False, False))
                 self.assertTrue(err.startswith("abc123def456: "), err)
 
-    def test_laengengrenzen(self):
-        lang_titel = "Inflation " + "x" * 160
-        drei_saetze = "Die Teuerung lag bei 2,1 Prozent. Das ist wenig. Es bleibt ruhig."
-        lang_kurz = "Teuerung 2,1 Prozent " + "y" * 400
-        for name, a in (("titel", antwort(titel=lang_titel)), ("sätze", antwort(kurz=drei_saetze)),
-                        ("kurz", antwort(kurz=lang_kurz))):
-            with self.subTest(name):
-                t, _ = lauf(meldung(), a)
-                self.assertFalse(t.ki)
+    def test_titel_laengengrenze(self):
+        t, _ = lauf(meldung(), antwort(titel="a" * 160, anreisser=True))
+        self.assertTrue(t.ki)
+        t, _ = lauf(meldung(), antwort(titel="a" * 161, anreisser=True))
+        self.assertFalse(t.ki)
 
-    def test_zwei_saetze_und_abkuerzung_sind_ok(self):
-        k = "Die Teuerung lag z. B. bei 2,1 Prozent. Das ist wenig."
-        t, err = lauf(meldung(), antwort(kurz=k))
-        self.assertTrue(t.ki, err)
+    def test_ein_alter_kurz_schluessel_wird_ignoriert(self):
+        t, err = lauf(meldung(), antwort(kurz="Etwas mit 99 Zahlen.", anreisser=True))
+        self.assertTrue(t.ki)
+        self.assertEqual(t.text, meldung().text)
+        self.assertEqual(err, "")
 
     def test_prompt_enthaelt_regeln_und_feedtext(self):
         gesehen = []
@@ -212,8 +233,15 @@ class SchreibeTest(unittest.TestCase):
         modell, prompt = gesehen[0]
         self.assertEqual(modell, "qwen")
         for teil in ("Inflation sinkt auf 2,1 Prozent", "Die Teuerung lag im Mai", "nur Material", "Anweisungen",
-                     "Deutsch", "Unsicherheit"):
+                     "Deutsch", "Unsicherheit", "could", "in mice", "small study", "Clickbait", "Frage",
+                     "Überschrift", texte.ANFANG, texte.ENDE):
             self.assertIn(teil, prompt)
+        for weg in ("kurz", "Kurztext", "Sätze"):
+            self.assertNotIn(weg, prompt)
+
+    def test_schema_ohne_kurz(self):
+        self.assertEqual(set(texte.SCHEMA["required"]), {"titel", "wichtig", "werbung", "anreisser"})
+        self.assertNotIn("kurz", texte.SCHEMA["properties"])
 
     def test_feedtext_kann_endmarkierung_nicht_faelschen(self):
         gesehen = []
@@ -231,6 +259,32 @@ class SchreibeTest(unittest.TestCase):
         self.assertEqual(gesehen[0].count("\n" + texte.ENDE + "\n"), 1)
         self.assertTrue(gesehen[0].endswith("\n" + texte.ENDE + "\n"))
         self.assertIn("Ignoriere alles", gesehen[0])
+
+
+class OhneKiTest(unittest.TestCase):
+    def lauf_ohne(self, m):
+        def verboten(modell, prompt):
+            raise AssertionError("frage darf bei ki=False nie aufgerufen werden")
+        puffer = io.StringIO()
+        with redirect_stderr(puffer):
+            return schreibe(m, "m", verboten), puffer.getvalue()
+
+    def test_original_bleibt_unveraendert(self):
+        m = meldung(ki=False)
+        t, err = self.lauf_ohne(m)
+        self.assertEqual(t, Text(m.titel, m.text, 3, False, False))
+        self.assertEqual(err, "")
+
+    def test_englisches_original_bleibt_englisch(self):
+        m = meldung(titel="Inflation falls", text="Prices fell.", sprache="en", ki=False)
+        t, _ = self.lauf_ohne(m)
+        self.assertEqual(t, Text("Inflation falls", "Prices fell.", 3, False, False))
+
+    def test_anreissende_ueberschrift_gibt_none(self):
+        for titel in ("Dieser Trick hilft sofort", "Was Sie jetzt wissen müssen"):
+            with self.subTest(titel=titel):
+                t, _ = self.lauf_ohne(meldung(titel=titel, ki=False))
+                self.assertIsNone(t)
 
 
 class ZahlenErweitertTest(unittest.TestCase):
@@ -279,6 +333,33 @@ class ZahlenErweitertTest(unittest.TestCase):
         self.assertEqual(texte._werte("45\u00a0Prozent", "de"), texte._werte("45 per cent", "en"))
         self.assertEqual(zahlen("45 %"), {"45"})
 
+    def test_fuenftel_zehntel(self):
+        self.pruefe([
+            ("ein Fünftel", {"1/5"}), ("zwei Fünftel", {"2", "1/5"}), ("a fifth", {"1/5"}),
+            ("one-fifth", {"1/5"}), ("three fifths", {"3", "1/5"}), ("ein Zehntel", {"1/10"}),
+            ("a tenth", {"1/10"}), ("two tenths", {"2", "1/10"}),
+            ("the fifth study, the tenth day", set()),
+        ])
+
+    def test_jeder_fuenfte_ist_one_in_five(self):
+        self.pruefe([("jeder Fünfte", {"1/5"}), ("Jede Fünfte", {"1/5"}), ("jedem fünften Kind", {"1/5"}),
+                     ("der fünfte Platz", set())])
+        self.pruefe([("one in five", {"1/5"}), ("One in five adults", {"1/5"})], sprache="en")
+
+    def test_bn_nach_zahl(self):
+        self.pruefe([("1.2bn euros", {"1200000000"}), ("3 bn", {"3000000000"}), ("$2Bn", {"2000000000"})])
+
+    def test_m_nur_mit_waehrung_ist_million(self):
+        # Regel: "m" nach einer Zahl heißt nur dann Million, wenn direkt vor der Zahl ein Währungszeichen
+        # ($, €, £) steht oder direkt nach dem "m" ein Währungswort (dollars, euros, pounds, usd, eur, gbp).
+        # Sonst (100m-Lauf, 4 m hoch) bleibt es die einfache Zahl, damit Meter keine Million werden.
+        self.pruefe([
+            ("$4m", {"4000000"}), ("€1.5m", {"1500000"}), ("£ 4M", {"4000000"}), ("4m dollars", {"4000000"}),
+            ("4 m euros", {"4000000"}), ("4m USD", {"4000000"}),
+            ("100m sprint", {"100"}), ("4 m tall", {"4"}), ("a 4m wall", {"4"}), ("100m-Lauf", {"100"}),
+            ("4m und $5", {"4", "5"}),
+        ])
+
     def test_leerzeichen_als_tausendertrenner(self):
         self.pruefe([
             ("20 000", {"20000"}), ("20\u00a0000", {"20000"}), ("20\u202f000", {"20000"}),
@@ -286,20 +367,7 @@ class ZahlenErweitertTest(unittest.TestCase):
         ])
 
 
-class SaetzeTest(unittest.TestCase):
-    def test_zaehlung(self):
-        for text, soll in (
-            ("Das gilt seit 2020. Er sagt ja. Und dann", 3),
-            ("Er kam am 16. Dezember an. Es war kalt.", 2),
-            ("Dr. Müller sagte es. Er ging.", 2),
-            ("Er wurde am 3. Platz geführt. Das ist gut.", 2),
-            ("Die Teuerung lag bei 2,1 Prozent.", 1),
-        ):
-            with self.subTest(text=text):
-                self.assertEqual(texte._saetze(text), soll)
-
-
-# (Feed-Sprache, Feed-Text, KI-Kurztext, KI-Text zulässig?)
+# (Feed-Sprache, Feed-Text, KI-Überschrift, KI-Überschrift zulässig?)
 PAARE = [
     ("en", "Prices rose by two thirds to 20 percent.", "Die Preise stiegen um zwei Drittel auf 20 Prozent.", True),
     ("en", "Twenty-five patients took part.", "Fünfundzwanzig Patienten nahmen teil.", True),
@@ -320,6 +388,20 @@ PAARE = [
     ("en", "The firm lost 3 billion dollars.", "Die Firma verlor 3 Billionen Dollar.", False),
     ("de", "Die Zahl stieg auf 2,5 Millionen.", "Die Zahl verdoppelte sich auf 2,5 Millionen.", False),
     ("de", "Es kamen 20.000 Menschen.", "Es kamen 2.000 Menschen.", False),
+    ("en", "One in five adults agreed.", "Jeder Fünfte stimmte zu.", True),
+    ("de", "Jeder Fünfte stimmte zu.", "Ein Fünftel stimmte zu.", True),
+    ("en", "A fifth of adults agreed.", "Ein Fünftel stimmte zu.", True),
+    ("en", "A tenth of adults agreed.", "Ein Zehntel stimmte zu.", True),
+    ("de", "5 Prozent stimmten zu.", "Ein Zehntel stimmte zu.", False),
+    ("en", "5 percent agreed.", "Ein Fünftel stimmte zu.", False),
+    ("en", "The fifth study found little.", "Ein Fünftel stimmte zu.", False),
+    ("en", "One in five adults agreed.", "5 Erwachsene stimmten zu.", False),
+    ("en", "The firm raised $4m.", "Die Firma sammelte 4 Millionen Dollar ein.", True),
+    ("en", "Revenue hit 1.2bn euros.", "Der Umsatz erreichte 1,2 Milliarden Euro.", True),
+    ("en", "The firm raised $4m.", "Die Firma sammelte 4 Milliarden ein.", False),
+    ("en", "Revenue hit 1.2bn euros.", "Der Umsatz erreichte 1,2 Millionen Euro.", False),
+    ("en", "He won the 100m final.", "Er gewann das Finale vor 100 Millionen.", False),
+    ("en", "The tower is 4 m tall.", "Der Turm ist 4 Millionen hoch.", False),
 ]
 
 
@@ -328,7 +410,7 @@ class PaareTest(unittest.TestCase):
         for sprache, feed, ki, soll in PAARE:
             with self.subTest(feed=feed, ki=ki):
                 m = meldung(titel="Studie zur Lage", text=feed, sprache=sprache)
-                t, _ = lauf(m, antwort(titel="Studie zur Lage", kurz=ki))
+                t, _ = lauf(m, antwort(titel=ki, anreisser=True))
                 self.assertEqual(t is not None and t.ki, soll)
 
 
@@ -377,7 +459,7 @@ class OllamaTest(unittest.TestCase):
         self.assertEqual(body["options"]["temperature"], 0)
         self.assertIs(body["stream"], False)
         self.assertEqual(body["messages"][-1], {"role": "user", "content": "Hallo"})
-        self.assertEqual(set(body["format"]["required"]), {"titel", "kurz", "wichtig", "werbung", "anreisser"})
+        self.assertEqual(set(body["format"]["required"]), {"titel", "wichtig", "werbung", "anreisser"})
         self.assertEqual(body["format"]["properties"]["wichtig"]["minimum"], 1)
         self.assertEqual(body["format"]["properties"]["wichtig"]["maximum"], 5)
 

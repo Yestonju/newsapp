@@ -63,6 +63,29 @@ class FormateTest(unittest.TestCase):
         self.assertEqual(m.zeit.utcoffset().total_seconds(), 0)
 
 
+class KiFeldTest(unittest.TestCase):
+    def ki(self, **zusatz):
+        (m,) = lies_feed(RSS, {**QUELLE, **zusatz})
+        return m.ki
+
+    def test_ki_true(self):
+        self.assertIs(self.ki(ki=True), True)
+
+    def test_ki_false(self):
+        self.assertIs(self.ki(ki=False), False)
+
+    def test_fehlendes_feld_heisst_keine_ki(self):
+        self.assertIs(self.ki(), False)
+
+    def test_nur_echtes_true_zaehlt(self):
+        for wert in ("true", 1, None, "ja"):
+            with self.subTest(wert=wert):
+                self.assertIs(self.ki(ki=wert), False)
+
+    def test_ki_ist_letztes_feld(self):
+        self.assertEqual(list(Meldung.__dataclass_fields__)[-1], "ki")
+
+
 class BereinigenTest(unittest.TestCase):
     def test_html_im_titel(self):
         xml = rss("<item><title>&lt;b&gt;Titel&lt;/b&gt; &amp;amp; mehr</title>"
