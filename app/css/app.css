@@ -1,0 +1,157 @@
+/* Aussehen nach docs/entwurf.html. Schriftgrößen in rem, Umbrüche in em: so wirkt die Textgröße des Geräts. */
+:root{
+  --holz:#2a211a; --holz-tief:#231b15; --brett:#34291f; --fuge:#4d3d2f; --kante:#7d6248;
+  --text:#eadfce; --text-2:#bfae98; --akzent:#d9a066; --auf-akzent:#241a12;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,"Segoe UI",system-ui,sans-serif;
+  --rand-l:max(20px,env(safe-area-inset-left)); --rand-r:max(20px,env(safe-area-inset-right));
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--holz);color-scheme:dark;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:var(--serif);color:var(--text);line-height:1.5;font-size:1.0625rem;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-wrap:break-word}
+/* Deckt beim Scrollen die Statusleiste des iPhones ab */
+body::before{content:"";position:fixed;z-index:6;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--holz-tief)}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;text-align:left;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+main:focus,h2:focus{outline:0}
+[hidden]{display:none!important}
+svg.i{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:square;stroke-linejoin:miter;flex:none}
+.vorrat{position:absolute}
+.nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Kopf: Holzbrett mit Maserung */
+.kopf{position:relative;background:var(--brett);border-bottom:1px solid var(--kante);padding-top:env(safe-area-inset-top);overflow:hidden}
+.maserung{position:absolute;inset:0;width:100%;height:100%;opacity:.34;pointer-events:none}
+.innen{position:relative;width:100%;max-width:1180px;margin:0 auto;padding-left:var(--rand-l);padding-right:var(--rand-r)}
+.titelzeile{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;padding-top:22px;padding-bottom:16px}
+.titelzeile h1{font-size:clamp(2rem,6vw,3.25rem);line-height:1;font-weight:700;letter-spacing:-.015em}
+.stand{font-family:var(--sans);font-size:.8125rem;color:var(--text-2);max-width:100%}
+.stand label{display:block;margin-bottom:4px}
+.auswahl{position:relative}
+.auswahl svg{position:absolute;right:11px;top:50%;margin-top:-.625rem;color:var(--akzent);pointer-events:none}
+/* 4.5vw: Bei sehr großer Schrift bleibt auch die Uhrzeit der Ausgabe sichtbar */
+select{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;padding:0 42px 0 12px;font:min(1rem,4.5vw)/1.4 var(--sans);color:var(--text);background:var(--holz-tief);border:1px solid var(--kante);border-radius:0;text-overflow:ellipsis;cursor:pointer}
+option{background:var(--brett);color:var(--text)}
+
+/* Reiter */
+.leiste{position:sticky;top:env(safe-area-inset-top);z-index:5;background:var(--holz-tief);border-bottom:1px solid var(--fuge)}
+.leiste .innen{display:flex}
+.reiter{font-family:var(--sans);font-size:.9375rem;font-weight:600;color:var(--text-2);padding:0 18px;min-height:48px;display:flex;align-items:center;border-bottom:3px solid transparent}
+.reiter:first-child{margin-left:-18px}
+.reiter[aria-selected=true]{color:var(--text);border-bottom-color:var(--akzent)}
+.reiter:focus-visible{outline-offset:-4px}
+main{flex:1 0 auto;width:100%;max-width:1180px;margin:0 auto;padding:28px var(--rand-r) 40px var(--rand-l)}
+
+/* Hinweise, Eingabe des Zugangsworts, Meldungen statt Inhalt */
+.hinweis{font-family:var(--sans);font-size:.9375rem;color:var(--text);background:var(--brett);border:1px solid var(--akzent);padding:11px 14px;margin-bottom:22px}
+.start{max-width:480px;padding:20px 0}
+.start h2{font-size:1.75rem;margin-bottom:10px}
+.start form{margin-top:26px}
+.start label{display:block;font-family:var(--sans);font-size:.9375rem;font-weight:600;margin-bottom:6px}
+.feldzeile{display:flex}
+input{flex:1;min-width:0;min-height:48px;padding:0 12px;font:1.0625rem/1.4 var(--sans);color:var(--text);background:var(--holz-tief);border:1px solid var(--kante);border-radius:0}
+input::-ms-reveal{display:none} /* Edge hat sonst einen zweiten Knopf zum Zeigen */
+input[aria-invalid=true]{border-color:var(--akzent)}
+.zeigen{font-family:var(--sans);font-size:.9375rem;min-height:48px;padding:0 14px;background:var(--brett);border:1px solid var(--kante);border-left:0}
+.feldmeldung{font-family:var(--sans);font-size:.9375rem;color:var(--text);min-height:1.5em;margin:10px 0 14px}
+.haupt{font-family:var(--sans);font-size:1rem;font-weight:600;min-height:48px;padding:0 22px;background:var(--akzent);color:var(--auf-akzent)}
+.haupt[aria-disabled=true]{background:var(--brett);color:var(--text-2);cursor:default}
+#meldung .haupt{margin-top:24px}
+
+/* Meldungen */
+.ressort{display:flex;align-items:center;gap:7px;font-family:var(--sans);font-size:.8125rem;font-weight:600;color:var(--akzent);margin-bottom:6px}
+.ressort svg{width:1rem;height:1rem}
+h2,h3{font-weight:700;line-height:1.2;text-wrap:balance;letter-spacing:-.005em;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:14 5 5}
+p{color:var(--text-2);text-wrap:pretty}
+article{min-width:0}
+.teaser{margin-top:6px}
+.teaser.kurz{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
+.teaser.lang{cursor:pointer}
+.alles{padding:0;display:flex;align-items:center;gap:7px;min-height:44px;font-family:var(--sans);font-size:.8125rem;font-weight:600;color:var(--text)}
+.alles svg{width:1rem;height:1rem;color:var(--akzent)}
+.alles[aria-expanded=true] svg{transform:rotate(180deg)}
+.quelle{font-family:var(--sans);font-size:.8125rem;color:var(--text-2);margin-top:10px}
+/* 44 px hoch zum Antippen, ohne die Zeile höher zu machen */
+.quelle a{display:inline-block;position:relative;z-index:1;padding:13px 8px;margin:-13px -8px;color:var(--text);text-decoration:underline;text-decoration-color:var(--kante);text-underline-offset:3px}
+.quelle a:focus-visible{outline-offset:-6px}
+
+/* Titelseite: Linien nur zwischen vorhandenen Teilen */
+#titel>*+*{border-top:1px solid var(--kante);margin-top:28px;padding-top:24px}
+.oben.mit-neben{display:grid;grid-template-columns:1.65fr 1fr}
+.mit-neben .aufmacher{padding-right:32px}
+.aufmacher h2{font-size:clamp(min(1.75rem,11vw),4vw,2.75rem);line-height:1.1}
+.aufmacher .teaser{font-size:1.1875rem;max-width:60ch;margin-top:14px}
+.neben{border-left:1px solid var(--fuge);padding-left:32px;min-width:0}
+.neben article+article{border-top:1px solid var(--fuge);margin-top:18px;padding-top:18px}
+.neben h3{font-size:1.3125rem}
+.neben .teaser{font-size:1rem}
+.ausserdem>h2{font-size:1.375rem;margin-bottom:16px}
+.ausserdem>div{display:grid;grid-template-columns:repeat(3,1fr);gap:44px}
+.ausserdem>div[data-zahl="2"]{grid-template-columns:1fr 1fr}
+.ausserdem>div[data-zahl="1"]{grid-template-columns:minmax(0,760px)}
+.ausserdem h3,.spalte h3{font-size:1.125rem}
+.ausserdem .teaser,.spalte .teaser{font-size:.96875rem;margin-top:5px}
+.spalten{display:grid;grid-template-columns:repeat(4,1fr)}
+.spalten[data-zahl="3"]{grid-template-columns:repeat(3,1fr)}
+.spalten[data-zahl="2"]{grid-template-columns:1fr 1fr}
+.spalten[data-zahl="1"]{grid-template-columns:minmax(0,760px)}
+.spalte{min-width:0;padding:0 22px;border-left:1px solid var(--fuge)}
+.spalte:first-child{padding-left:0;border-left:0}
+.spalte:last-child{padding-right:0}
+.spalte>h2{display:flex;align-items:center;gap:9px;font-size:1.375rem;padding-bottom:12px;border-bottom:1px solid var(--kante)}
+.spalte>h2 svg{color:var(--akzent)}
+.spalte article{padding:16px 0}
+.spalte article:last-child{padding-bottom:0}
+.spalte article+article{border-top:1px solid var(--fuge)}
+
+/* Themen */
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.knopf{display:flex;align-items:center;gap:9px;font-family:var(--sans);font-size:.9375rem;min-height:44px;padding:0 14px;background:var(--brett);border:1px solid var(--fuge)}
+.knopf svg{color:var(--akzent)}
+.knopf[aria-pressed=true]{background:var(--akzent);border-color:var(--akzent);color:var(--auf-akzent);font-weight:600}
+.knopf[aria-pressed=true] svg{color:var(--auf-akzent)}
+.mehr{display:none;border-color:var(--kante)}
+.mehr[aria-expanded=true] svg{transform:rotate(180deg)}
+.liste{max-width:760px}
+.liste article{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--fuge)}
+.marke svg{width:20px;height:20px}
+.marke{width:44px;height:44px;display:grid;place-items:center;background:var(--brett);border:1px solid var(--fuge);color:var(--akzent)}
+.liste h3{font-size:1.25rem}
+.liste .ressort{margin-bottom:3px}
+.liste .teaser{margin-top:4px;font-size:1rem}
+.leer{border-top:1px solid var(--fuge);padding:18px 0}
+.direkt{max-width:760px;border-top:1px solid var(--kante);margin-top:14px;padding-top:24px}
+.direkt h2{font-size:1.375rem;margin-bottom:6px}
+.direkt p{font-size:1rem}
+.direkt ul{list-style:none;padding:0;margin-top:14px;display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
+.direkt li{border-top:1px solid var(--fuge)}
+.direkt a{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;min-height:48px;padding:8px 0;text-decoration:none}
+.direkt .seite{text-decoration:underline;text-decoration-color:var(--kante);text-underline-offset:3px}
+.direkt .sprache{font-family:var(--sans);font-size:.8125rem;color:var(--text-2)}
+
+/* Unten bleibt am Handy Platz für die Lasche der Notizen */
+.fuss{width:100%;max-width:1180px;margin:0 auto;padding:0 var(--rand-r) calc(84px + env(safe-area-inset-bottom)) var(--rand-l)}
+.fuss p{font-family:var(--sans);font-size:.8125rem;border-top:1px solid var(--fuge);padding-top:16px}
+
+@media(max-width:61.25em){
+  .spalten[data-zahl]{grid-template-columns:1fr 1fr;row-gap:34px}
+  .spalte:nth-child(odd){padding-left:0;border-left:0}
+  .spalte:nth-child(even){padding-right:0}
+}
+@media(max-width:43.75em){
+  main{padding-top:22px}
+  .stand{width:100%}
+  .mehr{display:flex}
+  .filter:not(.auf) .knopf[data-bereich]:nth-child(n+8):not([aria-pressed=true]){display:none}
+  .oben.mit-neben,.spalten[data-zahl],.ausserdem>div[data-zahl],.direkt ul{grid-template-columns:minmax(0,1fr)}
+  .ausserdem>div{gap:0}
+  .ausserdem article+article{border-top:1px solid var(--fuge);margin-top:16px;padding-top:16px}
+  .mit-neben .aufmacher{padding-right:0}
+  .neben{border-left:0;padding-left:0;border-top:1px solid var(--fuge);margin-top:24px;padding-top:20px}
+  .spalte,.spalte:last-child{padding:0;border:0}
+}
+/* Sehr große Schrift am Handy: Der Text bekommt die ganze Breite */
+@media(max-width:17em){
+  .liste article{grid-template-columns:minmax(0,1fr);gap:10px}
+}
