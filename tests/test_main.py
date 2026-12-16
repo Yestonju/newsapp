@@ -196,26 +196,83 @@ class Budget(Basis):
         self.assertEqual(len(ohne), 3)
 
 
+def alt_datei(ordner, slot_, meldungen):
+    ordner.mkdir(exist_ok=True)
+    (ordner / f"{slot_}.json").write_text(json.dumps({"id": slot_, "meldungen": meldungen}), encoding="utf-8")
+
+
+def eintrag(titel="Alter KI Titel", wichtig=5, ki=True, bewertet=True):
+    return {"bereich": "medizin", "titel": titel, "text": "x", "quelle": "Q", "url": "u", "zeit": "z",
+            "sprache": "en", "ki": ki, "wichtig": wichtig, "bewertet": bewertet}
+
+
 class Wiederverwendung(Basis):
     def test_titel_aus_frueherer_ausgabe(self):
-        self.ordner.mkdir()
-        (self.ordner / "2026-12-15-20.json").write_text(json.dumps({
-            "id": "2026-12-15-20", "meldungen": {
-                f"{1:012d}": {"bereich": "medizin", "titel": "Alter KI Titel", "text": "x", "quelle": "Q", "url": "u",
-                              "zeit": "z", "sprache": "en", "ki": True, "wichtig": 5}}}), encoding="utf-8")
+        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag()})
         self.assertEqual(self.lauf([mel(1), mel(2, quelle="Andere")]), 0)
         self.assertEqual(len(self.aufrufe), 1)
         x = self.ausgabe()["meldungen"][f"{1:012d}"]
-        self.assertEqual((x["titel"], x["wichtig"], x["ki"]), ("Alter KI Titel", 5, True))
+        self.assertEqual((x["titel"], x["wichtig"], x["ki"], x["bewertet"]), ("Alter KI Titel", 5, True, True))
         self.assertEqual(x["text"], f"Text1 {GEHEIM}")  # Text kommt aus dem Feed
 
     def test_neueste_ausgabe_gewinnt(self):
-        self.ordner.mkdir()
-        for slot_, titel in (("2026-12-15-14", "Aelter"), ("2026-12-15-20", "Neuer")):
-            (self.ordner / f"{slot_}.json").write_text(json.dumps({"meldungen": {
-                f"{1:012d}": {"titel": titel, "wichtig": 2, "ki": True}}}), encoding="utf-8")
+        alt_datei(self.ordner, "2026-12-15-14", {f"{1:012d}": eintrag("Aelter", 2)})
+        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag("Neuer", 2)})
         self.lauf([mel(1)])
         self.assertEqual(self.ausgabe()["meldungen"][f"{1:012d}"]["titel"], "Neuer")
+
+    def test_unbewertete_ki_meldung_wird_neu_gefragt(self):
+        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag("Rueckfall", 3, ki=False, bewertet=False)})
+        self.lauf([mel(1)])
+        self.assertEqual(len(self.aufrufe), 1)
+        x = self.ausgabe()["meldungen"][f"{1:012d}"]
+        self.assertEqual((x["titel"], x["bewertet"]), ("Sachliche Meldung", True))
+
+    def test_alte_ausgabe_ohne_bewertet_feld_zaehlt_als_unbewertet(self):
+        e = eintrag()
+        del e["bewertet"]
+        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": e})
+        self.lauf([mel(1)])
+        self.assertEqual(len(self.aufrufe), 1)
+
+    def test_quelle_ohne_ki_wird_wiederverwendet_auch_unbewertet(self):
+        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag("Original", 3, ki=False, bewertet=False)})
+        self.lauf([mel(1, sprache="de", ki=False)])
+        self.assertEqual(self.aufrufe, [])
+        self.assertEqual(self.ausgabe()["meldungen"][f"{1:012d}"]["titel"], "Original")
+
+    def test_leerer_titel_wird_nicht_uebernommen(self):
+        for leer in ("", "   "):
+            with self.subTest(titel=leer):
+                self.aufrufe.clear()
+                alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag(leer)})
+                (self.ordner / f"{SLOT}.json").unlink(missing_ok=True)
+                self.lauf([mel(1)])
+                self.assertEqual(len(self.aufrufe), 1)
+                self.assertNotEqual(self.ausgabe()["meldungen"][f"{1:012d}"]["titel"].strip(), "")
+
+    def test_kaputte_alte_dateien_werden_uebersprungen(self):
+        self.ordner.mkdir()
+        faelle = {
+            "2026-12-15-08": "{kaputt",
+            "2026-12-15-14": json.dumps([1, 2, 3]),
+            "2026-12-14-08": json.dumps({"meldungen": [1, 2]}),
+            "2026-12-14-14": json.dumps({"meldungen": {"a": "kein objekt"}}),
+            "2026-12-14-20": json.dumps({"meldungen": {"a": {"titel": 5, "wichtig": "x", "ki": 1}}}),
+            "2026-12-13-08": json.dumps({"meldungen": None}),
+            "2026-12-13-14": json.dumps({"meldungen": {"a": {"titel": "T", "wichtig": 99, "ki": True}}}),
+        }
+        for k, v in faelle.items():
+            (self.ordner / f"{k}.json").write_text(v, encoding="utf-8")
+        alt_datei(self.ordner, "2026-12-15-20", {f"{1:012d}": eintrag("Gute Datei")})
+        self.assertEqual(self.lauf([mel(1)]), 0)
+        self.assertEqual(self.aufrufe, [])  # die gute Datei wurde trotz kaputter Nachbarn gelesen
+        zeilen = [z for z in self.err.splitlines() if "übersprungen" in z]
+        self.assertEqual(len(zeilen), len(faelle))
+        for k in faelle:
+            self.assertEqual(sum(k in z for z in zeilen), 1, k)
+        self.assertNotIn("kein objekt", self.err)
+        self.assertNotIn("Zuckerwatte", self.err)
 
     def test_kaputte_alte_datei_wird_ignoriert(self):
         self.ordner.mkdir()
@@ -235,6 +292,12 @@ class Protokoll(Basis):
         self.lauf([mel(i) for i in range(1, 6)])
         self.assertNotIn(GEHEIM, self.out + self.err)
         self.assertIn(SLOT, self.out)
+
+    def test_kaputte_adresse_stoppt_den_lauf_nicht(self):
+        schlecht = mel(1)
+        schlecht.url = "https://[abc/x"
+        self.assertEqual(self.lauf([schlecht, mel(2)]), 0)
+        self.assertEqual(list(self.ausgabe()["meldungen"]), [f"{2:012d}"])
 
     def test_ausgabe_und_index_geschrieben(self):
         self.lauf([mel(1)])

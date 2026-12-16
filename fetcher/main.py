@@ -39,23 +39,37 @@ def _ohne_ki(m: Meldung) -> Text | None:
         return schreibe(m, "", _keine_ki)
 
 
-def frueher(ordner: Path) -> dict[str, tuple[str, int, bool]]:
-    """id -> (titel, wichtig, ki) aus der neuesten früheren Ausgabe, die die Meldung enthält."""
+def _lies_ausgabe(pfad: Path) -> dict[str, tuple[str, int, bool, bool]]:
+    """Meldungen einer früheren Ausgabe: id -> (titel, wichtig, ki, bewertet). Wirft ValueError, wenn die Datei
+    kein gültiges Format hat. Einträge mit leerem Titel werden nicht übernommen."""
+    daten = json.loads(pfad.read_text(encoding="utf-8"))
+    if not isinstance(daten, dict) or not isinstance(daten.get("meldungen"), dict):
+        raise ValueError("Format")
+    ergebnis = {}
+    for id_, x in daten["meldungen"].items():
+        if not isinstance(x, dict):
+            raise ValueError("Format")
+        titel, wichtig, ki, bewertet = x.get("titel"), x.get("wichtig"), x.get("ki"), x.get("bewertet", False)
+        if (not isinstance(titel, str) or type(wichtig) is not int or not 1 <= wichtig <= 5
+                or type(ki) is not bool or type(bewertet) is not bool):
+            raise ValueError("Format")
+        if titel.strip():
+            ergebnis[id_] = (titel, wichtig, ki, bewertet)
+    return ergebnis
+
+
+def frueher(ordner: Path) -> dict[str, tuple[str, int, bool, bool]]:
+    """id -> (titel, wichtig, ki, bewertet) aus der neuesten früheren Ausgabe, die die Meldung enthält.
+    Ungültige Dateien werden übersprungen; im Protokoll steht nur der Dateiname."""
     gefunden = {}
     for kennung in ausgabe.ausgaben_in(ordner):
         try:
-            daten = json.loads((ordner / f"{kennung}.json").read_text(encoding="utf-8"))
-            meldungen = daten["meldungen"].items()
-        except (OSError, ValueError, KeyError, AttributeError):
+            eintraege = _lies_ausgabe(ordner / f"{kennung}.json")
+        except (OSError, ValueError, RecursionError):  # JSONDecodeError ist ein ValueError
+            print(f"Frühere Ausgabe {kennung}.json übersprungen: ungültig", file=sys.stderr)
             continue
-        for id_, x in meldungen:
-            try:
-                eintrag = (x["titel"], x["wichtig"], x["ki"])
-            except (KeyError, TypeError):
-                continue
-            if (id_ not in gefunden and isinstance(eintrag[0], str) and type(eintrag[1]) is int
-                    and 1 <= eintrag[1] <= 5 and type(eintrag[2]) is bool):
-                gefunden[id_] = eintrag
+        for id_, e in eintraege.items():
+            gefunden.setdefault(id_, e)
     return gefunden
 
 
@@ -78,9 +92,9 @@ def erstelle_texte(vor: dict, modell: str | None, frage, uhr, alt: dict) -> dict
     texte: dict[str, Text] = {}
     alle = [m for liste in vor.values() for m, _ in liste]
     for m in alle:
-        if m.id in alt:
-            titel, wichtig, ki = alt[m.id]
-            texte[m.id] = Text(titel, m.text, wichtig, False, ki)
+        if m.id in alt and (alt[m.id][3] or not m.ki):  # nur bewertete KI-Ergebnisse, Quellen ohne KI immer
+            titel, wichtig, ki, bewertet = alt[m.id]
+            texte[m.id] = Text(titel, m.text, wichtig, False, ki, bewertet)
     offen = [m for m in alle if m.id not in texte]
     reihum = _kandidaten(vor, set(texte))
     start = uhr()

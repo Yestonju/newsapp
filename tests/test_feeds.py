@@ -63,6 +63,22 @@ class FormateTest(unittest.TestCase):
         self.assertEqual(m.zeit.utcoffset().total_seconds(), 0)
 
 
+class MaxAnteilTest(unittest.TestCase):
+    def anteil(self, **zusatz):
+        (m,) = lies_feed(RSS, {**QUELLE, **zusatz})
+        return m.max_anteil
+
+    def test_standard_ist_1(self):
+        self.assertEqual(self.anteil(), 1.0)
+
+    def test_wert_aus_quelle(self):
+        self.assertEqual(self.anteil(max_anteil=0.33), 0.33)
+
+    def test_ungueltige_werte_ergeben_1(self):
+        for w in ("viel", None, 0, -1, 1.5, True, float("nan")):
+            self.assertEqual(self.anteil(max_anteil=w), 1.0, w)
+
+
 class KiFeldTest(unittest.TestCase):
     def ki(self, **zusatz):
         (m,) = lies_feed(RSS, {**QUELLE, **zusatz})
@@ -83,7 +99,7 @@ class KiFeldTest(unittest.TestCase):
                 self.assertIs(self.ki(ki=wert), False)
 
     def test_ki_ist_letztes_feld(self):
-        self.assertEqual(list(Meldung.__dataclass_fields__)[-1], "ki")
+        self.assertEqual(list(Meldung.__dataclass_fields__)[-2:], ["ki", "max_anteil"])
 
 
 class BereinigenTest(unittest.TestCase):

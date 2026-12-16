@@ -40,6 +40,7 @@ class Text:
     wichtig: int
     werbung: bool
     ki: bool
+    bewertet: bool = False  # True nur nach gültiger KI-Antwort
 
 
 # ---------------------------------------------------------------- Zahlen
@@ -453,31 +454,35 @@ def frage_ollama(modell: str, prompt: str) -> dict:
 _VERBOTEN = re.compile(r"<|>|https?|www\.", re.I)
 
 
+class _Verworfen(ValueError):
+    """KI-Antwort verworfen. Der Text vor dem ersten Doppelpunkt ist der feste Grund (steht im Protokoll)."""
+
+
 def _pruefe(m: Meldung, a) -> dict:
     """Prüft die KI-Antwort. Wirft ValueError mit dem Grund; gibt sonst die bereinigte Antwort zurück."""
     if not isinstance(a, dict):
-        raise ValueError("Antwort ist kein Objekt")
+        raise _Verworfen("Antwort ist kein Objekt")
     for k in ("titel", "wichtig", "werbung", "anreisser"):
         if k not in a:
-            raise ValueError(f"Schlüssel fehlt: {k}")
+            raise _Verworfen(f"Schlüssel fehlt: {k}")
     titel = a["titel"]
     if not isinstance(titel, str):
-        raise ValueError("titel ist kein Text")
+        raise _Verworfen("titel ist kein Text")
     titel = titel.strip()
     if not titel:
-        raise ValueError("Titel leer")
+        raise _Verworfen("Titel leer")
     if type(a["wichtig"]) is not int or not 1 <= a["wichtig"] <= 5:
-        raise ValueError("wichtig nicht 1-5")
+        raise _Verworfen("wichtig nicht 1-5")
     if type(a["werbung"]) is not bool or type(a["anreisser"]) is not bool:
-        raise ValueError("werbung oder anreisser kein bool")
+        raise _Verworfen("werbung oder anreisser kein bool")
     if len(titel) > MAX_TITEL:
-        raise ValueError(f"Titel länger als {MAX_TITEL} Zeichen")
+        raise _Verworfen(f"Titel länger als {MAX_TITEL} Zeichen")
     if _VERBOTEN.search(titel):
-        raise ValueError("Tag oder Link im KI-Titel")
+        raise _Verworfen("Tag oder Link im KI-Titel")
     # Die KI schreibt immer Deutsch; der Feed hat die Sprache der Quelle.
     unbekannt = _werte(titel, "de") - _werte(f"{m.titel}\n{m.text}", m.sprache)
     if unbekannt:
-        raise ValueError("Zahl nicht im Feed: " + ", ".join(sorted(unbekannt)))
+        raise _Verworfen("Zahl nicht im Feed: " + ", ".join(sorted(unbekannt)))
     return {"titel": titel, "wichtig": a["wichtig"], "werbung": a["werbung"], "anreisser": a["anreisser"]}
 
 
@@ -488,15 +493,15 @@ def schreibe(m: Meldung, modell: str, frage: Callable[[str, str], dict]) -> Text
         return None if ist_anreisser(m.titel) else Text(m.titel, m.text, 3, False, False)
     try:
         a = _pruefe(m, frage(modell, _prompt(m)))
-    except ValueError as e:
+    except _Verworfen as e:  # Protokoll ist öffentlich: nur fester Grund, nie Zahlen oder Text
         a = None
-        print(f"{m.id}: {e}", file=sys.stderr)
+        print(f"{m.id}: {str(e).split(':', 1)[0]}", file=sys.stderr)
     except Exception as e:
         a = None
-        print(f"{m.id}: {type(e).__name__}: {e}", file=sys.stderr)
+        print(f"{m.id}: {type(e).__name__}", file=sys.stderr)
     original_ok = m.sprache == "de" and not ist_anreisser(m.titel)
     if a is None:
         return Text(m.titel, m.text, 3, False, False) if original_ok else None
     if original_ok and not a["anreisser"]:
-        return Text(m.titel, m.text, a["wichtig"], a["werbung"], False)
-    return Text(a["titel"], m.text, a["wichtig"], a["werbung"], True)
+        return Text(m.titel, m.text, a["wichtig"], a["werbung"], False, True)
+    return Text(a["titel"], m.text, a["wichtig"], a["werbung"], True, True)

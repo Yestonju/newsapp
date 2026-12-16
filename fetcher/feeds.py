@@ -36,6 +36,14 @@ class Meldung:
     url: str
     zeit: datetime
     ki: bool
+    max_anteil: float = 1.0  # Lizenz: höchstens dieser Anteil der Ausgabe je Host
+
+
+def _anteil(quelle: dict) -> float:
+    w = quelle.get("max_anteil", 1.0)
+    if type(w) not in (int, float) or not 0 < w <= 1:  # auch NaN fällt durch
+        return 1.0
+    return float(w)
 
 
 def lade_quellen(pfad=QUELLEN_DATEI) -> list[dict]:
@@ -149,6 +157,7 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
             url=url,
             zeit=zeit,
             ki=quelle.get("ki") is True,
+            max_anteil=_anteil(quelle),
         ))
     return ergebnis
 

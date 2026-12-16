@@ -15,11 +15,11 @@ JETZT = datetime(2026, 12, 16, 6, 58, tzinfo=timezone(timedelta(hours=1)))
 _zaehler = [0]
 
 
-def mel(bereich, wichtig=3, anzahl=1, minuten=0, ki=True):
+def mel(bereich, wichtig=3, anzahl=1, minuten=0, ki=True, host="e.org", anteil=1.0):
     _zaehler[0] += 1
     n = f"{_zaehler[0]:012d}"
     zeit = datetime(2026, 12, 16, 5, 0, tzinfo=timezone.utc) - timedelta(minutes=minuten)
-    m = Meldung(n, bereich, "Q", "de", "Titel " + n, "Text " + n, "https://e.org/" + n, zeit, True)
+    m = Meldung(n, bereich, "Q", "de", "Titel " + n, "Text " + n, f"https://{host}/" + n, zeit, True, anteil)
     return (m, anzahl), Text(m.titel, m.text, wichtig, False, ki)
 
 
@@ -130,7 +130,8 @@ class Baue(unittest.TestCase):
         m = e[0][0][0]
         self.assertEqual(a["meldungen"][m.id], {
             "bereich": "medizin", "titel": m.titel, "text": m.text, "quelle": "Q", "url": m.url,
-            "zeit": "2026-12-16T05:00:00+00:00", "sprache": "de", "ki": False, "wichtig": 4})
+            "zeit": "2026-12-16T05:00:00+00:00", "sprache": "de", "ki": False, "wichtig": 4,
+            "bewertet": False})
 
     def test_meldung_ohne_text_entfaellt(self):
         (m, n), t = mel("medizin")
@@ -139,6 +140,90 @@ class Baue(unittest.TestCase):
         a = baue("2026-12-16-08", auswahl, {}, JETZT)
         self.assertEqual(a["themen"]["medizin"], [])
         self.assertEqual(a["meldungen"], {})
+
+
+def hosts_ok(test, a, grenze=0.33):
+    """Prüft: je Host mit Grenze höchstens floor(grenze * n) auf der Titelseite und in der ganzen Ausgabe."""
+    ts = a["titelseite"]
+    vorn = ts["oben"] + ts["ausserdem"] + [i for l in ts["spalten"].values() for i in l]
+    for name, ids in (("Titelseite", vorn), ("Ausgabe", list(a["meldungen"]))):
+        je_host = {}
+        for i in ids:
+            h = a["meldungen"][i]["url"].split("/")[2]
+            je_host[h] = je_host.get(h, 0) + 1
+        for h in je_host:
+            if h.startswith("begrenzt"):
+                test.assertLessEqual(je_host[h], int(grenze * len(ids) + 1e-9), f"{name} {h}")
+
+
+class Anteil(unittest.TestCase):
+    def ids(self, a):
+        return a["meldungen"]
+
+    def test_begrenzte_in_grosser_menge(self):
+        e = []
+        for b in HAUPTBEREICHE:
+            e += [mel(b, 5, minuten=k, host="begrenzt.at", anteil=0.33) for k in range(6)]
+            e += [mel(b, 3, minuten=k) for k in range(6)]
+        a, _ = bau(e)
+        hosts_ok(self, a)
+        ts = a["titelseite"]
+        vorn = ts["oben"] + ts["ausserdem"] + [i for l in ts["spalten"].values() for i in l]
+        self.assertEqual(len(vorn), 16)
+        self.assertEqual(sum(1 for i in vorn if "begrenzt" in a["meldungen"][i]["url"]), 5)  # floor(.33 * 16)
+
+    def test_hoechste_begrenzte_bleiben_niedrigste_fallen(self):
+        e = [mel("medizin", w, host="begrenzt.at", anteil=0.33) for w in (5, 4, 3, 2)]
+        e += [mel("medizin", 3, minuten=k) for k in range(1, 7)]
+        a, e = bau(e)
+        hosts_ok(self, a)
+        behalten = [x for x in e[:4] if x[0][0].id in a["meldungen"]]
+        self.assertEqual([x[1].wichtig for x in behalten], [5, 4][:len(behalten)])
+
+    def test_nur_begrenzte_uebrig_nichts_wird_gezeigt(self):
+        e = [mel(b, 4, host="begrenzt.at", anteil=0.33) for b in HAUPTBEREICHE for _ in range(3)]
+        a, _ = bau(e)
+        self.assertEqual(a["meldungen"], {})
+        self.assertEqual(a["titelseite"]["oben"], [])
+        self.assertEqual(set(a["themen"]), set(BEREICHE))
+
+    def test_einzelne_unbegrenzte_reichen_nicht_fuer_begrenzte(self):
+        e = [mel("medizin", 5, host="begrenzt.at", anteil=0.33), mel("medizin", 4, host="begrenzt.at", anteil=0.33),
+             mel("medizin", 3), mel("medizin", 3)]
+        a, _ = bau(e)
+        self.assertEqual(len(a["meldungen"]), 2)  # floor(.33 * 3) = 0: erst ab 4 Meldungen insgesamt eine begrenzte
+        self.assertTrue(all("begrenzt" not in x["url"] for x in a["meldungen"].values()))
+
+    def test_hosts_werden_getrennt_gezaehlt(self):
+        e = [mel("medizin", 5, host="www.begrenzt-a.at", anteil=0.5), mel("medizin", 5, host="begrenzt-a.at", anteil=0.5),
+             mel("medizin", 4, host="begrenzt-b.at", anteil=0.5), mel("medizin", 3), mel("medizin", 3),
+             mel("medizin", 3), mel("medizin", 3)]
+        a, _ = bau(e)
+        je = {}
+        for x in a["meldungen"].values():
+            h = x["url"].split("/")[2].removeprefix("www.")
+            je[h] = je.get(h, 0) + 1
+        gesamt = len(a["meldungen"])
+        self.assertLessEqual(je.get("begrenzt-a.at", 0), gesamt // 2)
+        self.assertLessEqual(je.get("begrenzt-b.at", 0), gesamt // 2)
+        self.assertEqual(je.get("begrenzt-a.at"), 2)  # www. wird gleichgesetzt
+        self.assertEqual(je.get("begrenzt-b.at"), 1)
+
+    def test_wechselwirkung_mit_8_und_3(self):
+        e = [mel("medizin", 5, minuten=k, host="begrenzt.at", anteil=0.33) for k in range(10)]
+        e += [mel("medizin", 3, minuten=k) for k in range(8)]
+        a, _ = bau(e)
+        themen = a["themen"]["medizin"]
+        self.assertEqual(len(themen), 8)
+        self.assertEqual(sum(1 for i in themen if "begrenzt" in a["meldungen"][i]["url"]), 2)  # floor(.33 * 8)
+        hosts_ok(self, a)
+        self.assertEqual(len(a["titelseite"]["spalten"]["medizin"]), 3)
+        self.assertEqual(len(a["titelseite"]["oben"]), 1)
+
+    def test_ohne_begrenzung_unveraendert(self):
+        e = [mel("medizin", 3, minuten=k) for k in range(12)]
+        a, _ = bau(e)
+        self.assertEqual(len(a["themen"]["medizin"]), 8)
 
 
 class Speichere(unittest.TestCase):
@@ -198,6 +283,50 @@ class Speichere(unittest.TestCase):
                 speichere(self.ausg("2026-12-16-08"), self.ordner)
         self.assertEqual(alt.read_text(encoding="utf-8"), '{"alt": 1}')
         self.assertEqual([p.name for p in self.ordner.iterdir()], ["2026-12-16-08.json"])
+
+    def test_ungueltiger_dateiname_bricht_nicht_ab(self):
+        self.ordner.mkdir()
+        for n in ("2026-99-99-08.json", "2026-02-30-14.json"):
+            (self.ordner / n).write_text("{}", encoding="utf-8")
+        speichere(self.ausg("2026-12-16-08"), self.ordner)
+        self.assertEqual(json.loads((self.ordner / "index.json").read_text(encoding="utf-8")),
+                         {"ausgaben": ["2026-12-16-08"]})
+        self.assertTrue((self.ordner / "2026-99-99-08.json").exists())
+
+    def test_misslungenes_loeschen_stoppt_index_nicht(self):
+        self.ordner.mkdir()
+        alt = self.ordner / "2026-12-01-08.json"
+        alt.write_text("{}", encoding="utf-8")
+        echt = Path.unlink
+
+        def kaputt(self_, *a, **k):
+            if self_.name == "2026-12-01-08.json":
+                raise PermissionError("gesperrt")
+            return echt(self_, *a, **k)
+        with mock.patch.object(Path, "unlink", kaputt):
+            speichere(self.ausg("2026-12-16-08"), self.ordner)
+        liste = json.loads((self.ordner / "index.json").read_text(encoding="utf-8"))["ausgaben"]
+        self.assertEqual(liste, ["2026-12-16-08", "2026-12-01-08"])
+
+    def test_index_auch_bei_unerwartetem_fehler_beim_aufraeumen(self):
+        self.ordner.mkdir()
+        (self.ordner / "2026-12-01-08.json").write_text("{}", encoding="utf-8")
+        with mock.patch.object(ausgabe, "_aufraeumen", side_effect=RuntimeError("x")):
+            with self.assertRaises(RuntimeError):
+                speichere(self.ausg("2026-12-16-08"), self.ordner)
+        self.assertEqual(json.loads((self.ordner / "index.json").read_text(encoding="utf-8"))["ausgaben"][0],
+                         "2026-12-16-08")
+
+    def test_alte_zwischendateien_werden_geloescht(self):
+        self.ordner.mkdir()
+        for n in (".tmp-abc123.json", ".tmp-zzz.json", ".tmp-keinjson.txt", "tmp-nicht.json"):
+            (self.ordner / n).write_text("x", encoding="utf-8")
+        speichere(self.ausg("2026-12-16-08"), self.ordner)
+        namen = {p.name for p in self.ordner.iterdir()}
+        self.assertNotIn(".tmp-abc123.json", namen)
+        self.assertNotIn(".tmp-zzz.json", namen)
+        self.assertIn(".tmp-keinjson.txt", namen)
+        self.assertIn("tmp-nicht.json", namen)
 
     def test_lf_und_utf8(self):
         a = {"id": "2026-12-16-08", "meldungen": {"a": {"titel": "Über Größe"}}}

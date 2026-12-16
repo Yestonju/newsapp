@@ -45,7 +45,9 @@ class Alter(unittest.TestCase):
     def test_alle_18_schluessel(self):
         self.assertEqual(set(vorauswahl([], JETZT)), set(BEREICHE))
         quellen = json.loads(QUELLEN_DATEI.read_text(encoding="utf-8"))
-        self.assertEqual({q["bereich"] for q in quellen}, set(BEREICHE))
+        eigene = {q["bereich"] for q in quellen}
+        self.assertNotIn("ki", eigene)  # ki entsteht nur aus technik
+        self.assertEqual(eigene | {"ki"}, set(BEREICHE))
         self.assertEqual(len(BEREICHE), 18)
 
 
@@ -94,10 +96,162 @@ class Doppelte(unittest.TestCase):
         self.assertEqual(erg["psychologie"][0][1], 2)
         self.assertEqual(erg["medizin"], [])
 
+    def test_kaputte_url_entfaellt_ohne_absturz(self):
+        schlecht = m("Etwas mit kaputter Adresse hier", url="https://[abc/x")
+        gut = m("Etwas anderes ganz Normales", url="https://e.org/gut")
+        self.assertEqual([x.id for x, _ in vorauswahl([schlecht, gut], JETZT)["medizin"]], [gut.id])
+
+    def test_neueste_bei_gleichem_rang(self):
+        a = m("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten", quelle="A", url="https://e.org/1",
+              alter=timedelta(hours=5))
+        b = m("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten", quelle="B", url="https://e.org/2",
+              alter=timedelta(hours=1))
+        self.assertEqual(vorauswahl([a, b], JETZT)["medizin"][0][0].id, b.id)
+
+    def test_unbegrenzte_quelle_hat_vorrang(self):
+        a = m("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten", quelle="A", url="https://e.org/1")
+        b = m("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten", quelle="B", url="https://e.org/2")
+        a.max_anteil = 0.33
+        self.assertEqual(vorauswahl([a, b], JETZT)["medizin"][0][0].id, b.id)
+        b.max_anteil = 0.33
+        a.max_anteil = 1.0
+        self.assertEqual(vorauswahl([b, a], JETZT)["medizin"][0][0].id, a.id)
+
     def test_normiere_url(self):
         self.assertEqual(normiere_url("HTTPS://www.Example.org/a/?b=1&utm_medium=x#f"),
                          normiere_url("https://example.org/a?b=1"))
         self.assertNotEqual(normiere_url("https://e.org/a?id=1"), normiere_url("https://e.org/a?id=2"))
+
+
+TRENNEN = [
+    ("Zahl der Toten nach Erdbeben in der Türkei steigt auf 500",
+     "Zahl der Toten nach Überschwemmung in Spanien steigt auf 200"),
+    ("Zahl der Toten nach Erdbeben in der Türkei steigt auf 500",
+     "Zahl der Toten nach Busunglück in Indien steigt auf 40"),
+    ("Zahl der Toten nach Überschwemmung in Spanien steigt auf 200",
+     "Zahl der Toten nach Busunglück in Indien steigt auf 40"),
+    ("Zahl der Toten nach Erdbeben in der Türkei steigt", "Zahl der Toten nach Busunglück in Indien steigt"),
+    ("Inflation in Österreich sinkt im November auf 2,1 Prozent",
+     "Inflation in der Eurozone sinkt im November auf 2,4 Prozent"),
+    ("Inflation in Österreich sinkt im November deutlich", "Inflation in der Eurozone sinkt im November deutlich"),
+    ("EU-Parlament stimmt für Verbot von Plastikverpackungen", "EU-Parlament stimmt für Verbot von Verbrenner-Motoren"),
+    ("Nationalrat beschließt Budget für 2027", "Nationalrat beschließt Pensionserhöhung für 2027"),
+    ("Bundesregierung einigt sich auf Reform der Pflege", "Bundesregierung einigt sich auf Reform der Schulen"),
+    ("Leitzins der EZB bleibt im Dezember unverändert", "Leitzins der Fed bleibt im Dezember unverändert"),
+    ("Austria Wien gewinnt Derby gegen Rapid Wien", "Sturm Graz gewinnt Derby gegen Rapid Wien"),
+    ("Austria Wien gewinnt Derby gegen Rapid", "Sturm Graz gewinnt Derby gegen Rapid"),
+    ("Apple stellt neues iPhone mit besserer Kamera vor", "Samsung stellt neues Smartphone mit besserer Kamera vor"),
+    ("Wetterdienst warnt vor Sturm in Salzburg und Tirol", "Wetterdienst warnt vor Hochwasser in Kärnten und Steiermark"),
+    ("Rapid Wien verpflichtet Stürmer aus Brasilien", "Austria Wien verpflichtet Torhüter aus Brasilien"),
+    ("Studie: Rotes Fleisch erhöht Risiko für Darmkrebs", "Studie: Rotes Fleisch senkt Risiko für Herzinfarkt"),
+    ("Bundeskanzler trifft Präsidenten von Frankreich in Paris", "Bundeskanzler trifft Präsidenten von Polen in Warschau"),
+    ("NASA verschiebt Start der Mondrakete auf März", "ESA verschiebt Start der Marssonde auf Juni"),
+    ("Streik bei der Bahn legt Zugverkehr in Österreich lahm", "Streik bei der Lufthansa legt Flugverkehr in Deutschland lahm"),
+    ("Preise für Strom steigen im Jänner um 5 Prozent", "Preise für Gas steigen im Jänner um 8 Prozent"),
+    ("Wirtschaft in Österreich wächst im dritten Quartal um 0,2 Prozent",
+     "Wirtschaft in Deutschland wächst im dritten Quartal um 0,1 Prozent"),
+    ("Österreichs Wirtschaft wächst im dritten Quartal", "Deutschlands Wirtschaft wächst im dritten Quartal"),
+    ("Hund rettet Kind aus Fluss in Linz", "Katze rettet Kind aus Fluss in Graz"),
+]
+ZUSAMMEN = [
+    ("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten",
+     "Studie: Wirkung des Medikaments bei Herzpatienten gezeigt"),
+    ("Zahl der Toten nach Erdbeben in der Türkei steigt auf 500", "Erdbeben in der Türkei: Zahl der Toten steigt auf 500"),
+    ("Nationalrat beschließt Budget für 2027", "Budget für 2027 vom Nationalrat beschlossen"),
+    ("Polizei fasst Einbrecher nach Serie von Einbrüchen in Linz",
+     "Einbrecher nach Serie von Einbrüchen in Linz von Polizei gefasst"),
+    ("Österreich gewinnt Länderspiel gegen Italien mit 2:1", "Länderspiel: Österreich schlägt Italien mit 2:1"),
+    ("Hochwasser in Kärnten: Feuerwehr im Dauereinsatz", "Feuerwehr in Kärnten wegen Hochwasser im Dauereinsatz"),
+    ("OMV meldet Gewinnrückgang im dritten Quartal", "OMV: Gewinnrückgang im dritten Quartal"),
+    ("Tesla ruft 100.000 Fahrzeuge wegen Bremsproblemen zurück", "Tesla ruft wegen Bremsproblemen 100.000 Fahrzeuge zurück"),
+    ("Mehr als 500 Tote nach Erdbeben in der Türkei", "Erdbeben in der Türkei: 500 Tote"),
+    ("WHO warnt vor Grippewelle in Europa", "Grippewelle in Europa: WHO warnt"),
+    ("Apple unveils new iPhone with improved camera", "Apple unveils iPhone with improved camera"),
+    ("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten",
+     "Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten"),
+]
+
+
+class Aehnlichkeit(unittest.TestCase):
+    def paar(self, a, b):
+        x = m(a, quelle="A", url="https://e.org/x1")
+        y = m(b, quelle="B", url="https://e.org/x2")
+        return vorauswahl([x, y], JETZT)["medizin"]
+
+    def test_verschiedene_bleiben_getrennt(self):
+        self.assertGreaterEqual(len(TRENNEN), 20)
+        for a, b in TRENNEN:
+            with self.subTest(a=a, b=b):
+                erg = self.paar(a, b)
+                self.assertEqual(len(erg), 2)
+                self.assertEqual([n for _, n in erg], [1, 1])
+
+    def test_gleiche_ereignisse_werden_zusammengelegt(self):
+        self.assertGreaterEqual(len(ZUSAMMEN), 10)
+        for a, b in ZUSAMMEN:
+            with self.subTest(a=a, b=b):
+                erg = self.paar(a, b)
+                self.assertEqual(len(erg), 1)
+                self.assertEqual(erg[0][1], 2)
+
+    def test_in_grosser_menge_bleiben_getrennte_getrennt(self):
+        # ohne die Paare, die mit anderen Paaren dasselbe Ereignis in kürzerer Form zeigen
+        eindeutig = sorted({x for i, p in enumerate(TRENNEN) if i not in (0, 1, 2, 3, 4, 5, 10, 11, 20, 21) for x in p})
+        liste = [m(x, quelle=f"Q{i}", url=f"https://e.org/a{i}") for i, x in enumerate(eindeutig)]
+        erg = vorauswahl(liste, JETZT)["medizin"]
+        self.assertEqual(len(erg), len(eindeutig))
+        self.assertEqual({n for _, n in erg}, {1})
+
+
+class KiBereich(unittest.TestCase):
+    def tech(self, titel, text="Text", bereich="technik"):
+        x = m(titel, bereich, url="https://e.org/" + str(abs(hash(titel))))
+        x.text = text
+        return x
+
+    def wohin(self, x):
+        erg = vorauswahl([x], JETZT)
+        orte = [b for b, liste in erg.items() if liste]
+        self.assertEqual(len(orte), 1)
+        return orte[0]
+
+    def test_verschoben(self):
+        for titel in ("KI-Modell schlägt Ärzte bei der Diagnose", "Neue AI-Chips von Nvidia", "Wie KI die Arbeit verändert",
+                      "Künstliche Intelligenz im Büro", "Mit Künstlicher Intelligenz gegen Betrug",
+                      "Chatbot verwirrt Kunden", "Neue Sprachmodelle erkennen Betrug", "OpenAI stellt Neuheit vor",
+                      "ChatGPT bekommt eine neue Funktion", "Anthropic sammelt Geld ein", "DeepMind löst altes Rätsel",
+                      "Machine Learning in der Praxis", "Maschinelles Lernen erkennt Krebs früh",
+                      "Mit maschinellem Lernen gegen Betrug", "Claude von Anthropic schreibt Code",
+                      "Gemini: Google bringt Update", "Mistral stellt neues Modell vor", "Copilot: Microsoft ändert Preise",
+                      "Claude und Gemini im Vergleich"):
+            with self.subTest(titel=titel):
+                self.assertEqual(self.wohin(self.tech(titel)), "ki")
+
+    def test_nicht_verschoben(self):
+        for titel in ("Kia ruft Autos zurück", "Kino-Start im Dezember", "Mai bringt Sonne", "Claudia testet Smartphone",
+                      "Ai Weiwei zeigt Werke", "Neue ki-lose Geräte", "AIDS-Hilfe bekommt Geld", "KIA Werk wird erweitert",
+                      "Claude Monet Ausstellung in Wien", "Gemini Sternbild am Himmel", "Mistral weht in Südfrankreich",
+                      "Copilot im Cockpit gestorben"):
+            with self.subTest(titel=titel):
+                self.assertEqual(self.wohin(self.tech(titel)), "technik")
+
+    def test_schwache_namen_mit_zweitem_hinweis_im_text(self):
+        self.assertEqual(self.wohin(self.tech("Gemini im Alltag", text="Das neue Modell von Gemini ist schnell")), "ki")
+        self.assertEqual(self.wohin(self.tech("Claude im Alltag", text="Ein Assistent hilft beim Schreiben")), "ki")
+        self.assertEqual(self.wohin(self.tech("Claude im Alltag", text="Der Maler Claude lebte in Frankreich")), "technik")
+
+    def test_starker_hinweis_nur_im_text_reicht_nicht(self):
+        self.assertEqual(self.wohin(self.tech("Neue Geräte im Handel", text="Mit KI und Chatbot")), "technik")
+
+    def test_andere_bereiche_bleiben(self):
+        self.assertEqual(self.wohin(self.tech("KI-Chips treiben die Börse", bereich="wirtschaft")), "wirtschaft")
+        self.assertEqual(self.wohin(self.tech("KI erkennt Krebs früher", bereich="medizin")), "medizin")
+
+    def test_nur_in_ki_nicht_auch_in_technik(self):
+        erg = vorauswahl([self.tech("KI-Modell schlägt Ärzte")], JETZT)
+        self.assertEqual(len(erg["ki"]), 1)
+        self.assertEqual(erg["technik"], [])
+        self.assertEqual(erg["ki"][0][0].bereich, "ki")
 
 
 class Werbung(unittest.TestCase):

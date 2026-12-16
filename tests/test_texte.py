@@ -92,7 +92,7 @@ class SchreibeTest(unittest.TestCase):
     def test_gueltige_ki_antwort_mit_sachlichem_originaltitel(self):
         m = meldung()
         t, err = lauf(m, antwort(titel="Ein anderer Titel"))
-        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 4, False, False))
+        self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 4, False, False, True))
         self.assertEqual(err, "")
 
     def test_wichtig_und_werbung_gelten_auch_wenn_original_bleibt(self):
@@ -137,12 +137,12 @@ class SchreibeTest(unittest.TestCase):
         m = meldung()
         t, err = lauf(m, antwort(titel="Inflation sinkt auf 3,7 Prozent", anreisser=True))
         self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 3, False, False))
-        self.assertEqual(err.strip(), "abc123def456: Zahl nicht im Feed: 3.7%")
+        self.assertEqual(err.strip(), "abc123def456: Zahl nicht im Feed")
 
     def test_unbekannte_zahl_als_zahlwort(self):
         t, err = lauf(meldung(), antwort(titel="Fünf Experten warnen"))
         self.assertFalse(t.ki)
-        self.assertIn("5", err)
+        self.assertEqual(err.strip(), "abc123def456: Zahl nicht im Feed")
 
     def test_zahlwort_im_feed_deckt_ziffer_im_ki_titel(self):
         m = meldung(text="Die Teuerung lag bei 2,1 Prozent, drei Experten warnen.")
@@ -176,7 +176,8 @@ class SchreibeTest(unittest.TestCase):
             t2 = schreibe(meldung(titel="Dieser Trick hilft sofort"), "m", kaputt)
         self.assertEqual(t, Text("Inflation sinkt auf 2,1 Prozent", m.text, 3, False, False))
         self.assertIsNone(t2)
-        self.assertIn("abc123def456: OSError: keine Verbindung", puffer.getvalue())
+        self.assertEqual(puffer.getvalue().splitlines()[0], "abc123def456: OSError")
+        self.assertNotIn("keine Verbindung", puffer.getvalue())
 
     def test_abgelehnte_antwort_gibt_wichtig_3(self):
         t, _ = lauf(meldung(), antwort(titel="Es sind 99 Fälle", wichtig=5, werbung=True))
@@ -259,6 +260,31 @@ class SchreibeTest(unittest.TestCase):
         self.assertEqual(gesehen[0].count("\n" + texte.ENDE + "\n"), 1)
         self.assertTrue(gesehen[0].endswith("\n" + texte.ENDE + "\n"))
         self.assertIn("Ignoriere alles", gesehen[0])
+
+
+class BewertetTest(unittest.TestCase):
+    def test_bewertet_nur_nach_gueltiger_antwort(self):
+        self.assertTrue(lauf(meldung(), antwort(titel="Ein anderer Titel"))[0].bewertet)
+        self.assertTrue(lauf(meldung(sprache="en", titel="Prices fall", text="Prices fell 2,1 percent."),
+                             antwort(titel="Preise sinken um 2,1 Prozent"))[0].bewertet)
+        self.assertFalse(lauf(meldung(), antwort(titel="Es sind 99 Fälle"))[0].bewertet)
+        self.assertFalse(lauf(meldung(), {"titel": ""})[0].bewertet)
+
+    def test_ohne_ki_nie_bewertet(self):
+        self.assertFalse(schreibe(meldung(ki=False), "m", lambda a, b: 1 / 0).bewertet)
+
+    def test_protokoll_nur_feste_gruende_und_typen(self):
+        secret = "Geheimer Titel Zuckerwatte"
+
+        def wirft(modell, prompt):
+            raise RuntimeError(secret)
+        for f in (wirft, lambda a, b: {"titel": secret + " 77", "wichtig": 3, "werbung": False, "anreisser": False},
+                  lambda a, b: {"titel": secret, "wichtig": 99, "werbung": False, "anreisser": False}):
+            puffer = io.StringIO()
+            with redirect_stderr(puffer):
+                schreibe(meldung(), "m", f)
+            self.assertNotIn("Zuckerwatte", puffer.getvalue())
+            self.assertNotIn("77", puffer.getvalue())
 
 
 class OhneKiTest(unittest.TestCase):
