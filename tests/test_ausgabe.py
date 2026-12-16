@@ -72,6 +72,15 @@ class Baue(unittest.TestCase):
         self.assertEqual(a["id"], "2026-12-16-08")
         self.assertEqual(a["erstellt"], "2026-12-16T06:58:00+01:00")
 
+    def test_autor_und_lizenz_immer_als_text(self):
+        ohne, mit = mel("medizin"), mel("medizin")
+        m = mit[0][0]
+        m.autor, m.lizenz, m.lizenz_url = "Erika Muster", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"
+        a, _ = bau([ohne, mit])
+        felder = ("autor", "lizenz", "lizenz_url")
+        self.assertEqual([a["meldungen"][ohne[0][0].id][k] for k in felder], ["", "", ""])
+        self.assertEqual([a["meldungen"][m.id][k] for k in felder], [m.autor, m.lizenz, m.lizenz_url])
+
     def test_oben_je_hauptbereich_wichtigste_zuerst(self):
         e = [mel("medizin", 3), mel("medizin", 5), mel("psychologie", 4), mel("wissenschaft", 2),
              mel("weltpolitik", 5, anzahl=3)]
@@ -131,7 +140,8 @@ class Baue(unittest.TestCase):
         self.assertEqual(a["meldungen"][m.id], {
             "bereich": "medizin", "titel": m.titel, "text": m.text, "quelle": "Q", "url": m.url,
             "zeit": "2026-12-16T05:00:00+00:00", "sprache": "de", "ki": False, "wichtig": 4,
-            "bewertet": False})
+            "bewertet": False, "autor": "", "lizenz": "", "lizenz_url": "",
+        })
 
     def test_meldung_ohne_text_entfaellt(self):
         (m, n), t = mel("medizin")

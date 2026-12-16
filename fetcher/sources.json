@@ -88,7 +88,9 @@
     "bereich": "weltraum",
     "sprache": "en",
     "url": "https://www.nasa.gov/news-release/feed/",
-    "ki": true
+    "ki": true,
+    "lizenz": "meist gemeinfrei (USA)",
+    "lizenz_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
   },
   {
     "name": "Raumfahrer.net",
@@ -116,7 +118,9 @@
     "bereich": "umwelt",
     "sprache": "en",
     "url": "https://www.carbonbrief.org/feed/",
-    "ki": false
+    "ki": false,
+    "lizenz": "CC BY-NC-ND 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/"
   },
   {
     "name": "tagesschau Klima",
@@ -151,28 +155,36 @@
     "bereich": "medizin",
     "sprache": "en",
     "url": "https://journals.plos.org/plosmedicine/feed/atom",
-    "ki": true
+    "ki": true,
+    "lizenz": "CC BY 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
     "name": "PLOS Mental Health",
     "bereich": "psychologie",
     "sprache": "en",
     "url": "https://journals.plos.org/mentalhealth/feed/atom",
-    "ki": true
+    "ki": true,
+    "lizenz": "CC BY 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
     "name": "Global Voices",
     "bereich": "gesellschaft",
     "sprache": "en",
     "url": "https://globalvoices.org/feed/",
-    "ki": true
+    "ki": true,
+    "lizenz": "CC BY 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/3.0/"
   },
   {
     "name": "Our World in Data",
     "bereich": "gesellschaft",
     "sprache": "en",
     "url": "https://ourworldindata.org/atom.xml",
-    "ki": false
+    "ki": false,
+    "lizenz": "CC BY 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
     "name": "Der Standard Panorama",
@@ -187,7 +199,9 @@
     "bereich": "ernaehrung",
     "sprache": "en",
     "url": "https://www.efsa.europa.eu/en/press/rss",
-    "ki": false
+    "ki": false,
+    "lizenz": "Weiterverwendung mit Quellenangabe",
+    "lizenz_url": "https://www.efsa.europa.eu/en/legal-notice"
   },
   {
     "name": "Der Standard Karriere",
@@ -202,7 +216,9 @@
     "bereich": "geschichte",
     "sprache": "en",
     "url": "https://publicdomainreview.org/rss.xml",
-    "ki": false
+    "ki": false,
+    "lizenz": "meist CC BY-SA 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "name": "Der Standard International",
@@ -217,7 +233,9 @@
     "bereich": "europa",
     "sprache": "de",
     "url": "https://ec.europa.eu/commission/presscorner/api/rss?language=de",
-    "ki": true
+    "ki": true,
+    "lizenz": "CC BY 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
     "name": "Der Standard Inland",
@@ -232,7 +250,9 @@
     "bereich": "wirtschaft",
     "sprache": "en",
     "url": "https://www.ecb.europa.eu/rss/press.html",
-    "ki": true
+    "ki": true,
+    "lizenz": "freie Nutzung mit Quellenangabe",
+    "lizenz_url": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html"
   },
   {
     "name": "Der Standard Wirtschaft",
@@ -255,7 +275,9 @@
     "bereich": "recht",
     "sprache": "en",
     "url": "https://verfassungsblog.de/feed/",
-    "ki": true
+    "ki": true,
+    "lizenz": "CC BY-SA 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/"
   },
   {
     "name": "Der Standard Recht",
@@ -278,20 +300,26 @@
     "bereich": "wissenschaft",
     "sprache": "en",
     "url": "https://theconversation.com/global/articles.atom",
-    "ki": false
+    "ki": false,
+    "lizenz": "CC BY-ND 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-nd/4.0/"
   },
   {
     "name": "Deutscher Bildungsserver Neuigkeiten",
     "bereich": "bildung",
     "sprache": "de",
     "url": "https://www.bildungsserver.de/rss_neuigkeiten.xml",
-    "ki": false
+    "ki": false,
+    "lizenz": "Weitergabe mit Quellenangabe, nicht kommerziell",
+    "lizenz_url": "https://www.bildungsserver.de/copyright/copyright-485-de.html"
   },
   {
     "name": "Deutscher Bildungsserver Ressourcen",
     "bereich": "bildung",
     "sprache": "de",
     "url": "https://www.bildungsserver.de/rss.xml",
-    "ki": false
+    "ki": false,
+    "lizenz": "Weitergabe mit Quellenangabe, nicht kommerziell",
+    "lizenz_url": "https://www.bildungsserver.de/copyright/copyright-485-de.html"
   }
 ]

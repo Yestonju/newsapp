@@ -3,6 +3,8 @@
 Aufruf:
   python -m fetcher.modelltest --modell qwen3:8b --aus tests/daten/modelltest.json [--zeitlimit 300]
   python -m fetcher.modelltest --sammle ergebnis --md docs/MODELLTEST.md --aus tests/daten/modelltest.json
+Der zweite Aufruf baut nur den Bericht, auch aus alten Ergebnisdateien und ohne neuen Lauf. Autor und Lizenz kommen
+dabei immer aus der Datendatei, zugeordnet nach der Nummer (id).
 
 Das Protokoll (stdout/stderr) zeigt nur Nummern, Zahlen und feste Gründe, nie Texte.
 Die Texte stehen nur in den Ergebnisdateien. Nur Standardbibliothek.
@@ -56,6 +58,12 @@ def pruefe_items(items) -> list[dict]:
             raise ValueError(f"{x['id']}: Titel oder Lizenz leer")
         if not x["url"].startswith("https://"):
             raise ValueError(f"{x['id']}: url nicht https")
+        for k in ("autor", "lizenz_url"):  # Pflicht nur bei freien Lizenzen
+            if not isinstance(x.get(k, ""), str):
+                raise ValueError(f"{x['id']}: {k} ist kein Text")
+        if "CC BY" in x["lizenz"] and not (x.get("autor", "").strip()
+                                           and x.get("lizenz_url", "").startswith("https://")):
+            raise ValueError(f"{x['id']}: Autor oder Lizenz-Adresse fehlt")
         if x["ki"] is not True:
             raise ValueError(f"{x['id']}: ki muss true sein")
     return items
@@ -110,7 +118,8 @@ def messe_eine(x: dict, modell: str, frage: Callable[[str, str], dict],
     roh = notiz["roh"] if isinstance(notiz["roh"], dict) else None
     return {
         "id": x["id"], "herkunft": x["herkunft"], "quelle": x["quelle"], "titel": x["titel"],
-        "text": x["text"], "url": x["url"], "lizenz": x["lizenz"], "falle": x.get("falle", ""),
+        "text": x["text"], "url": x["url"], "lizenz": x["lizenz"],
+        "autor": x.get("autor", ""), "lizenz_url": x.get("lizenz_url", ""), "falle": x.get("falle", ""),
         "ki_roh": roh["titel"] if roh and isinstance(roh.get("titel"), str) else None,
         "angezeigt": t.titel if t is not None else None,
         "ki_ueberschrift_gezeigt": bool(t is not None and t.ki),
@@ -188,7 +197,9 @@ def baue_bericht(modelle: list[dict]) -> str:
         z.append(f"| {_zelle(r['modell'])} | {_min(r['gesamt_sekunden'])} | {r['erster_aufruf_sekunden']} "
                  f"| {r['mittel_sekunden_ohne_erste']} | {_min(r['hochrechnung_60_sekunden'])} "
                  f"| {r['angenommen']} | {r['verworfen']} |")
-    z += ["", "Grenze: höchstens 40 Minuten für 60 Überschriften.", "", "## Meldungen", ""]
+    z += ["", "Grenze: höchstens 40 Minuten für 60 Überschriften.", "", "## Meldungen", "",
+          "Die KI-Überschriften sind geänderte Fassungen der Originale. KI-Überschriften zu Texten unter CC BY-SA 4.0 "
+          "stehen unter derselben Lizenz. Feed-Texte über 500 Zeichen sind gekürzt.", ""]
     if not modelle:
         return "\n".join(z) + "\n"
     nach_modell = [{e["id"]: e for e in r["meldungen"]} for r in modelle]
@@ -198,7 +209,9 @@ def baue_bericht(modelle: list[dict]) -> str:
         z.append(f"- Original-Überschrift: {_zelle(e['titel'])}")
         text = re.sub(r"\s+", " ", e["text"]).strip()
         z.append(f"- Feed-Text: {_zelle(text[:500] + (' ...' if len(text) > 500 else '')) if text else '(leer)'}")
-        z.append(f"- Link: {_zelle(e['url'])}, Lizenz: {_zelle(e['lizenz'])}")
+        z.append(f"- Autor: {_zelle(e.get('autor') or 'nicht angegeben')}")
+        z.append(f"- Lizenz: {_zelle(e['lizenz'])}" + (f", {_zelle(e['lizenz_url'])}" if e.get("lizenz_url") else ""))
+        z.append(f"- Link: {_zelle(e['url'])}")
         if e.get("falle"):
             z.append(f"- Prüfpunkt: {_zelle(e['falle'])}")
         z += ["", "| Modell | Angezeigt | KI-Antwort (roh) | Status | wichtig | Werbung | Anreißer | s |",
@@ -217,10 +230,23 @@ def baue_bericht(modelle: list[dict]) -> str:
     return "\n".join(z) + "\n"
 
 
-def sammle(ordner, ziel_md) -> int:
+def ergaenze(ergebnisse: list[dict], items: list[dict]) -> None:
+    """Setzt Autor, Lizenz und Lizenz-Adresse aus der Datendatei ein, zugeordnet nach der Nummer.
+    Wirft ValueError, wenn eine Nummer fehlt oder zu einer anderen Adresse gehört."""
+    nach_id = {x["id"]: x for x in items}
+    for r in ergebnisse:
+        for e in r["meldungen"]:
+            x = nach_id.get(e["id"])
+            if x is None or x["url"] != e["url"]:
+                raise ValueError(f"{e['id']}: passt nicht zur Datendatei")
+            e.update(autor=x.get("autor", ""), lizenz=x["lizenz"], lizenz_url=x.get("lizenz_url", ""))
+
+
+def sammle(ordner, ziel_md, items: list[dict]) -> int:
     ergebnisse = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(ordner).glob("*.json"))]
     if not ergebnisse:
         raise ValueError("keine Ergebnisdateien gefunden")
+    ergaenze(ergebnisse, items)
     Path(ziel_md).parent.mkdir(parents=True, exist_ok=True)
     Path(ziel_md).write_text(baue_bericht(ergebnisse), encoding="utf-8", newline="\n")
     return len(ergebnisse)
@@ -241,7 +267,7 @@ def main(argv=None) -> int:
     try:
         items = lade_items(a.aus)
         if a.sammle:
-            print(f"{sammle(a.sammle, a.md)} Modelle im Bericht")
+            print(f"{sammle(a.sammle, a.md, items)} Modelle im Bericht")
             return 0
         if not a.modell:
             p.error("--modell fehlt")

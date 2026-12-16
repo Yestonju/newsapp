@@ -21,6 +21,7 @@ from pathlib import Path
 ZEITLIMIT = 20
 MAX_BYTES = 3_000_000
 PARALLEL = 8
+MAX_AUTOR = 120
 USER_AGENT = "Mozilla/5.0 (compatible; RSS reader)"
 QUELLEN_DATEI = Path(__file__).with_name("sources.json")
 
@@ -37,6 +38,9 @@ class Meldung:
     zeit: datetime
     ki: bool
     max_anteil: float = 1.0  # Lizenz: höchstens dieser Anteil der Ausgabe je Host
+    autor: str = ""  # leer, wenn der Feed keinen Namen nennt
+    lizenz: str = ""  # Name und Adresse der Lizenz aus sources.json
+    lizenz_url: str = ""
 
 
 def _anteil(quelle: dict) -> float:
@@ -133,11 +137,56 @@ def _text(eintrag) -> str:
     return ""
 
 
+_EMAIL = re.compile(r"[^\s<>()]+@[^\s<>()]+")
+_KEIN_NAME = {"admin", "administrator", "webmaster", "editor", "redaktion"}
+
+
+def _person(s: str | None) -> str:
+    """Name ohne E-Mail-Adresse und Klammern. Leer, wenn kein Name übrig bleibt."""
+    s = _EMAIL.sub(" ", _bereinige(s))
+    s = re.sub(r"^\s*\((.*)\)\s*$", r"\1", s)  # RSS-Form: adresse (Name)
+    s = _LEER.sub(" ", s.replace("()", " ")).strip(" ,;")
+    if not re.search(r"[^\W\d_]", s) or re.search(r"https?:|www\.", s, re.I) or s.lower() in _KEIN_NAME:
+        return ""
+    return s
+
+
+def _autor(eintrag) -> str:
+    """Autoren aus dc:creator, sonst aus author (Atom: name). Höchstens MAX_AUTOR Zeichen, gekürzt mit "u. a."."""
+    namen = [_person(k.text) for k in _kind(eintrag, "creator")]
+    if not any(namen):
+        namen = []
+        for k in _kind(eintrag, "author"):
+            name = next(_kind(k, "name"), None)
+            if name is None:
+                namen.append(_person(k.text))
+                continue
+            p = _person(name.text)
+            # In Atom steht je author genau eine Person. "Vorname Nachname, Beruf, Universität": nur der Name zählt.
+            vorne = p.split(",", 1)[0].strip()
+            namen.append(vorne if " " in vorne else p)
+    namen = list(dict.fromkeys(n for n in namen if n))
+    ganz = ", ".join(namen)
+    if len(ganz) <= MAX_AUTOR:
+        return ganz
+    platz = MAX_AUTOR - len(" u. a.")
+    while len(namen) > 1 and len(", ".join(namen)) > platz:
+        namen.pop()
+    return ", ".join(namen)[:platz].rstrip(" ,") + " u. a."
+
+
+def _lizenz(quelle: dict) -> tuple[str, str]:
+    name, url = quelle.get("lizenz"), quelle.get("lizenz_url")
+    return (name if isinstance(name, str) else "",
+            url if isinstance(url, str) and url.startswith("https://") else "")
+
+
 def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
     """Wandelt Feed-Bytes in Meldungen um. Wirft bei kaputtem XML (ValueError/ParseError)."""
     if re.search(rb"<!ENTITY", xml, re.I):
         raise ValueError("DTD mit Entities nicht erlaubt")
     wurzel = ET.fromstring(xml)
+    lizenz, lizenz_url = _lizenz(quelle)
     ergebnis = []
     for e in wurzel.iter():
         if _name(e.tag) not in ("item", "entry"):
@@ -158,6 +207,9 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
             zeit=zeit,
             ki=quelle.get("ki") is True,
             max_anteil=_anteil(quelle),
+            autor=_autor(e),
+            lizenz=lizenz,
+            lizenz_url=lizenz_url,
         ))
     return ergebnis
 

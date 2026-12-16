@@ -57,6 +57,24 @@ class DatenTest(unittest.TestCase):
                 self.assertIn(x["quelle"], erlaubt)
                 self.assertTrue(x["lizenz"])
 
+    def test_freie_lizenzen_mit_autor_und_link(self):
+        cc = [x for x in lade_items(DATEI) if "CC BY" in x["lizenz"]]
+        self.assertEqual(len(cc), 13)
+        for x in cc:
+            self.assertTrue(x["autor"].strip(), x["id"])
+            self.assertNotIn("@", x["autor"])
+            self.assertTrue(x["lizenz_url"].startswith("https://creativecommons.org/licenses/"), x["id"])
+
+    def test_freie_lizenz_ohne_autor_oder_link_wird_abgelehnt(self):
+        items = lade_items(DATEI)
+        nr = next(i for i, x in enumerate(items) if "CC BY" in x["lizenz"])
+        for feld, wert in (("autor", None), ("autor", " "), ("lizenz_url", None), ("lizenz_url", "http://e.org"),
+                           ("autor", 5)):
+            kopie = copy.deepcopy(items)
+            kopie[nr].pop(feld) if wert is None else kopie[nr].update({feld: wert})
+            with self.subTest(feld=feld, wert=wert), self.assertRaises(ValueError):
+                pruefe_items(kopie)
+
     def test_erfundene_sind_deutsch_und_markiert(self):
         erf = [x for x in lade_items(DATEI) if x["herkunft"] == "erfunden"]
         self.assertTrue(all(x["sprache"] == "de" and x["quelle"].startswith("Erfunden") for x in erf))
@@ -171,10 +189,42 @@ class BerichtTest(unittest.TestCase):
                 (Path(d) / f"{name}.json").write_text(json.dumps(self.ergebnis(name, "Inflation liegt bei 2,1 Prozent")),
                                                       encoding="utf-8")
             ziel = Path(d) / "aus" / "M.md"
-            self.assertEqual(sammle(d, ziel), 2)
+            self.assertEqual(sammle(d, ziel, [eintrag(1), eintrag(2)]), 2)
             self.assertIn("| a |", ziel.read_text(encoding="utf-8"))
             with self.assertRaises(ValueError):
-                sammle(Path(d) / "aus", ziel)  # keine json-Dateien
+                sammle(Path(d) / "aus", ziel, [])  # keine json-Dateien
+
+    def test_bericht_nennt_autor_lizenz_und_aenderung(self):
+        x = eintrag(autor="Erika | Muster", lizenz="CC BY-SA 4.0", lizenz_url="https://creativecommons.org/licenses/by-sa/4.0/")
+        md = baue_bericht([messe("m", [x], lambda mod, p: gut(), Uhr(), lambda s: None)])
+        self.assertIn("- Autor: Erika \\| Muster", md)
+        self.assertIn("- Lizenz: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/", md)
+        self.assertIn("- Link: https://example.org/a", md)
+        zeile = next(z for z in md.splitlines() if "geänderte Fassungen" in z)
+        self.assertIn("CC BY-SA", zeile)
+        self.assertIn("derselben Lizenz", zeile)
+
+    def test_alte_ergebnisse_bekommen_neue_angaben_nach_nummer(self):
+        neu = [eintrag(2, autor="Zwei", lizenz="CC BY 4.0", lizenz_url="https://creativecommons.org/licenses/by/4.0/"),
+               eintrag(1, autor="Eins", lizenz="CC BY 3.0", lizenz_url="https://creativecommons.org/licenses/by/3.0/")]
+        alt = messe("m", [eintrag(1), eintrag(2)], lambda mod, p: gut(), Uhr(), lambda s: None)
+        for e in alt["meldungen"]:  # Stand vor der Änderung
+            e.pop("autor"), e.pop("lizenz_url")
+        with tempfile.TemporaryDirectory() as d:
+            datei = Path(d) / "m.json"
+            roh = json.dumps(alt)
+            datei.write_text(roh, encoding="utf-8")
+            ziel = Path(d) / "M.md"
+            sammle(d, ziel, neu)
+            erster, zweiter = ziel.read_text(encoding="utf-8").split("### t-02")
+            self.assertIn("- Autor: Eins", erster)
+            self.assertIn("by/3.0/", erster)
+            self.assertIn("- Autor: Zwei", zweiter)
+            self.assertEqual(datei.read_text(encoding="utf-8"), roh)  # Ergebnisdatei bleibt
+            with self.assertRaises(ValueError):
+                sammle(d, ziel, neu[:1])  # Nummer fehlt in den Daten
+            with self.assertRaises(ValueError):
+                sammle(d, ziel, [neu[0], {**neu[1], "url": "https://example.org/andere"}])
 
     def test_main_misst_mit_falscher_frage_und_reicht_zeitlimit_durch(self):
         gesehen = []

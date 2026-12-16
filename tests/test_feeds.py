@@ -98,8 +98,91 @@ class KiFeldTest(unittest.TestCase):
             with self.subTest(wert=wert):
                 self.assertIs(self.ki(ki=wert), False)
 
-    def test_ki_ist_letztes_feld(self):
-        self.assertEqual(list(Meldung.__dataclass_fields__)[-2:], ["ki", "max_anteil"])
+    def test_neue_felder_stehen_am_ende(self):
+        self.assertEqual(list(Meldung.__dataclass_fields__)[-5:], ["ki", "max_anteil", "autor", "lizenz", "lizenz_url"])
+
+
+def rss_autor(*tags):
+    return ('<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>T</title>'
+            '<link>https://e.org/1</link><pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate>'
+            + "".join(tags) + "</item></channel></rss>").encode()
+
+
+def atom_autor(*namen):
+    return ('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title><link href="https://e.org/1"/>'
+            "<updated>2026-12-15T09:30:00Z</updated>"
+            + "".join(f"<author><name>{n}</name><email>x@e.org</email><uri>https://e.org/x</uri></author>" for n in namen)
+            + "</entry></feed>").encode()
+
+
+class AutorTest(unittest.TestCase):
+    def autor(self, xml):
+        (m,) = lies_feed(xml, QUELLE)
+        return m.autor
+
+    def test_unbekannt_ist_leer(self):
+        self.assertEqual(self.autor(rss_autor()), "")
+        self.assertEqual(self.autor(rss_autor("<dc:creator/>")), "")
+
+    def test_creator_und_mehrere(self):
+        self.assertEqual(self.autor(rss_autor("<dc:creator>Erika Muster</dc:creator>")), "Erika Muster")
+        self.assertEqual(self.autor(rss_autor("<dc:creator>Erika Muster</dc:creator>", "<dc:creator>Max Probe</dc:creator>",
+                                              "<dc:creator>Erika Muster</dc:creator>")), "Erika Muster, Max Probe")
+
+    def test_atom_nur_name_ohne_email_und_adresse(self):
+        self.assertEqual(self.autor(atom_autor("Erika Muster", "Max Probe")), "Erika Muster, Max Probe")
+
+    def test_atom_name_ohne_berufsangabe(self):
+        self.assertEqual(self.autor(atom_autor("Erika Muster, Lecturer in Law, University of X")), "Erika Muster")
+        self.assertEqual(self.autor(atom_autor("Muster, Erika")), "Muster, Erika")
+
+    def test_rss_author_nur_wenn_name(self):
+        for roh, erwartet in (("Erika Muster", "Erika Muster"), ("erika@e.org (Erika Muster)", "Erika Muster"),
+                              ("Erika Muster &lt;erika@e.org&gt;", "Erika Muster"), ("erika@e.org", ""),
+                              ("https://e.org/erika", ""), ("admin", ""), ("12345", "")):
+            with self.subTest(roh=roh):
+                self.assertEqual(self.autor(rss_autor(f"<author>{roh}</author>")), erwartet)
+
+    def test_html_wird_entfernt(self):
+        self.assertEqual(self.autor(rss_autor("<dc:creator>&lt;b&gt;Erika&lt;/b&gt; Muster</dc:creator>")), "Erika Muster")
+
+    def test_hoechstens_120_zeichen_mit_u_a(self):
+        a = self.autor(atom_autor(*[f"Person Nummer{i:02d}" for i in range(20)]))
+        self.assertLessEqual(len(a), 120)
+        self.assertTrue(a.startswith("Person Nummer00, Person Nummer01"))
+        self.assertRegex(a, r"Nummer[0-9]{2} u\. a\.$")  # nur ganze Namen
+        a = self.autor(rss_autor(f"<dc:creator>{'Lang ' * 50}</dc:creator>"))
+        self.assertLessEqual(len(a), 120)
+        self.assertTrue(a.endswith(" u. a."))
+
+
+class LizenzTest(unittest.TestCase):
+    def test_aus_quelle(self):
+        (m,) = lies_feed(RSS, {**QUELLE, "lizenz": "CC BY 4.0", "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"})
+        self.assertEqual((m.lizenz, m.lizenz_url), ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"))
+
+    def test_fehlt_oder_ungueltig_ist_leer(self):
+        for zusatz in ({}, {"lizenz": 5, "lizenz_url": None}, {"lizenz_url": "javascript:alert(1)"}):
+            (m,) = lies_feed(RSS, {**QUELLE, **zusatz})
+            self.assertEqual((m.lizenz, m.lizenz_url), ("", ""))
+
+    def test_quellen_mit_pflicht_zur_nennung(self):
+        cc = "https://creativecommons.org/licenses/"
+        erwartet = {"PLOS Medicine": ("CC BY 4.0", cc + "by/4.0/"), "PLOS Mental Health": ("CC BY 4.0", cc + "by/4.0/"),
+                    "Global Voices": ("CC BY 3.0", cc + "by/3.0/"), "Verfassungsblog": ("CC BY-SA 4.0", cc + "by-sa/4.0/"),
+                    "The Conversation": ("CC BY-ND 4.0", cc + "by-nd/4.0/"),
+                    "Carbon Brief": ("CC BY-NC-ND 4.0", cc + "by-nc-nd/4.0/"),
+                    "Our World in Data": ("CC BY 4.0", cc + "by/4.0/"),
+                    "The Public Domain Review": ("meist CC BY-SA 4.0", cc + "by-sa/4.0/"),
+                    "EU-Kommission Presse": ("CC BY 4.0", cc + "by/4.0/")}
+        quellen = {q["name"]: q for q in feeds.lade_quellen()}
+        for name, paar in erwartet.items():
+            self.assertEqual((quellen[name].get("lizenz"), quellen[name].get("lizenz_url")), paar, name)
+        for name in ("NASA", "EZB", "EFSA", "Deutscher Bildungsserver Neuigkeiten", "Deutscher Bildungsserver Ressourcen"):
+            self.assertTrue(quellen[name].get("lizenz"), name)
+        for q in quellen.values():  # immer beide oder keines, nur https
+            self.assertEqual("lizenz" in q, "lizenz_url" in q, q["name"])
+            self.assertTrue(q.get("lizenz_url", "https://").startswith("https://"), q["name"])
 
 
 class BereinigenTest(unittest.TestCase):

@@ -116,6 +116,7 @@ def baue(slot_id: str, auswahl: dict, texte: dict[str, Text], jetzt: datetime | 
                     "bereich": m.bereich, "titel": t.titel, "text": t.text, "quelle": m.quelle, "url": m.url,
                     "zeit": m.zeit.astimezone(timezone.utc).isoformat(), "sprache": m.sprache, "ki": t.ki,
                     "wichtig": t.wichtig, "bewertet": t.bewertet,
+                    "autor": m.autor, "lizenz": m.lizenz, "lizenz_url": m.lizenz_url,
                 }
     return {"id": slot_id, "erstellt": jetzt.astimezone(WIEN).isoformat(timespec="seconds"),
             "titelseite": titelseite, "themen": {b: ids(themen[b]) for b in BEREICHE}, "meldungen": meldungen}

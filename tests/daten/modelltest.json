@@ -49,7 +49,9 @@
   "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1005316",
   "lizenz": "CC BY 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Bo-Guen Kim, Yunjoo Im, Chohee Kim, So Yeon Kim, Jin-Young Lee, Danbee Kang, Byeong-Ho Jeong, Kyungjong Lee, Jihye Lim, You Jin Oh, Jonghoon Kim, Ho Yun Lee, Jung Hye Hwang, Sang-Won Um",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-05",
@@ -62,7 +64,9 @@
   "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1004991",
   "lizenz": "CC BY 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Matt J. Keeling, Phuong Bich Tran, Omar El Deeb, Stavros Petrou, Edward M. Hill",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-06",
@@ -75,7 +79,9 @@
   "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1005297",
   "lizenz": "CC BY 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Kudakwashe Collin Takarinda, Yao-rui Yeo, Tsitsi Apollo, Chiedza Mupanguri, Anna Machiha, Thamsanqa Ncube, Jasmine Su, Mellesia Jeetoo, Cebisile Ngcamphalala, Dyanna Charles, Owen Mugurungi, Ronald Scott Braithwaite",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-07",
@@ -88,7 +94,9 @@
   "url": "https://journals.plos.org/mentalhealth/article?id=10.1371/journal.pmen.0000806",
   "lizenz": "CC BY 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Angelina Mageni Lutambi, Gerald P. Mwing’a, Elvis Dodo, Charles B. Kafaiya, Johnson J. Mshiu, Innocent R. Mwombeki, Jonathan M. Mcharo, Joseph Chilongani, Amos J. Busunge, Amina Suleiman Msengwa, Issa Sabi, Mary Mayige, Mercy G. Chiduo, Basiliana Emidi",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-08",
@@ -101,7 +109,9 @@
   "url": "https://journals.plos.org/mentalhealth/article?id=10.1371/journal.pmen.0000617",
   "lizenz": "CC BY 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Radhika Kothadia, Michael Mazzeo, Luis Martinez Agulleiro, Gregory Laynor, Regina Miranda, Argelinda Baroni",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-09",
@@ -112,9 +122,11 @@
   "titel": "How Filipino internet users pushed back against the Discord platform ban",
   "text": "\"This reactive approach must stop before it normalizes increasingly draconian restrictions on digital platforms.\"",
   "url": "https://globalvoices.org/2026/12/15/how-filipino-internet-users-pushed-back-against-the-discord-platform-ban/",
-  "lizenz": "CC BY",
+  "lizenz": "CC BY 3.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Mong Palatino",
+  "lizenz_url": "https://creativecommons.org/licenses/by/3.0/"
  },
  {
   "id": "echt-10",
@@ -125,9 +137,11 @@
   "titel": "How corporate control of seeds threatens farmers’ autonomy in Bolivia",
   "text": "Highlighting the difficulties rural and Indigenous communities face in preserving their crops, researcher Georgina Catacora Vargas challenges the power of the seed industry and the promises of industrial agriculture.",
   "url": "https://globalvoices.org/2026/12/14/how-corporate-control-of-seeds-threatens-farmers-autonomy-in-bolivia/",
-  "lizenz": "CC BY",
+  "lizenz": "CC BY 3.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Carlos E. Flores",
+  "lizenz_url": "https://creativecommons.org/licenses/by/3.0/"
  },
  {
   "id": "echt-11",
@@ -138,9 +152,11 @@
   "titel": "How remembering Hong Kong’s deadly Tai Po fire became a ‘national security matter’",
   "text": "From arrests to media censorship, HKFP looks back at moments that the narrative around Wang Fuk Court fire was contested and controlled by Hong Kong authorities over the past year.",
   "url": "https://globalvoices.org/2026/12/13/how-remembering-hong-kongs-deadly-tai-po-fire-became-a-national-security-matter/",
-  "lizenz": "CC BY",
+  "lizenz": "CC BY 3.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Ryan Ho Kilpatrick, Hong Kong Free Press",
+  "lizenz_url": "https://creativecommons.org/licenses/by/3.0/"
  },
  {
   "id": "echt-12",
@@ -153,7 +169,9 @@
   "url": "https://ec.europa.eu/commission/presscorner/detail/de/ip_26_2846",
   "lizenz": "Weiterverwendung erlaubt, Quelle nennen (CC BY 4.0 als offene Lizenz angenommen)",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Europäische Kommission",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-13",
@@ -166,7 +184,9 @@
   "url": "https://ec.europa.eu/commission/presscorner/detail/de/ip_26_2691",
   "lizenz": "Weiterverwendung erlaubt, Quelle nennen (CC BY 4.0 als offene Lizenz angenommen)",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Europäische Kommission",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-14",
@@ -179,7 +199,9 @@
   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2847",
   "lizenz": "Weiterverwendung erlaubt, Quelle nennen (CC BY 4.0 als offene Lizenz angenommen)",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Europäische Kommission",
+  "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
  },
  {
   "id": "echt-15",
@@ -218,7 +240,9 @@
   "url": "https://verfassungsblog.de/junge-alternative-waffenbesitz/",
   "lizenz": "CC BY-SA 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Tore Vetter",
+  "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/"
  },
  {
   "id": "echt-18",
@@ -231,7 +255,9 @@
   "url": "https://verfassungsblog.de/value-equality-as-the-limit-to-differentiated-membership-of-the-union/",
   "lizenz": "CC BY-SA 4.0",
   "ki": true,
-  "falle": ""
+  "falle": "",
+  "autor": "Ruairi O'Neill",
+  "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/"
  },
  {
   "id": "erfunden-01",
