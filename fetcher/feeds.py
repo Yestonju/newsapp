@@ -7,6 +7,9 @@ import hashlib
 import html
 import json
 import re
+import socket
+import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -60,17 +63,17 @@ def hole(url: str) -> bytes:
     return daten
 
 
-_SKRIPT = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
-_TAG = re.compile(r"<[^>]*>")
+_SKRIPT = re.compile(r"<(script|style)\b.*?(?:</\1\s*>|\Z)", re.I | re.S)
+_TAG = re.compile(r"<[A-Za-z/!][^>]*>")
 _LEER = re.compile(r"\s+")
 
 
 def _bereinige(s: str | None) -> str:
     if not s:
         return ""
+    s = html.unescape(s)  # zuerst, damit maskierte Tags (&lt;script&gt;) erkannt werden
     s = _SKRIPT.sub(" ", s)
     s = _TAG.sub(" ", s)
-    s = html.unescape(s)
     return _LEER.sub(" ", s).strip()
 
 
@@ -148,10 +151,25 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
     return ergebnis
 
 
+def _fehlerart(e: Exception) -> str:
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    if isinstance(e, (TimeoutError, socket.timeout)):
+        return "Zeitüberschreitung"
+    if isinstance(e, urllib.error.URLError):
+        if isinstance(e.reason, (TimeoutError, socket.timeout)):
+            return "Zeitüberschreitung"
+        return f"Netzwerkfehler ({e.reason})"
+    if isinstance(e, ET.ParseError):
+        return "Ungültiges XML"
+    return f"{type(e).__name__}: {e}"
+
+
 def _eine_quelle(quelle: dict):
     try:
         return lies_feed(hole(quelle["url"]), quelle)
-    except Exception:
+    except Exception as e:
+        print(f"{quelle['name']}: {_fehlerart(e)}", file=sys.stderr)
         return None
 
 

@@ -1,5 +1,9 @@
 import hashlib
+import io
+import socket
 import unittest
+import urllib.error
+from contextlib import redirect_stderr
 from datetime import datetime, timezone
 from unittest import mock
 
@@ -75,6 +79,20 @@ class BereinigenTest(unittest.TestCase):
         self.assertIn("Vorher", text)
         self.assertIn("Nachher", text)
 
+    def test_doppelt_maskiertes_script(self):
+        t = feeds._bereinige("&lt;script&gt;alert(1)&lt;/script&gt; a")
+        self.assertNotIn("script", t.lower())
+        self.assertNotIn("alert", t)
+        self.assertIn("a", t.split())
+
+    def test_unterbrochenes_script(self):
+        t = feeds._bereinige("<script>alert(1) Rest")
+        self.assertNotIn("script", t.lower())
+        self.assertNotIn("alert", t)
+
+    def test_vergleichszeichen_bleiben(self):
+        self.assertEqual(feeds._bereinige("p < 0,05 und n > 100"), "p < 0,05 und n > 100")
+
     def test_fehlende_felder_entfallen(self):
         gut = ("<item><title>Gut</title><link>https://e.org/ok</link>"
                "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
@@ -108,10 +126,35 @@ class LadeAlleTest(unittest.TestCase):
                 raise OSError("offline")
             return daten[url]
 
-        with mock.patch.object(feeds, "hole", hole):
+        with mock.patch.object(feeds, "hole", hole), redirect_stderr(io.StringIO()):
             meldungen, ausgefallen = lade_alle([q1, q2, q3])
         self.assertEqual([m.quelle for m in meldungen], ["Gut"])
         self.assertEqual(sorted(ausgefallen), ["Kaputt", "Offline"])
+
+    def test_fehlerursache_auf_stderr(self):
+        fehler = {
+            "https://e.org/403": urllib.error.HTTPError("https://e.org/403", 403, "Forbidden", {}, None),
+            "https://e.org/zeit": socket.timeout("timed out"),
+            "https://e.org/xml": None,
+        }
+        qs = [dict(QUELLE, name=n, url=u) for n, u in
+              (("Gesperrt", "https://e.org/403"), ("Langsam", "https://e.org/zeit"), ("Defekt", "https://e.org/xml"))]
+
+        def hole(url):
+            if fehler[url] is None:
+                return b"<rss><channel><item>"
+            raise fehler[url]
+
+        puffer = io.StringIO()
+        with mock.patch.object(feeds, "hole", hole), redirect_stderr(puffer):
+            meldungen, ausgefallen = lade_alle(qs)
+        self.assertEqual(meldungen, [])
+        self.assertEqual(ausgefallen, ["Gesperrt", "Langsam", "Defekt"])
+        zeilen = {z.split(":", 1)[0]: z for z in puffer.getvalue().splitlines()}
+        self.assertEqual(len(zeilen), 3)
+        self.assertIn("403", zeilen["Gesperrt"])
+        self.assertIn("Zeit", zeilen["Langsam"])
+        self.assertIn("XML", zeilen["Defekt"])
 
 
 class HoleTest(unittest.TestCase):
