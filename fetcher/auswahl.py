@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from fetcher.feeds import Meldung
+from fetcher.texte import zahlen
 
 HAUPTBEREICHE = ["medizin", "psychologie", "wissenschaft", "weltpolitik"]
 BEREICHE = HAUPTBEREICHE + ["inland", "europa", "wirtschaft", "technik", "ki", "weltraum", "umwelt", "recht",
@@ -51,17 +52,12 @@ _STOPP = set("""der die das den dem des ein eine einen einem einer eines und ode
 mit nach gegen von vor vom zum zur über unter nicht noch nur wie wird werden wurde sind ist war hat haben sich sie wir ihr
 the and for with from that this are was were has have not but its into over after about than more new out
 """.split())
-# Rahmenwörter kommen in sehr vielen Überschriften vor und sagen nichts über das Ereignis.
-_RAHMEN = set("""zahl steigt steigen sinkt sinken beschließt beschließen beschlossen einigt stimmt gewinnt bleibt bleiben
-unverändert neue neuer neues neuen zeigt zeigen gezeigt laut mehr weniger wegen droht soll sollen kommt gibt geht nun
-jetzt erneut deutlich weiter weitere erstmals bericht warnt warnen meldet melden schlägt
-""".split())
 _WORT = re.compile(r"[^\W_]+")
-_ZAHL = re.compile(r"[0-9]+(?:[.,][0-9]+)*")
 MIN_GEMEINSAM = 3
-MIN_ANTEIL_KLEINER = 0.8  # gemeinsame Wörter / Wörter des kürzeren Titels
-MIN_ANTEIL_GROESSER = 0.5  # gemeinsame Wörter / Wörter des längeren Titels
 _ENDUNGEN = ("ens", "en", "es", "er", "e", "n", "s")
+# Verneinungen und Gegenteile: auf nur einer Seite verhindern sie die Zusammenlegung.
+_GEGENTEIL = frozenset("""nicht kein keine keiner keinen keinem keines nie ohne ab gegen gescheitert abgelehnt dementiert
+not no never without""".split())
 
 
 def _stamm(w: str) -> str:
@@ -72,31 +68,44 @@ def _stamm(w: str) -> str:
     return w
 
 
-def _woerter(titel: str) -> frozenset:
-    """Inhaltswörter: ohne Stoppwörter und Rahmenwörter, grob auf den Wortstamm gekürzt. Zahlen zählen mit."""
-    ergebnis = set()
+def _woerter(titel: str) -> list[str]:
+    """Inhaltswörter in der Reihenfolge ihres ersten Auftretens: ohne Stoppwörter, auf den Wortstamm gekürzt."""
+    ergebnis = []
     for w in _WORT.findall(titel.lower()):
-        if w.isdigit():
-            ergebnis.add(w)
-        elif len(w) > 2 and w not in _STOPP and w not in _RAHMEN:
-            ergebnis.add(_stamm(w))
-    return frozenset(ergebnis)
+        if not (w.isdigit() or (len(w) > 2 and w not in _STOPP)):
+            continue
+        s = w if w.isdigit() else _stamm(w)
+        if s not in ergebnis:
+            ergebnis.append(s)
+    return ergebnis
 
 
-def _zahlen(titel: str) -> frozenset:
-    return frozenset(_ZAHL.findall(titel))
+def _gegenteile(titel: str) -> frozenset:
+    return frozenset(w for w in _WORT.findall(titel.lower()) if w in _GEGENTEIL)
 
 
-def _aehnlich(a: frozenset, b: frozenset, za: frozenset = frozenset(), zb: frozenset = frozenset()) -> bool:
-    """Gleiches Ereignis? Strenger als nötig: eine verpasste Doppelte ist besser als eine falsche Zusammenlegung.
-    Verschiedene Zahlen (keine Teilmenge der anderen) verbieten die Zusammenlegung."""
-    if not a or not b:
+class _Titel:
+    """Vorbereitete Angaben eines Titels für den Vergleich."""
+
+    def __init__(self, m: Meldung):
+        self.woerter = _woerter(m.titel)
+        self.menge = frozenset(self.woerter)
+        self.zahlen = zahlen(m.titel, m.sprache)
+        self.gegenteile = _gegenteile(m.titel)
+
+
+def _gleiches_ereignis(a: _Titel, b: _Titel) -> bool:
+    """Streng, damit nichts Falsches zusammenkommt. Alle Bedingungen müssen gelten:
+    mindestens 3 gemeinsame Wörter, eine Seite hat nur Wörter der anderen (Teilmenge), gleiche Reihenfolge der
+    gemeinsamen Wörter, gleiche Zahlen, keine einseitige Verneinung oder Gegenteil."""
+    gemeinsam = a.menge & b.menge
+    if len(gemeinsam) < MIN_GEMEINSAM:
         return False
-    if za and zb and not (za <= zb or zb <= za):
+    if not (a.menge <= b.menge or b.menge <= a.menge):
         return False
-    gemeinsam = len(a & b)
-    return (gemeinsam >= MIN_GEMEINSAM and gemeinsam / min(len(a), len(b)) > MIN_ANTEIL_KLEINER
-            and gemeinsam / max(len(a), len(b)) >= MIN_ANTEIL_GROESSER)
+    if [w for w in a.woerter if w in gemeinsam] != [w for w in b.woerter if w in gemeinsam]:
+        return False
+    return a.zahlen == b.zahlen and a.gegenteile == b.gegenteile
 
 
 # ---------------------------------------------------------------- Bereich KI
@@ -159,48 +168,39 @@ def vorauswahl(meldungen: list[Meldung], jetzt: datetime) -> dict[str, list[tupl
             m = replace(m, bereich="ki")
         kandidaten.append(m)
         urls.append(u)
-    woerter = [_woerter(m.titel) for m in kandidaten]
-    zahlen = [_zahlen(m.titel) for m in kandidaten]
-
-    eltern = list(range(len(kandidaten)))
-
-    def wurzel(i):
-        while eltern[i] != i:
-            eltern[i] = eltern[eltern[i]]
-            i = eltern[i]
-        return i
-
-    def verbinde(i, j):
-        eltern[max(wurzel(i), wurzel(j))] = min(wurzel(i), wurzel(j))
-
-    nach_url, nach_wort = {}, {}
-    for i, (u, ws) in enumerate(zip(urls, woerter)):
-        if u in nach_url:
-            verbinde(i, nach_url[u])
-        else:
-            nach_url[u] = i
-        zaehler = {}
-        for w in ws:
-            for j in nach_wort.get(w, ()):
-                zaehler[j] = zaehler.get(j, 0) + 1
-        for j, n in zaehler.items():
-            if n >= MIN_GEMEINSAM and _aehnlich(ws, woerter[j], zahlen[i], zahlen[j]):
-                verbinde(i, j)
-        for w in ws:
-            nach_wort.setdefault(w, []).append(i)
-
-    gruppen: dict[int, list[int]] = {}
-    for i in range(len(kandidaten)):
-        gruppen.setdefault(wurzel(i), []).append(i)
+    titel = [_Titel(m) for m in kandidaten]
 
     def rang(i):
         m = kandidaten[i]
         return (m.max_anteil < 1.0, not m.ki, -m.zeit.timestamp(), i)
 
+    # Beste zuerst: wer zuerst kommt, ist der behaltene Eintrag seiner Gruppe. Neue Meldungen werden nur mit dem
+    # behaltenen Eintrag verglichen (keine Ketten), gleiche Adresse zählt mit jedem Mitglied.
+    gruppen: list[list[int]] = []
+    nach_url: dict[str, int] = {}
+    nach_wort: dict[str, set] = {}  # Wort -> Gruppen, deren behaltener Eintrag es enthält
+    for i in sorted(range(len(kandidaten)), key=rang):
+        ziel = nach_url.get(urls[i])
+        if ziel is None:
+            zaehler: dict[int, int] = {}
+            for w in titel[i].menge:
+                for g in nach_wort.get(w, ()):
+                    zaehler[g] = zaehler.get(g, 0) + 1
+            for g in sorted(g for g, n in zaehler.items() if n >= MIN_GEMEINSAM):
+                if _gleiches_ereignis(titel[i], titel[gruppen[g][0]]):
+                    ziel = g
+                    break
+        if ziel is None:
+            ziel = len(gruppen)
+            gruppen.append([])
+            for w in titel[i].menge:
+                nach_wort.setdefault(w, set()).add(ziel)
+        gruppen[ziel].append(i)
+        nach_url.setdefault(urls[i], ziel)
+
     ergebnis = {b: [] for b in BEREICHE}
-    for mitglieder in sorted(gruppen.values(), key=min):
-        bester = min(mitglieder, key=rang)
+    for mitglieder in sorted(gruppen, key=min):
+        m = kandidaten[mitglieder[0]]
         quellen = {kandidaten[i].quelle for i in mitglieder}
-        m = kandidaten[bester]
         ergebnis.setdefault(m.bereich, []).append((m, len(quellen)))
     return ergebnis

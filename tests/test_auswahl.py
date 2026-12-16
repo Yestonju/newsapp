@@ -61,7 +61,7 @@ class Doppelte(unittest.TestCase):
 
     def test_titelaehnlichkeit(self):
         a = m("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten", quelle="A", url="https://e.org/1")
-        b = m("Studie: Wirkung des Medikaments bei Herzpatienten gezeigt", quelle="B", url="https://e.org/2")
+        b = m("Studie zeigt Wirkung eines Medikaments bei Herzpatienten", quelle="B", url="https://e.org/2")
         erg = vorauswahl([a, b], JETZT)["medizin"]
         self.assertEqual(len(erg), 1)
         self.assertEqual(erg[0][1], 2)
@@ -152,23 +152,46 @@ TRENNEN = [
      "Wirtschaft in Deutschland wächst im dritten Quartal um 0,1 Prozent"),
     ("Österreichs Wirtschaft wächst im dritten Quartal", "Deutschlands Wirtschaft wächst im dritten Quartal"),
     ("Hund rettet Kind aus Fluss in Linz", "Katze rettet Kind aus Fluss in Graz"),
+    ("Bundestag beschließt Rentenpaket mit großer Mehrheit", "Bundestag lehnt Rentenpaket mit großer Mehrheit ab"),
+    ("Österreich gewinnt Länderspiel gegen Deutschland", "Deutschland gewinnt Länderspiel gegen Österreich"),
+    ("Streik bei der Bahn legt Verkehr in Deutschland lahm", "Streik bei der Post legt Verkehr in Deutschland lahm"),
+    ("Rapid Wien schlägt Sturm Graz 2:1", "Rapid Wien schlägt Austria Wien 2:1"),
+    ("Gericht verurteilt Ex-Manager zu drei Jahren Haft", "Gericht verurteilt Ex-Manager zu fünf Jahren Haft"),
+    ("Eurovision Song Contest 2026 findet in Wien statt", "Eurovision Song Contest 2026 findet in Basel statt"),
+    # nur eine Seite fügt etwas hinzu (Teilmenge), aber mit Verneinung oder Gegenteil
+    ("Regierung plant Steuererhöhung im Herbst", "Regierung plant keine Steuererhöhung im Herbst"),
+    ("Regierung plant Steuererhöhung im Herbst", "Regierung plant nicht die Steuererhöhung im Herbst"),
+    ("Einigung mit der Opposition im Parlament erzielt", "Einigung ohne die Opposition im Parlament erzielt"),
+    ("Verhandlungen über das Budget in Wien", "Verhandlungen über das Budget in Wien gescheitert"),
+    ("Antrag der Opposition im Nationalrat", "Antrag der Opposition im Nationalrat abgelehnt"),
+    ("Minister bestätigt Rücktritt von Landeschef", "Minister dementiert Rücktritt von Landeschef"),
+    ("Klage nach Unfall in Graz", "Klage gegen Lenker nach Unfall in Graz"),
+    ("Opposition fordert Rücktritt der Ministerin nach Skandal", "Opposition fordert nie Rücktritt der Ministerin nach Skandal"),
+    # gleiche Wörter, andere Reihenfolge: vertauschte Akteure
+    ("Hund beißt Briefträger vor Haus in Linz", "Briefträger beißt Hund vor Haus in Linz"),
+    # zwei gemeinsame Wörter reichen nicht
+    ("Nationalrat tagt", "Nationalrat tagt heute"),
 ]
 ZUSAMMEN = [
     ("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten",
-     "Studie: Wirkung des Medikaments bei Herzpatienten gezeigt"),
-    ("Zahl der Toten nach Erdbeben in der Türkei steigt auf 500", "Erdbeben in der Türkei: Zahl der Toten steigt auf 500"),
-    ("Nationalrat beschließt Budget für 2027", "Budget für 2027 vom Nationalrat beschlossen"),
-    ("Polizei fasst Einbrecher nach Serie von Einbrüchen in Linz",
-     "Einbrecher nach Serie von Einbrüchen in Linz von Polizei gefasst"),
-    ("Österreich gewinnt Länderspiel gegen Italien mit 2:1", "Länderspiel: Österreich schlägt Italien mit 2:1"),
-    ("Hochwasser in Kärnten: Feuerwehr im Dauereinsatz", "Feuerwehr in Kärnten wegen Hochwasser im Dauereinsatz"),
+     "Studie zeigt Wirkung eines Medikaments bei Herzpatienten"),
     ("OMV meldet Gewinnrückgang im dritten Quartal", "OMV: Gewinnrückgang im dritten Quartal"),
-    ("Tesla ruft 100.000 Fahrzeuge wegen Bremsproblemen zurück", "Tesla ruft wegen Bremsproblemen 100.000 Fahrzeuge zurück"),
-    ("Mehr als 500 Tote nach Erdbeben in der Türkei", "Erdbeben in der Türkei: 500 Tote"),
-    ("WHO warnt vor Grippewelle in Europa", "Grippewelle in Europa: WHO warnt"),
+    ("Tesla ruft 100.000 Fahrzeuge wegen Bremsproblemen zurück", "Tesla ruft 100.000 Fahrzeuge zurück"),
+    ("Mehr als 500 Tote nach Erdbeben in der Türkei", "500 Tote nach Erdbeben in der Türkei"),
+    ("WHO warnt vor Grippewelle in Europa", "WHO warnt vor starker Grippewelle in Europa"),
     ("Apple unveils new iPhone with improved camera", "Apple unveils iPhone with improved camera"),
+    ("Stadt Wien plant Radwege in Floridsdorf", "Wien plant Radwege in Floridsdorf"),
+    ("Experten warnen vor neuen Betrugsmaschen am Telefon", "Experten warnen vor neuen Betrugsmasche am Telefon"),
+    ("Österreich gewinnt Länderspiel gegen Italien mit 2:1", "Österreich gewinnt Länderspiel gegen Italien mit 2:1"),
     ("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten",
      "Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten"),
+]
+# Umschreibungen, die bewusst nicht zusammengelegt werden (beide Seiten haben eigene Wörter oder andere Reihenfolge)
+VERPASST = [
+    ("Zahl der Toten nach Erdbeben in der Türkei steigt auf 500", "Erdbeben in der Türkei: Zahl der Toten steigt auf 500"),
+    ("Nationalrat beschließt Budget für 2027", "Budget für 2027 vom Nationalrat beschlossen"),
+    ("Neue Studie zeigt Wirkung eines Medikaments bei Herzpatienten",
+     "Studie: Wirkung des Medikaments bei Herzpatienten gezeigt"),
 ]
 
 
@@ -194,9 +217,24 @@ class Aehnlichkeit(unittest.TestCase):
                 self.assertEqual(len(erg), 1)
                 self.assertEqual(erg[0][1], 2)
 
+    def test_verpasste_umschreibungen_bleiben_getrennt(self):
+        for a, b in VERPASST:
+            with self.subTest(a=a):
+                self.assertEqual(len(self.paar(a, b)), 2)
+
+    def test_kette_umgeht_die_regel_nicht(self):
+        x = m("Wien plant Radwege in Floridsdorf und Donaustadt", quelle="A", url="https://e.org/x", alter=timedelta(hours=1))
+        y = m("Wien plant Radwege in Floridsdorf", quelle="B", url="https://e.org/y", alter=timedelta(hours=2))
+        z = m("Wien plant Radwege in Floridsdorf mit Sonderförderung", quelle="C", url="https://e.org/z",
+              alter=timedelta(hours=3))
+        for reihenfolge in ([x, y, z], [z, y, x], [y, z, x]):
+            erg = vorauswahl(reihenfolge, JETZT)["medizin"]
+            self.assertEqual(sorted(n for _, n in erg), [1, 2], reihenfolge)
+            self.assertEqual({e.id for e, n in erg if n == 2}, {x.id})
+
     def test_in_grosser_menge_bleiben_getrennte_getrennt(self):
         # ohne die Paare, die mit anderen Paaren dasselbe Ereignis in kürzerer Form zeigen
-        eindeutig = sorted({x for i, p in enumerate(TRENNEN) if i not in (0, 1, 2, 3, 4, 5, 10, 11, 20, 21) for x in p})
+        eindeutig = sorted({x for i, p in enumerate(TRENNEN) if i != 11 for x in p})
         liste = [m(x, quelle=f"Q{i}", url=f"https://e.org/a{i}") for i, x in enumerate(eindeutig)]
         erg = vorauswahl(liste, JETZT)["medizin"]
         self.assertEqual(len(erg), len(eindeutig))
