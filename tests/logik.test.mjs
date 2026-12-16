@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ALLE, BEREICHE, DIREKTLINKS, HAUPTBEREICHE, ausgabeName, ausgabenAus, bereichName, datumText, direktlinks,
-  istVeraltet, meldungenZu, ordneAusgabe, quellenName, sichereUrl } from '../app/js/logik.js';
+  istIosImBrowser, istVeraltet, meldungenZu, ordneAusgabe, quellenName, quellenteile, sichereUrl } from '../app/js/logik.js';
 
 const ID = '2026-12-16-08';
 const meldung = (mehr = {}) => ({ bereich: 'medizin', titel: 'Titel', text: 'Text', quelle: 'Quelle',
@@ -156,5 +156,61 @@ describe('direktlinks', () => {
       assert.equal(sichereUrl(l.url), l.url);
       assert.ok(l.bereiche.length && l.bereiche.every(bereichName), l.name);
     }
+  });
+});
+
+describe('quellenteile', () => {
+  const jetzt = new Date('2026-12-16T12:00:00+01:00');
+  const lies = (mehr) => ordneAusgabe(ausgabe({ titelseite: { oben: ['a'] }, meldungen: { a: meldung(mehr) } }), ID).oben[0];
+  const texte = (m) => quellenteile(m, jetzt).map((t) => t.text);
+
+  test('ohne Autor und Lizenz: Quelle, Original', () => {
+    assert.deepEqual(texte(lies()), ['Quelle', 'Original\u00a0lesen']);
+  });
+  test('Reihenfolge: Autor, Quelle, Datum, Hinweise, Lizenz, Original', () => {
+    const m = lies({ autor: 'Anna Muster', lizenz: 'CC BY 4.0', lizenz_url: 'https://creativecommons.org/licenses/by/4.0/',
+      zeit: '2026-12-14T10:00:00+01:00', sprache: 'en', ki: true });
+    const teile = quellenteile(m, jetzt);
+    assert.deepEqual(teile.map((t) => t.text), ['Von Anna Muster', 'Quelle', '14.\u00a0Dezember', 'Original auf Englisch',
+      'Überschrift von KI geändert', 'Lizenz\u00a0CC\u00a0BY\u00a04.0', 'Original\u00a0lesen']);
+    assert.equal(teile[5].url, 'https://creativecommons.org/licenses/by/4.0/');
+    assert.equal(teile[6].original, true);
+    assert.equal(teile[0].url, null);
+  });
+  test('Lizenz ohne sichere Adresse ist nur Text', () => {
+    for (const lizenz_url of ['', 'javascript:alert(1)', 'http://x.org/', undefined]) {
+      const teile = quellenteile(lies({ lizenz: 'CC0', lizenz_url }), jetzt);
+      assert.deepEqual(teile.map((t) => [t.text, t.url]).slice(1, 2), [['Lizenz\u00a0CC0', null]], String(lizenz_url));
+    }
+  });
+  test('lange Lizenz darf umbrechen, unsichere Original-Adresse entfällt', () => {
+    const lang = 'Creative Commons Namensnennung Weitergabe 4.0';
+    const teile = quellenteile(lies({ lizenz: lang, url: 'http://example.org' }), jetzt);
+    assert.equal(teile.at(-1).text, `Lizenz\u00a0${lang}`);
+    assert.ok(!teile.some((t) => t.original));
+  });
+  test('ältere Ausgaben ohne die neuen Felder gehen', () => {
+    const m = lies();
+    assert.deepEqual([m.autor, m.lizenz, m.lizenzUrl], ['', '', '']);
+    assert.deepEqual(texte({ quelle: 'Q', url: 'https://example.org/', zeit: null, sprache: 'de' }), ['Q', 'Original\u00a0lesen']);
+  });
+});
+
+describe('istIosImBrowser', () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Version/17.4 Mobile/15E148 Safari/604.1';
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.4 Safari/605.1.15';
+  test('iPhone im Browser: ja, als App vom Home-Bildschirm: nein', () => {
+    assert.equal(istIosImBrowser({ userAgent: IPHONE }), true);
+    assert.equal(istIosImBrowser({ userAgent: IPHONE, alsApp: true }), false);
+  });
+  test('iPadOS meldet sich als Mac mit Touch-Bedienung', () => {
+    assert.equal(istIosImBrowser({ userAgent: MAC, platform: 'MacIntel', beruehrungen: 5 }), true);
+    assert.equal(istIosImBrowser({ userAgent: MAC, platform: 'MacIntel', beruehrungen: 5, alsApp: true }), false);
+  });
+  test('Mac ohne Touch, Windows und Android: nein', () => {
+    assert.equal(istIosImBrowser({ userAgent: MAC, platform: 'MacIntel', beruehrungen: 0 }), false);
+    assert.equal(istIosImBrowser({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120', platform: 'Win32', beruehrungen: 10 }), false);
+    assert.equal(istIosImBrowser({ userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile', platform: 'Linux armv8l', beruehrungen: 5 }), false);
+    assert.equal(istIosImBrowser(), false);
   });
 });

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DATEN_CACHE, gespeicherteAusgaben } from '../app/js/offline.js';
+import { DATEN_CACHE, gespeicherteAusgaben, leseGespeichert } from '../app/js/offline.js';
 import sw from '../app/sw.js';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -132,6 +132,16 @@ test('gespeicherte Ausgaben: neueste zuerst, ohne Speicher leer', async () => {
   const keys = ['index', '2026-12-15-20', 'schluessel', '2026-12-16-08'].map((n) => ({ url: `${ORDNER}data/${n}.json` }));
   assert.deepEqual(await gespeicherteAusgaben({ open: async () => ({ keys: async () => keys }) }), ['2026-12-16-08', '2026-12-15-20']);
   assert.deepEqual(await gespeicherteAusgaben(undefined), []);
+});
+
+test('leseGespeichert: liest aus dem Gerätespeicher, fehlend oder kaputt ergibt null', async () => {
+  const eintraege = { [`${ORDNER}data/schluessel.json`]: { json: async () => ({ v: 1 }) },
+    [`${ORDNER}data/2026-12-16-08.json`]: { json: async () => { throw new SyntaxError('kaputt'); } } };
+  const speicher = { open: async (name) => { assert.equal(name, DATEN_CACHE); return { match: async (adresse) => eintraege[adresse] }; } };
+  assert.deepEqual(await leseGespeichert('schluessel', speicher, ORDNER), { v: 1 });
+  assert.equal(await leseGespeichert('index', speicher, ORDNER), null);
+  assert.equal(await leseGespeichert('2026-12-16-08', speicher, ORDNER), null);
+  assert.equal(await leseGespeichert('index', undefined, ORDNER), null);
 });
 
 test('Manifest: relative Adressen, Symbole vorhanden', () => {

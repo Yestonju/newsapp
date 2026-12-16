@@ -54,6 +54,17 @@ export function verschmelze({ feld, letzter, neu }) {
   return { text: feld + '\n\n' + neu, zusammengefuehrt: true, geaendert: true };
 }
 
+/**
+ * Fläche, die das Seitenfenster einnehmen soll, wenn die Bildschirmtastatur einen Teil der Seite verdeckt.
+ * `sicht`: Maße des sichtbaren Bereichs (visualViewport), `fensterHoehe`: window.innerHeight.
+ * Null heißt: nichts ändern (keine Tastatur, Zoom mit zwei Fingern oder unbrauchbare Werte).
+ */
+export function sichtFlaeche(sicht, fensterHoehe) {
+  if (!sicht || !Number.isFinite(sicht.height) || !Number.isFinite(sicht.offsetTop)) return null;
+  if (!(sicht.height > 0) || (sicht.scale ?? 1) > 1.01 || sicht.height >= fensterHoehe - 1) return null;
+  return { oben: Math.max(0, sicht.offsetTop), hoehe: sicht.height };
+}
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 function symbol(dokument, pfad) {
@@ -129,20 +140,41 @@ export function baueNotizen({ speicher, dokument }) {
   }
   feld.addEventListener('input', speichere);
 
+  // Auf dem iPhone verdeckt die Tastatur den unteren Teil, ohne dass sich die Seite verkleinert. Das Fenster
+  // passt sich dem sichtbaren Bereich an, solange es offen ist. Ohne visualViewport bleibt alles wie es ist.
+  const sicht = fenster.visualViewport;
+  function passeAn(aktiv) {
+    const f = aktiv ? sichtFlaeche(sicht, fenster.innerHeight) : null;
+    tafel.style.top = f ? `${f.oben}px` : '';
+    tafel.style.height = f ? `${f.hoehe}px` : '';
+    tafel.style.paddingBottom = f ? '20px' : ''; // über der Tastatur braucht es den Rand der Home-Leiste nicht
+  }
+  const beiAenderung = () => passeAn(true);
+  function beobachteSicht(an) {
+    if (!sicht?.addEventListener) return;
+    for (const art of ['resize', 'scroll']) sicht[an ? 'addEventListener' : 'removeEventListener'](art, beiAenderung);
+    passeAn(an);
+  }
+
   function oeffne() {
     if (typeof tafel.showModal === 'function') tafel.showModal();
     else tafel.setAttribute('open', '');
+    beobachteSicht(true);
     feld.focus();
   }
   function schliesse() {
     if (typeof tafel.close === 'function') tafel.close();
     else tafel.removeAttribute('open');
+    beobachteSicht(false);
     lasche.focus();
   }
   lasche.addEventListener('click', oeffne);
   zu.addEventListener('click', schliesse);
   // Escape schließt ein <dialog> von selbst; hier nur der Fokus zurück an den Reiter und der Ersatz ohne showModal.
-  tafel.addEventListener('close', () => lasche.focus());
+  tafel.addEventListener('close', () => {
+    beobachteSicht(false);
+    lasche.focus();
+  });
   tafel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && typeof tafel.showModal !== 'function') schliesse();
   });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { baueNotizen, notizenSpeicher, verschmelze } from '../app/js/notizen.js';
+import { baueNotizen, notizenSpeicher, sichtFlaeche, verschmelze } from '../app/js/notizen.js';
 
 function speicherAttrappe(vorhanden = {}) {
   const d = { ...vorhanden };
@@ -40,7 +40,7 @@ test('verschmelze: unverändertes Feld übernimmt, geändertes behält beide Tex
 // Kleine DOM-Attrappe, nur was notizen.js braucht.
 class El {
   constructor(tag) {
-    Object.assign(this, { tag, kinder: [], attr: {}, ereignisse: {}, value: '', textContent: '', className: '', id: '', fokus: 0, markiert: false, offen: false });
+    Object.assign(this, { tag, kinder: [], attr: {}, ereignisse: {}, value: '', textContent: '', className: '', id: '', fokus: 0, markiert: false, offen: false, style: {} });
   }
   appendChild(k) { this.kinder.push(k); return k; }
   setAttribute(n, w) { this.attr[n] = w; }
@@ -139,4 +139,36 @@ test('Ereignisse zu anderen Schlüsseln werden ignoriert', async () => {
   roh.d['newsapp-notizen'] = 'x';
   await doc.defaultView.ausloesen('storage', { key: 'etwas-anderes' });
   assert.equal(ui.feld.value, '');
+});
+
+test('sichtFlaeche: nur bei Tastatur, nicht bei Zoom oder fehlenden Werten', () => {
+  assert.deepEqual(sichtFlaeche({ height: 400, offsetTop: 0, scale: 1 }, 800), { oben: 0, hoehe: 400 });
+  assert.deepEqual(sichtFlaeche({ height: 400, offsetTop: 36.5, scale: 1 }, 800), { oben: 36.5, hoehe: 400 });
+  assert.equal(sichtFlaeche({ height: 800, offsetTop: 0, scale: 1 }, 800), null); // keine Tastatur
+  assert.equal(sichtFlaeche({ height: 400, offsetTop: 0, scale: 2 }, 800), null); // Zoom mit zwei Fingern
+  for (const x of [undefined, null, {}, { height: 0, offsetTop: 0 }, { height: NaN, offsetTop: 0 }]) assert.equal(sichtFlaeche(x, 800), null);
+});
+
+test('Seitenfenster folgt dem sichtbaren Bereich, solange es offen ist', () => {
+  const dokument = dokumentAttrappe();
+  const fenster = dokument.defaultView;
+  fenster.innerHeight = 800;
+  const sicht = new El('visualViewport');
+  Object.assign(sicht, { height: 800, offsetTop: 0, scale: 1 });
+  sicht.removeEventListener = (n, f) => { sicht.ereignisse[n] = (sicht.ereignisse[n] || []).filter((g) => g !== f); };
+  fenster.visualViewport = sicht;
+  const ui = baueNotizen({ speicher: notizenSpeicher(speicherAttrappe()), dokument });
+  ui.lasche.ausloesen('click');
+  assert.equal(ui.tafel.style.height, '');
+  Object.assign(sicht, { height: 450, offsetTop: 20 });
+  sicht.ausloesen('resize');
+  assert.deepEqual([ui.tafel.style.top, ui.tafel.style.height], ['20px', '450px']);
+  Object.assign(sicht, { height: 800, offsetTop: 0 }); // Tastatur weg
+  sicht.ausloesen('resize');
+  assert.deepEqual([ui.tafel.style.top, ui.tafel.style.height, ui.tafel.style.paddingBottom], ['', '', '']);
+  Object.assign(sicht, { height: 450 });
+  sicht.ausloesen('resize');
+  ui.zu.ausloesen('click');
+  assert.equal(ui.tafel.style.height, '', 'beim Schließen zurückgesetzt');
+  assert.equal((sicht.ereignisse.resize || []).length, 0, 'nach dem Schließen kein Beobachter mehr');
 });

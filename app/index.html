@@ -60,11 +60,13 @@
   <div role="status">
     <p class="hinweis" id="veraltet" hidden></p>
     <p class="hinweis" id="lage" hidden></p>
+    <p class="neu" id="neu" hidden><button class="neu-knopf" id="neu-knopf" type="button">Neue Ausgabe anzeigen</button></p>
   </div>
 
   <section class="start" id="start" aria-labelledby="start-titel" hidden>
     <h2 id="start-titel">Zugangswort eingeben</h2>
-    <p id="start-text">Die Nachrichten sind verschlüsselt. Das Zugangswort ist auf diesem Gerät nur einmal nötig.</p>
+    <p id="start-text">Die Nachrichten sind verschlüsselt. Das Zugangswort wird auf diesem Gerät gemerkt, solange der Browser seinen Speicher behält.</p>
+    <p class="hinweis" id="ios-hinweis" hidden>Am iPhone zuerst über Teilen zum Home-Bildschirm hinzufügen und dann dort öffnen. Das Zugangswort und die Notizen gelten nur dort.</p>
     <form id="formular" novalidate>
       <label for="wort">Zugangswort</label>
       <div class="feldzeile">

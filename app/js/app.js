@@ -1,14 +1,15 @@
 // Ablauf der App: Schlüssel holen oder erfragen, Ausgaben laden, anzeigen.
 import { pruefeWort } from './krypto.js';
-import { ALLE, ausgabeName, istVeraltet } from './logik.js';
-import { ladeAusgabe, ladeAusgaben, ladeSchluesselDatei, meldeHerkunft, passt } from './daten.js';
+import { ALLE, ausgabeName, istIosImBrowser, istVeraltet } from './logik.js';
+import { ladeAusgabe, ladeAusgaben, ladeSchluesselDatei, meldeHerkunft, oeffnePaket, passt } from './daten.js';
 import { liesSchluessel, merkeSchluessel } from './speicher.js';
-import { gespeicherteAusgaben, haltebereit, starteOffline, sucheNeueVersion } from './offline.js';
+import { gespeicherteAusgaben, haltebereit, leseGespeichert, starteOffline, sucheNeueVersion } from './offline.js';
 import { baueNotizen, notizenSpeicher } from './notizen.js';
 import { baueFilter, richteReiterEin, zeigeInhalt, zeigeThema, zeigeTitelseite } from './ansicht.js';
 
 const $ = (id) => document.getElementById(id);
 const NEU_PRUEFEN_NACH = 5 * 60_000;
+const GEAENDERT = 'Das Zugangswort wurde geändert. Bitte das neue eingeben.';
 
 const MELDUNGEN = {
   ALTER_BROWSER: ['Browser zu alt', 'Dieser Browser kann die Nachrichten nicht entschlüsseln. Bitte das iPhone oder den '
@@ -32,6 +33,9 @@ let bereich = ALLE;
 let laufend = 0; // Nummer des letzten Ladevorgangs, ältere Antworten werden verworfen
 let zuletztGeprueft = 0;
 let prueftWort = false;
+let imHintergrund = false; // prüft gerade, ob es etwas Neueres gibt, nachdem die gespeicherte Ausgabe erschien
+let beruehrt = false; // die Leserin hat seit dem Start etwas angetippt oder getippt
+let wartende = null; // neuere Ausgabe, die auf "Neue Ausgabe anzeigen" wartet
 
 function setzeHinweis(id, text) {
   $(id).textContent = text;
@@ -70,12 +74,16 @@ function fuelleAuswahl() {
 
 /** Nur die neueste Ausgabe kann veraltet sein. Eine frühere hat man selbst gewählt. */
 function pruefeAlter() {
-  const alt = gezeigt && gezeigt.id === ausgaben[0] && istVeraltet(gezeigt.erstellt, new Date());
+  const alt = !imHintergrund && gezeigt && gezeigt.id === ausgaben[0] && istVeraltet(gezeigt.erstellt, new Date());
   const grund = offline ? 'Ohne Verbindung lässt sich nicht nach einer neueren sehen.' : 'Eine neuere gibt es noch nicht.';
   setzeHinweis('veraltet', alt ? `Diese Ausgabe ist älter als 14 Stunden. ${grund}` : '');
 }
 
 function zeigeAusgabe(ausgabe) {
+  if (wartende?.id === ausgabe.id) {
+    wartende = null;
+    $('neu').hidden = true;
+  }
   gezeigt = ausgabe;
   zeigeTitelseite(ausgabe);
   zeigeThema(ausgabe, bereich);
@@ -133,7 +141,7 @@ async function oeffneNeueste() {
 /** Eine App am Home-Bildschirm bleibt oft tagelang offen. Beim Zurückkehren nach einer neueren Ausgabe sehen.
  *  Ohne Verbindung bleibt still alles, wie es ist. */
 async function siehNach(sofort = false) {
-  if (document.visibilityState !== 'visible' || !gezeigt) return;
+  if (document.visibilityState !== 'visible' || !gezeigt || imHintergrund) return;
   pruefeAlter();
   if (!sofort && !ersatz && Date.now() - zuletztGeprueft < NEU_PRUEFEN_NACH) return;
   zuletztGeprueft = Date.now();
@@ -225,11 +233,95 @@ async function zeigeNachrichten(liste = ladeAusgaben()) {
   }
 }
 
+/** Zeigt die neueste lesbare Ausgabe aus dem Gerätespeicher sofort, ohne auf das Netz zu warten.
+ *  Ergibt false, wenn es nichts Brauchbares gibt: dann läuft der normale Start über das Netz. */
+async function zeigeGespeicherte(gespeichert) {
+  const datei = await leseGespeichert('schluessel');
+  if (!datei || !await passt(gespeichert, datei)) return false;
+  const ids = await gespeicherteAusgaben();
+  for (const id of ids) {
+    try {
+      const paket = await leseGespeichert(id);
+      if (!paket) continue;
+      const ausgabe = await oeffnePaket(gespeichert, id, paket);
+      schluessel = gespeichert;
+      schluesselDatei = datei;
+      ausgaben = ids;
+      imHintergrund = true;
+      zeigeAusgabe(ausgabe);
+      setzeHinweis('lage', '');
+      return true;
+    } catch { /* kaputter Eintrag: die nächste */ }
+  }
+  return false;
+}
+
+/** Ändert die Liste der Ausgaben nur, wenn sie sich wirklich ändert. Sonst flackert die Auswahl. */
+function uebernimmListe(neu) {
+  ersatz = gezeigt && !neu.includes(gezeigt.id) ? gezeigt.id : null;
+  if (neu.join() === ausgaben.join() && !ersatz) return;
+  const gewaehlt = $('ausgaben').value;
+  ausgaben = neu;
+  fuelleAuswahl();
+  $('ausgaben').value = gewaehlt;
+}
+
+/** Schaut nach der ersten Anzeige im Hintergrund nach einer neueren Ausgabe. Wer noch oben steht und nichts
+ *  angerührt hat, bekommt sie sofort. Allen anderen bietet ein Knopf sie an. Fehler bleiben still. */
+async function pruefeImHintergrund() {
+  const nummer = laufend;
+  const startId = gezeigt.id;
+  try {
+    const [datei, neu] = await Promise.all([ladeSchluesselDatei(), ladeAusgaben()]); // gleichzeitig
+    if (!await passt(schluessel, datei)) {
+      schluessel = null;
+      schluesselDatei = datei;
+      gezeigt = null;
+      imHintergrund = false;
+      zeigeEingabe(GEAENDERT);
+      return;
+    }
+    schluesselDatei = datei;
+    zuletztGeprueft = Date.now();
+    uebernimmListe(neu);
+    if (neu[0] === gezeigt.id) return;
+    const neue = await ladeAusgabe(schluessel, neu[0]);
+    if (!schluessel || gezeigt?.id === neue.id) return;
+    const unberuehrt = laufend === nummer && gezeigt.id === startId && !beruehrt && window.scrollY < 2;
+    if (unberuehrt) {
+      laufend++;
+      ersatz = null;
+      zeigeAusgabe(neue);
+    } else {
+      wartende = neue;
+      $('neu').hidden = false;
+    }
+  } catch { /* ohne Netz bleibt die gespeicherte Ausgabe stehen */ } finally {
+    imHintergrund = false;
+    if (gezeigt) {
+      pruefeAlter();
+      haltebereit(gezeigt.id, ausgaben); // läuft nebenher
+    }
+  }
+}
+
+function zeigeWartende() {
+  if (!wartende) return;
+  laufend++;
+  ersatz = null;
+  zeigeAusgabe(wartende);
+  scrollTo(0, 0);
+}
+
 async function starte() {
   zeigeZustand('laden');
   setzeHinweis('lage', 'Wird geladen');
   try {
     const gespeichert = schluessel ?? await liesSchluessel();
+    if (gespeichert && await zeigeGespeicherte(gespeichert)) {
+      pruefeImHintergrund();
+      return;
+    }
     const liste = gespeichert ? ladeAusgaben() : null; // gleichzeitig, spart bei schlechtem Netz Sekunden
     liste?.catch(() => {}); // den Fehler meldet zeigeNachrichten
     schluesselDatei = await ladeSchluesselDatei();
@@ -258,7 +350,14 @@ const kannEntschluesseln = () => Boolean(globalThis.crypto?.subtle)
   && 'CompressionStream' in globalThis && 'DecompressionStream' in globalThis;
 
 starteNotizen();
+const alsApp = () => navigator.standalone === true || Boolean(matchMedia?.('(display-mode: standalone)').matches);
+$('ios-hinweis').hidden = !istIosImBrowser({ userAgent: navigator.userAgent, platform: navigator.platform,
+  beruehrungen: navigator.maxTouchPoints, alsApp: alsApp() });
+
 if (kannEntschluesseln()) {
+  for (const art of ['pointerdown', 'keydown', 'touchstart', 'wheel']) {
+    document.addEventListener(art, () => { beruehrt = true; }, { capture: true, passive: true });
+  }
   richteReiterEin();
   baueFilter((gewaehlt) => {
     bereich = gewaehlt;
@@ -267,6 +366,7 @@ if (kannEntschluesseln()) {
   $('formular').addEventListener('submit', sendeWort);
   $('zeigen').addEventListener('click', () => setzeWortSichtbar($('wort').type === 'password'));
   $('nochmal').addEventListener('click', starte);
+  $('neu-knopf').addEventListener('click', zeigeWartende);
   $('ausgaben').addEventListener('change', (e) => oeffneAusgabe(e.target.value));
   document.addEventListener('visibilitychange', () => siehNach());
   meldeHerkunft(setzeOffline);

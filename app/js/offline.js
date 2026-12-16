@@ -81,6 +81,17 @@ export async function gespeicherteAusgaben(speicher = globalThis.caches) {
   }
 }
 
+/** Liest eine Datei aus data/ direkt aus dem Gerätespeicher, ohne das Netz. Null, wenn sie fehlt oder kaputt ist. */
+export async function leseGespeichert(name, speicher = globalThis.caches, basis = globalThis.document?.baseURI) {
+  try {
+    const lager = await speicher.open(DATEN_CACHE);
+    const antwort = await lager.match(new URL(`data/${name}.json`, basis).href);
+    return antwort ? await antwort.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Beim allerersten Öffnen übernimmt der Service Worker erst nach dem Laden. Ergibt false, wenn er ausbleibt. */
 function gesteuert(dienst) {
   if (dienst.controller) return true;

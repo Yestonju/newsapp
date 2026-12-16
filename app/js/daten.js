@@ -66,9 +66,13 @@ export async function ladeAusgaben() {
   return ids;
 }
 
-export async function ladeAusgabe(key, id) {
-  const paket = await ladeJson(id, 'AUSGABE_FEHLT');
+/** Entschlüsselt ein Paket, das schon geladen ist (z. B. aus dem Gerätespeicher). */
+export async function oeffnePaket(key, id, paket) {
   const ausgabe = ordneAusgabe(await entschluessle(key, paket, id), id);
   if (!ausgabe) throw new DatenFehler('BESCHAEDIGT');
   return ausgabe;
+}
+
+export async function ladeAusgabe(key, id) {
+  return oeffnePaket(key, id, await ladeJson(id, 'AUSGABE_FEHLT'));
 }

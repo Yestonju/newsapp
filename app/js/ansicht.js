@@ -1,5 +1,5 @@
 // Baut Titelseite und Themen. Texte aus Daten kommen nur über textContent in die Seite, Adressen nur über sichereUrl.
-import { ALLE, BEREICHE, bereichName, datumText, direktlinks, meldungenZu, quellenName, sichereUrl } from './logik.js';
+import { ALLE, BEREICHE, bereichName, direktlinks, meldungenZu, quellenteile, sichereUrl } from './logik.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -66,17 +66,16 @@ function messeTexte(bereich) {
 
 function quellzeile(m) {
   const p = el('p', 'quelle');
-  const datum = datumText(m.zeit, new Date()).replace(' ', '\u00a0'); // Tag und Monat bleiben in einer Zeile
-  const teile = [quellenName(m), datum];
-  if (m.sprache === 'en') teile.push('Original auf Englisch');
-  if (m.ki) teile.push('Überschrift von KI geändert');
-  const angaben = teile.filter(Boolean).join(', ');
-  const link = externerLink(m.url, 'Original lesen');
-  p.append(el('span', '', link && angaben ? `${angaben}, ` : angaben));
-  if (link) {
-    link.setAttribute('aria-label', `Original lesen: ${m.titel}`);
-    p.append(link);
-  }
+  quellenteile(m, new Date()).forEach((teil, i, alle) => {
+    const trenner = i < alle.length - 1 ? ', ' : '';
+    const link = teil.url ? externerLink(teil.url, teil.text) : null;
+    if (link) {
+      if (teil.original) link.setAttribute('aria-label', `Original lesen: ${m.titel}`);
+      p.append(link, trenner);
+    } else {
+      p.append(el('span', '', teil.text + trenner));
+    }
+  });
   return p;
 }
 

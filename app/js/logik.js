@@ -119,6 +119,32 @@ export function quellenName(meldung) {
   return host === 'derstandard.at' || host.endsWith('.derstandard.at') ? 'derStandard.at' : meldung.quelle;
 }
 
+/** Teile der Quellenzeile in der Reihenfolge Autor, Quelle, Datum, Hinweise, Lizenz, Original. Ein Teil hat `text`
+ *  und `url` (null, wenn es kein Link ist). Das Original ist der letzte Teil und hat `original: true`. */
+export function quellenteile(meldung, jetzt) {
+  const teile = [];
+  const dazu = (text, url = null) => { if (text) teile.push({ text, url }); };
+  dazu(meldung.autor ? `Von ${meldung.autor}` : '');
+  dazu(quellenName(meldung));
+  dazu(datumText(meldung.zeit, jetzt).replace(' ', '\u00a0')); // Tag und Monat bleiben in einer Zeile
+  if (meldung.sprache === 'en') dazu('Original auf Englisch');
+  if (meldung.ki) dazu('Überschrift von KI geändert');
+  // Kurze Lizenzen bleiben in einer Zeile, lange dürfen umbrechen
+  const roh = meldung.lizenz ?? '';
+  const lizenz = roh.length <= 24 ? roh.replaceAll(' ', '\u00a0') : roh;
+  dazu(lizenz ? `Lizenz\u00a0${lizenz}` : '', sichereUrl(meldung.lizenzUrl));
+  const original = sichereUrl(meldung.url);
+  if (original) teile.push({ text: 'Original\u00a0lesen', url: original, original: true });
+  return teile;
+}
+
+/** Läuft die Seite auf iPhone oder iPad im Browser statt als App vom Home-Bildschirm? Dort sind Speicher und
+ *  Zugangswort getrennt. iPadOS meldet sich als Mac, erkennbar an der Touch-Bedienung. */
+export function istIosImBrowser({ userAgent = '', platform = '', beruehrungen = 0, alsApp = false } = {}) {
+  const ios = /iPhone|iPad|iPod/.test(userAgent) || (platform === 'MacIntel' && beruehrungen > 1);
+  return ios && !alsApp;
+}
+
 const text = (wert) => (typeof wert === 'string' ? wert.trim() : '');
 const istObjekt = (wert) => wert !== null && typeof wert === 'object' && !Array.isArray(wert);
 
@@ -126,6 +152,7 @@ function liesMeldung(id, roh) {
   if (!istObjekt(roh) || !text(roh.titel) || !NAMEN.has(roh.bereich)) return null;
   return {
     id, bereich: roh.bereich, titel: text(roh.titel), text: text(roh.text), quelle: text(roh.quelle),
+    autor: text(roh.autor), lizenz: text(roh.lizenz), lizenzUrl: text(roh.lizenz_url),
     url: roh.url, zeit: roh.zeit, sprache: roh.sprache === 'en' ? 'en' : 'de', ki: roh.ki === true,
     wichtig: Number.isFinite(roh.wichtig) ? roh.wichtig : 0,
   };

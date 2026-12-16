@@ -2,11 +2,12 @@
 //
 // App-Dateien kommen immer aus dem Cache genau einer Version. Eine neue Version wird vollständig geladen und geprüft,
 // bevor sie übernimmt, und erscheint beim nächsten Öffnen.
-// Daten (index.json, schluessel.json, Ausgaben): erst Netz mit 4 Sekunden Frist, dann gespeicherte Kopie.
+// Daten (index.json, schluessel.json, Ausgaben): erst Netz mit 4 Sekunden Frist, dann gespeicherte Kopie. Die App
+// selbst liest beim Start die gespeicherte Ausgabe direkt aus diesem Speicher und fragt erst danach das Netz.
 // Es wird nie etwas Lesbares gespeichert: Ausgaben bleiben so verschlüsselt, wie der Server sie liefert.
 
 /** Prüfsumme aller App-Dateien (siehe `berechneVersion`). Den richtigen Wert nennt tests/sw.test.mjs. */
-const VERSION = '3ed38a8cb6d055d4';
+const VERSION = '67ffe0ade76d451d';
 const CACHE_VORSILBE = 'newsapp-';
 const CACHE_NAME = CACHE_VORSILBE + 'app-' + VERSION;
 /** Verschlüsselte Daten, unabhängig von der App-Version. Gleicher Name wie in js/offline.js. */
@@ -135,7 +136,8 @@ async function installiere(ordnerAdresse) {
   const antworten = new Map(await Promise.all(APP_DATEIEN.map(async (rel) => {
     const antwort = await fetch(new Request(new URL(rel, ordnerAdresse), { cache: 'reload' }));
     if (!istSpeicherbar(antwort)) throw new Error('App-Datei nicht ladbar: ' + rel);
-    return [rel, antwort];
+    // Den Inhalt gleich lesen: Ungelesene Antworten halten sonst Verbindungen, und Server mit HTTP/1.1 kommen ins Stocken.
+    return [rel, new Response(await antwort.arrayBuffer(), { status: 200, headers: antwort.headers })];
   })));
   // Die Startseite ist index.html. Aus derselben Antwort, damit beide sicher gleich sind.
   antworten.set('', antworten.get('index.html').clone());
