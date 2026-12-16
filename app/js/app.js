@@ -1,6 +1,6 @@
 // Ablauf der App: Schlüssel holen oder erfragen, Ausgaben laden, anzeigen.
 import { pruefeWort } from './krypto.js';
-import { ALLE, ausgabeName, istIosImBrowser, istVeraltet } from './logik.js';
+import { ALLE, ausgabeName, istIosImBrowser, istVeraltet, neuesteAktion } from './logik.js';
 import { ladeAusgabe, ladeAusgaben, ladeSchluesselDatei, meldeHerkunft, oeffnePaket, passt } from './daten.js';
 import { liesSchluessel, merkeSchluessel } from './speicher.js';
 import { gespeicherteAusgaben, haltebereit, leseGespeichert, starteOffline, sucheNeueVersion } from './offline.js';
@@ -9,6 +9,8 @@ import { baueFilter, richteReiterEin, zeigeInhalt, zeigeThema, zeigeTitelseite }
 
 const $ = (id) => document.getElementById(id);
 const NEU_PRUEFEN_NACH = 5 * 60_000;
+const NOCH_NICHT = 'Neue Ausgabe noch nicht geladen';
+const NACHHOLEN_NACH = 60_000;
 const GEAENDERT = 'Das Zugangswort wurde geändert. Bitte das neue eingeben.';
 
 const MELDUNGEN = {
@@ -35,6 +37,8 @@ let zuletztGeprueft = 0;
 let prueftWort = false;
 let imHintergrund = false; // prüft gerade, ob es etwas Neueres gibt, nachdem die gespeicherte Ausgabe erschien
 let beruehrt = false; // die Leserin hat seit dem Start etwas angetippt oder getippt
+let ausstehend = false; // ausgaben[0] ist neuer als die gezeigte und konnte noch nicht geladen werden
+let nachholUhr = null;
 let wartende = null; // neuere Ausgabe, die auf "Neue Ausgabe anzeigen" wartet
 
 function setzeHinweis(id, text) {
@@ -83,6 +87,10 @@ function zeigeAusgabe(ausgabe) {
   if (wartende?.id === ausgabe.id) {
     wartende = null;
     $('neu').hidden = true;
+  }
+  if (ausgabe.id === ausgaben[0] && ausstehend) {
+    ausstehend = false;
+    if ($('lage').textContent === NOCH_NICHT) setzeHinweis('lage', '');
   }
   gezeigt = ausgabe;
   zeigeTitelseite(ausgabe);
@@ -143,13 +151,19 @@ async function oeffneNeueste() {
 async function siehNach(sofort = false) {
   if (document.visibilityState !== 'visible' || !gezeigt || imHintergrund) return;
   pruefeAlter();
-  if (!sofort && !ersatz && Date.now() - zuletztGeprueft < NEU_PRUEFEN_NACH) return;
+  if (!sofort && !ersatz && !ausstehend && Date.now() - zuletztGeprueft < NEU_PRUEFEN_NACH) return;
   zuletztGeprueft = Date.now();
   sucheNeueVersion();
   try {
     const neu = await ladeAusgaben();
-    if (offline || (neu.join() === ausgaben.join() && !ersatz)) {
+    const nachholen = ausstehend || Boolean(wartende && wartende.id !== neu[0]);
+    if (offline || (neu.join() === ausgaben.join() && !ersatz && !nachholen)) {
       pruefeAlter();
+      return;
+    }
+    if (nachholen) { // die neueste fehlte beim letzten Mal oder der Knopf wäre veraltet: erneut versuchen
+      uebernimmListe(neu);
+      await holeNeueste(laufend, gezeigt.id);
       return;
     }
     const gewaehlt = $('ausgaben').value;
@@ -278,24 +292,17 @@ async function pruefeImHintergrund() {
       schluesselDatei = datei;
       gezeigt = null;
       imHintergrund = false;
+      laufend++; // eine noch ladende, gewählte Ausgabe darf die Eingabe nicht mehr überschreiben
+      wartende = null;
+      ausstehend = false;
+      $('neu').hidden = true;
       zeigeEingabe(GEAENDERT);
       return;
     }
     schluesselDatei = datei;
     zuletztGeprueft = Date.now();
     uebernimmListe(neu);
-    if (neu[0] === gezeigt.id) return;
-    const neue = await ladeAusgabe(schluessel, neu[0]);
-    if (!schluessel || gezeigt?.id === neue.id) return;
-    const unberuehrt = laufend === nummer && gezeigt.id === startId && !beruehrt && window.scrollY < 2;
-    if (unberuehrt) {
-      laufend++;
-      ersatz = null;
-      zeigeAusgabe(neue);
-    } else {
-      wartende = neue;
-      $('neu').hidden = false;
-    }
+    await holeNeueste(nummer, startId);
   } catch { /* ohne Netz bleibt die gespeicherte Ausgabe stehen */ } finally {
     imHintergrund = false;
     if (gezeigt) {
@@ -305,12 +312,61 @@ async function pruefeImHintergrund() {
   }
 }
 
+/** Plant einen neuen Versuch, solange die neueste Ausgabe aussteht. */
+function planeNachholen() {
+  if (!ausstehend || nachholUhr) return;
+  nachholUhr = setTimeout(() => {
+    nachholUhr = null;
+    siehNach(true);
+  }, NACHHOLEN_NACH);
+}
+
+/** Lädt ausgaben[0], wenn sie nicht gezeigt wird. Wer noch oben steht und nichts angerührt hat, bekommt sie sofort,
+ *  allen anderen bietet ein Knopf sie an. Scheitert das Laden, bleibt sie vorgemerkt und wird später erneut versucht. */
+async function holeNeueste(nummer, startId) {
+  const id = ausgaben[0];
+  const frage = { gezeigtId: gezeigt?.id, neuesteId: id, wartendeId: wartende?.id };
+  if (neuesteAktion(frage) === 'nichts') {
+    ausstehend = false;
+    return;
+  }
+  ausstehend = true;
+  let neue;
+  try {
+    neue = await ladeAusgabe(schluessel, id);
+  } catch {
+    if (!$('lage').textContent || $('lage').textContent === NOCH_NICHT) setzeHinweis('lage', NOCH_NICHT);
+    planeNachholen();
+    return;
+  }
+  if (!schluessel || !gezeigt || id !== ausgaben[0]) return; // inzwischen überholt
+  ausstehend = false;
+  if ($('lage').textContent === NOCH_NICHT) setzeHinweis('lage', '');
+  const unberuehrt = laufend === nummer && gezeigt.id === startId && !beruehrt && window.scrollY < 2;
+  if (neuesteAktion({ ...frage, geladen: true, unberuehrt }) === 'wechseln') {
+    laufend++;
+    ersatz = null;
+    zeigeAusgabe(neue);
+  } else if (neuesteAktion({ ...frage, geladen: true }) === 'knopf') {
+    wartende = neue;
+    $('neu').hidden = false;
+  }
+}
+
+/** Der Knopf zeigt immer die neueste Ausgabe. Ist die wartende schon überholt, wird die neueste geladen. */
 function zeigeWartende() {
   if (!wartende) return;
-  laufend++;
-  ersatz = null;
-  zeigeAusgabe(wartende);
-  scrollTo(0, 0);
+  setzeHinweis('lage', '');
+  if (wartende.id === ausgaben[0]) {
+    laufend++;
+    ersatz = null;
+    zeigeAusgabe(wartende);
+    scrollTo(0, 0);
+    return;
+  }
+  wartende = null;
+  $('neu').hidden = true;
+  oeffneNeueste();
 }
 
 async function starte() {

@@ -145,6 +145,14 @@ export function istIosImBrowser({ userAgent = '', platform = '', beruehrungen = 
   return ios && !alsApp;
 }
 
+/** Was tun mit der neuesten Ausgabe? 'nichts' (wird schon gezeigt oder wartet), 'laden', dann nach dem Laden
+ *  'wechseln' (Leserin hat noch nichts angerührt) oder 'knopf'. */
+export function neuesteAktion({ gezeigtId, neuesteId, wartendeId = null, geladen = false, unberuehrt = false }) {
+  if (!neuesteId || gezeigtId === neuesteId || wartendeId === neuesteId) return 'nichts';
+  if (!geladen) return 'laden';
+  return unberuehrt ? 'wechseln' : 'knopf';
+}
+
 const text = (wert) => (typeof wert === 'string' ? wert.trim() : '');
 const istObjekt = (wert) => wert !== null && typeof wert === 'object' && !Array.isArray(wert);
 

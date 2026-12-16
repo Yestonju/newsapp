@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ALLE, BEREICHE, DIREKTLINKS, HAUPTBEREICHE, ausgabeName, ausgabenAus, bereichName, datumText, direktlinks,
-  istIosImBrowser, istVeraltet, meldungenZu, ordneAusgabe, quellenName, quellenteile, sichereUrl } from '../app/js/logik.js';
+  istIosImBrowser, istVeraltet, meldungenZu, neuesteAktion, ordneAusgabe, quellenName, quellenteile, sichereUrl } from '../app/js/logik.js';
 
 const ID = '2026-12-16-08';
 const meldung = (mehr = {}) => ({ bereich: 'medizin', titel: 'Titel', text: 'Text', quelle: 'Quelle',
@@ -212,5 +212,21 @@ describe('istIosImBrowser', () => {
     assert.equal(istIosImBrowser({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120', platform: 'Win32', beruehrungen: 10 }), false);
     assert.equal(istIosImBrowser({ userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile', platform: 'Linux armv8l', beruehrungen: 5 }), false);
     assert.equal(istIosImBrowser(), false);
+  });
+});
+
+describe('neuesteAktion', () => {
+  const a = { gezeigtId: 'alt', neuesteId: 'neu' };
+  test('nichts, wenn die neueste gezeigt wird oder schon wartet', () => {
+    assert.equal(neuesteAktion({ gezeigtId: 'neu', neuesteId: 'neu' }), 'nichts');
+    assert.equal(neuesteAktion({ ...a, wartendeId: 'neu' }), 'nichts');
+    assert.equal(neuesteAktion({ gezeigtId: 'alt', neuesteId: undefined }), 'nichts');
+  });
+  test('eine überholte wartende Ausgabe wird ersetzt', () => {
+    assert.equal(neuesteAktion({ ...a, wartendeId: 'mittel' }), 'laden');
+  });
+  test('nach dem Laden: wechseln nur wenn unberührt, sonst Knopf', () => {
+    assert.equal(neuesteAktion({ ...a, geladen: true, unberuehrt: true }), 'wechseln');
+    assert.equal(neuesteAktion({ ...a, geladen: true }), 'knopf');
   });
 });
