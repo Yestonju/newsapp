@@ -1,0 +1,230 @@
+[
+  {
+    "name": "Deutsches Ärzteblatt",
+    "bereich": "medizin",
+    "sprache": "de",
+    "url": "https://www.aerzteblatt.de/rss/news.asp"
+  },
+  {
+    "name": "BMJ",
+    "bereich": "medizin",
+    "sprache": "en",
+    "url": "https://www.bmj.com/rss/recent.xml"
+  },
+  {
+    "name": "ScienceDaily Health",
+    "bereich": "medizin",
+    "sprache": "en",
+    "url": "https://www.sciencedaily.com/rss/top/health.xml"
+  },
+  {
+    "name": "PsyPost",
+    "bereich": "psychologie",
+    "sprache": "en",
+    "url": "https://www.psypost.org/feed/"
+  },
+  {
+    "name": "ScienceDaily Psychology",
+    "bereich": "psychologie",
+    "sprache": "en",
+    "url": "https://www.sciencedaily.com/rss/mind_brain/psychology.xml"
+  },
+  {
+    "name": "science.ORF.at",
+    "bereich": "wissenschaft",
+    "sprache": "de",
+    "url": "https://rss.orf.at/science.xml"
+  },
+  {
+    "name": "Spektrum",
+    "bereich": "wissenschaft",
+    "sprache": "de",
+    "url": "https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406"
+  },
+  {
+    "name": "scinexx",
+    "bereich": "wissenschaft",
+    "sprache": "de",
+    "url": "https://www.scinexx.de/feed/"
+  },
+  {
+    "name": "tagesschau Ausland",
+    "bereich": "weltpolitik",
+    "sprache": "de",
+    "url": "https://www.tagesschau.de/ausland/index~rss2.xml"
+  },
+  {
+    "name": "BBC World",
+    "bereich": "weltpolitik",
+    "sprache": "en",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+  },
+  {
+    "name": "ORF Österreich",
+    "bereich": "inland",
+    "sprache": "de",
+    "url": "https://rss.orf.at/oesterreich.xml"
+  },
+  {
+    "name": "Der Standard Inland",
+    "bereich": "inland",
+    "sprache": "de",
+    "url": "https://www.derstandard.at/rss/inland"
+  },
+  {
+    "name": "tagesschau Europa",
+    "bereich": "europa",
+    "sprache": "de",
+    "url": "https://www.tagesschau.de/ausland/europa/index~rss2.xml"
+  },
+  {
+    "name": "tagesschau Wirtschaft",
+    "bereich": "wirtschaft",
+    "sprache": "de",
+    "url": "https://www.tagesschau.de/wirtschaft/index~rss2.xml"
+  },
+  {
+    "name": "Der Standard Wirtschaft",
+    "bereich": "wirtschaft",
+    "sprache": "de",
+    "url": "https://www.derstandard.at/rss/wirtschaft"
+  },
+  {
+    "name": "heise",
+    "bereich": "technik",
+    "sprache": "de",
+    "url": "https://www.heise.de/rss/heise-atom.xml"
+  },
+  {
+    "name": "Golem",
+    "bereich": "technik",
+    "sprache": "de",
+    "url": "https://rss.golem.de/rss.php?feed=ATOM1.0"
+  },
+  {
+    "name": "The Decoder",
+    "bereich": "ki",
+    "sprache": "de",
+    "url": "https://the-decoder.de/feed/"
+  },
+  {
+    "name": "MIT Technology Review",
+    "bereich": "ki",
+    "sprache": "en",
+    "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed"
+  },
+  {
+    "name": "NASA",
+    "bereich": "weltraum",
+    "sprache": "en",
+    "url": "https://www.nasa.gov/news-release/feed/"
+  },
+  {
+    "name": "Raumfahrer.net",
+    "bereich": "weltraum",
+    "sprache": "de",
+    "url": "https://www.raumfahrer.net/feed/"
+  },
+  {
+    "name": "ESA",
+    "bereich": "weltraum",
+    "sprache": "en",
+    "url": "https://www.esa.int/rssfeed/Our_Activities/Space_Science"
+  },
+  {
+    "name": "klimareporter",
+    "bereich": "umwelt",
+    "sprache": "de",
+    "url": "https://www.klimareporter.de/?format=feed&type=rss"
+  },
+  {
+    "name": "Carbon Brief",
+    "bereich": "umwelt",
+    "sprache": "en",
+    "url": "https://www.carbonbrief.org/feed/"
+  },
+  {
+    "name": "tagesschau Klima",
+    "bereich": "umwelt",
+    "sprache": "de",
+    "url": "https://www.tagesschau.de/wissen/klima/index~rss2.xml"
+  },
+  {
+    "name": "Der Standard Panorama",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://www.derstandard.at/rss/panorama"
+  },
+  {
+    "name": "ZEIT Gesellschaft",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://newsfeed.zeit.de/gesellschaft/index"
+  },
+  {
+    "name": "ScienceDaily Nutrition",
+    "bereich": "ernaehrung",
+    "sprache": "en",
+    "url": "https://www.sciencedaily.com/rss/health_medicine/nutrition.xml"
+  },
+  {
+    "name": "Legal Tribune Online",
+    "bereich": "recht",
+    "sprache": "de",
+    "url": "https://www.lto.de/rss/feed.xml"
+  },
+  {
+    "name": "Der Standard Recht",
+    "bereich": "recht",
+    "sprache": "de",
+    "url": "https://www.derstandard.at/rss/recht"
+  },
+  {
+    "name": "Guardian Education",
+    "bereich": "bildung",
+    "sprache": "en",
+    "url": "https://www.theguardian.com/education/rss"
+  },
+  {
+    "name": "ZEIT Campus",
+    "bereich": "bildung",
+    "sprache": "de",
+    "url": "https://newsfeed.zeit.de/campus/index"
+  },
+  {
+    "name": "Der Standard Karriere",
+    "bereich": "bildung",
+    "sprache": "de",
+    "url": "https://www.derstandard.at/rss/karriere"
+  },
+  {
+    "name": "Der Standard Kultur",
+    "bereich": "kultur",
+    "sprache": "de",
+    "url": "https://www.derstandard.at/rss/kultur"
+  },
+  {
+    "name": "tagesschau Kultur",
+    "bereich": "kultur",
+    "sprache": "de",
+    "url": "https://www.tagesschau.de/kultur/index~rss2.xml"
+  },
+  {
+    "name": "ScienceDaily Archaeology",
+    "bereich": "geschichte",
+    "sprache": "en",
+    "url": "https://www.sciencedaily.com/rss/fossils_ruins/archaeology.xml"
+  },
+  {
+    "name": "Guardian Archaeology",
+    "bereich": "geschichte",
+    "sprache": "en",
+    "url": "https://www.theguardian.com/science/archaeology/rss"
+  },
+  {
+    "name": "Sportschau",
+    "bereich": "sport",
+    "sprache": "de",
+    "url": "https://www.sportschau.de/index~rss2.xml"
+  }
+]

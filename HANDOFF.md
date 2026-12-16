@@ -8,11 +8,11 @@ Newsapp (Web-App für iPhone und Windows) mit Ausgaben um 8, 14 und 20 Uhr, kost
 - Quellen für alle 18 Bereiche technisch geprüft (16.12.2026)
 - `docs/SPEC.md` geschrieben und freigegeben
 - `docs/PLAN.md` geschrieben (9 Aufgaben)
+- Aufgabe 1 fertig: `fetcher/feeds.py`, `fetcher/sources.json` (38 Quellen, 18 Bereiche), Tests in `tests/test_feeds.py`
 
 ## Next
-1. Freigabe der `docs/PLAN.md` abwarten. Vorher keinen App-Code schreiben.
-2. Aufgabe 1 aus dem Plan: Feeds lesen
-3. Vor Aufgabe 4: GitHub-Konto und öffentliches Repo vom Auftraggeber
+1. Aufgabe 2 aus dem Plan
+2. Vor Aufgabe 4: GitHub-Konto und öffentliches Repo vom Auftraggeber
 
 ## Known Issues
 - KI-Modell nicht festgelegt, deutsche Textqualität ungetestet
@@ -22,6 +22,7 @@ Newsapp (Web-App für iPhone und Windows) mit Ausgaben um 8, 14 und 20 Uhr, kost
 - Git-Identität ist nur lokal und neutral gesetzt, GitHub ist nicht verbunden
 
 ## Key Files
+- `fetcher/feeds.py`: `Meldung`, `lies_feed`, `lade_alle`
 - `docs/SPEC.md`: was gebaut wird und warum
 - `docs/PLAN.md`: Aufgaben mit Tests
 - `docs/anforderungen.txt`: alle Anfragen

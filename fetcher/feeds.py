@@ -1,0 +1,168 @@
+"""Feeds lesen: RSS 2.0, RDF und Atom nach Meldung umwandeln.
+
+Feed-Inhalt sind untrusted Daten: er wird nur als Text gelesen, nie als Anweisung.
+Nur Standardbibliothek.
+"""
+import hashlib
+import html
+import json
+import re
+import urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+ZEITLIMIT = 20
+MAX_BYTES = 3_000_000
+PARALLEL = 8
+USER_AGENT = "Mozilla/5.0 (compatible; RSS reader)"
+QUELLEN_DATEI = Path(__file__).with_name("sources.json")
+
+
+@dataclass
+class Meldung:
+    id: str
+    bereich: str
+    quelle: str
+    sprache: str
+    titel: str
+    text: str
+    url: str
+    zeit: datetime
+
+
+def lade_quellen(pfad=QUELLEN_DATEI) -> list[dict]:
+    return json.loads(Path(pfad).read_text(encoding="utf-8"))
+
+
+class _NurHttpsUmleitung(urllib.request.HTTPRedirectHandler):
+    """Folgt Umleitungen nur zu https-Adressen."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise ValueError("Umleitung auf Nicht-https verweigert")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def hole(url: str) -> bytes:
+    """Lädt einen Feed (https, 20 s, höchstens 3 MB). Wirft bei Fehlern."""
+    if not url.lower().startswith("https://"):
+        raise ValueError("nur https erlaubt")
+    opener = urllib.request.build_opener(_NurHttpsUmleitung)
+    anfrage = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with opener.open(anfrage, timeout=ZEITLIMIT) as antwort:
+        daten = antwort.read(MAX_BYTES + 1)
+    if len(daten) > MAX_BYTES:
+        raise ValueError("Feed größer als 3 MB")
+    return daten
+
+
+_SKRIPT = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
+_TAG = re.compile(r"<[^>]*>")
+_LEER = re.compile(r"\s+")
+
+
+def _bereinige(s: str | None) -> str:
+    if not s:
+        return ""
+    s = _SKRIPT.sub(" ", s)
+    s = _TAG.sub(" ", s)
+    s = html.unescape(s)
+    return _LEER.sub(" ", s).strip()
+
+
+def _name(tag) -> str:
+    return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
+
+
+def _kind(eintrag, *namen):
+    for k in eintrag:
+        if _name(k.tag) in namen:
+            yield k
+
+
+def _link(eintrag) -> str:
+    for k in _kind(eintrag, "link"):
+        if k.get("href"):  # Atom
+            if k.get("rel", "alternate") == "alternate":
+                return k.get("href").strip()
+        elif k.text and k.text.strip():
+            return k.text.strip()
+    return ""
+
+
+def _zeit(eintrag) -> datetime | None:
+    for k in _kind(eintrag, "pubDate", "date", "published", "updated"):
+        roh = (k.text or "").strip()
+        if not roh:
+            continue
+        try:
+            z = datetime.fromisoformat(roh)
+        except ValueError:
+            try:
+                z = parsedate_to_datetime(roh)
+            except (TypeError, ValueError):
+                continue
+        if z.tzinfo is None:
+            return z.replace(tzinfo=timezone.utc)
+        return z.astimezone(timezone.utc)
+    return None
+
+
+def _text(eintrag) -> str:
+    for namen in (("description", "summary"), ("encoded", "content")):
+        for k in _kind(eintrag, *namen):
+            t = _bereinige("".join(k.itertext()))
+            if t:
+                return t
+    return ""
+
+
+def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
+    """Wandelt Feed-Bytes in Meldungen um. Wirft bei kaputtem XML (ValueError/ParseError)."""
+    if re.search(rb"<!ENTITY", xml, re.I):
+        raise ValueError("DTD mit Entities nicht erlaubt")
+    wurzel = ET.fromstring(xml)
+    ergebnis = []
+    for e in wurzel.iter():
+        if _name(e.tag) not in ("item", "entry"):
+            continue
+        titel = _bereinige("".join(next(_kind(e, "title"), ET.Element("x")).itertext()))
+        url = _link(e)
+        zeit = _zeit(e)
+        if not titel or zeit is None or not url.lower().startswith("https://"):
+            continue
+        ergebnis.append(Meldung(
+            id=hashlib.sha256(url.encode("utf-8")).hexdigest()[:12],
+            bereich=quelle["bereich"],
+            quelle=quelle["name"],
+            sprache=quelle["sprache"],
+            titel=titel,
+            text=_text(e),
+            url=url,
+            zeit=zeit,
+        ))
+    return ergebnis
+
+
+def _eine_quelle(quelle: dict):
+    try:
+        return lies_feed(hole(quelle["url"]), quelle)
+    except Exception:
+        return None
+
+
+def lade_alle(quellen: list[dict]) -> tuple[list[Meldung], list[str]]:
+    """Lädt alle Quellen parallel. Rückgabe: Meldungen und Namen ausgefallener Quellen."""
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        ergebnisse = list(pool.map(_eine_quelle, quellen))
+    meldungen, ausgefallen = [], []
+    for q, r in zip(quellen, ergebnisse):
+        if r is None:
+            ausgefallen.append(q["name"])
+        else:
+            meldungen.extend(r)
+    return meldungen, ausgefallen

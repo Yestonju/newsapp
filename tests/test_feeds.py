@@ -1,0 +1,140 @@
+import hashlib
+import unittest
+from datetime import datetime, timezone
+from unittest import mock
+
+from fetcher import feeds
+from fetcher.feeds import Meldung, lade_alle, lies_feed
+
+QUELLE = {"name": "Testquelle", "bereich": "technik", "sprache": "de", "url": "https://example.org/feed"}
+
+RSS = """<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>K</title>
+<item><title>Rss-Titel</title><link>https://example.org/a</link>
+<description>Text A</description><pubDate>Tue, 15 Dec 2026 10:30:00 +0100</pubDate></item>
+</channel></rss>""".encode()
+
+RDF = """<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+ xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<item rdf:about="https://example.org/b"><title>Rdf-Titel</title><link>https://example.org/b</link>
+<description>Text B</description><dc:date>2026-12-15T09:30:00Z</dc:date></item>
+</rdf:RDF>""".encode()
+
+ATOM = """<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>K</title>
+<entry><title>Atom-Titel</title><link rel="alternate" href="https://example.org/c"/>
+<summary>Text C</summary><updated>2026-12-15T11:30:00+02:00</updated></entry>
+</feed>""".encode()
+
+
+def rss(*items):
+    return ('<rss version="2.0"><channel>' + "".join(items) + "</channel></rss>").encode()
+
+
+class FormateTest(unittest.TestCase):
+    def test_rss(self):
+        (m,) = lies_feed(RSS, QUELLE)
+        self.assertIsInstance(m, Meldung)
+        self.assertEqual(m.titel, "Rss-Titel")
+        self.assertEqual(m.url, "https://example.org/a")
+        self.assertEqual(m.zeit, datetime(2026, 12, 15, 9, 30, tzinfo=timezone.utc))
+        self.assertEqual(m.text, "Text A")
+        self.assertEqual(m.quelle, "Testquelle")
+        self.assertEqual(m.bereich, "technik")
+        self.assertEqual(m.sprache, "de")
+        self.assertEqual(m.id, hashlib.sha256(m.url.encode()).hexdigest()[:12])
+
+    def test_rdf(self):
+        (m,) = lies_feed(RDF, QUELLE)
+        self.assertEqual(m.titel, "Rdf-Titel")
+        self.assertEqual(m.url, "https://example.org/b")
+        self.assertEqual(m.zeit, datetime(2026, 12, 15, 9, 30, tzinfo=timezone.utc))
+
+    def test_atom(self):
+        (m,) = lies_feed(ATOM, QUELLE)
+        self.assertEqual(m.titel, "Atom-Titel")
+        self.assertEqual(m.url, "https://example.org/c")
+        self.assertEqual(m.zeit, datetime(2026, 12, 15, 9, 30, tzinfo=timezone.utc))
+        self.assertEqual(m.zeit.utcoffset().total_seconds(), 0)
+
+
+class BereinigenTest(unittest.TestCase):
+    def test_html_im_titel(self):
+        xml = rss("<item><title>&lt;b&gt;Titel&lt;/b&gt; &amp;amp; mehr</title>"
+                  "<link>https://e.org/1</link><pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+        self.assertEqual(lies_feed(xml, QUELLE)[0].titel, "Titel & mehr")
+
+    def test_script_samt_inhalt_entfernt(self):
+        xml = rss("<item><title>T</title><link>https://e.org/1</link>"
+                  "<description>&lt;p&gt;Vorher&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;Nachher</description>"
+                  "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+        text = lies_feed(xml, QUELLE)[0].text
+        self.assertNotIn("alert", text)
+        self.assertNotIn("<", text)
+        self.assertIn("Vorher", text)
+        self.assertIn("Nachher", text)
+
+    def test_fehlende_felder_entfallen(self):
+        gut = ("<item><title>Gut</title><link>https://e.org/ok</link>"
+               "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+        ohne_datum = "<item><title>X</title><link>https://e.org/2</link></item>"
+        ohne_titel = ("<item><title>  </title><link>https://e.org/3</link>"
+                      "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+        http_link = ("<item><title>X</title><link>http://e.org/4</link>"
+                     "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+        js_link = ("<item><title>X</title><link>javascript:alert(1)</link>"
+                   "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item>")
+        kaputtes_datum = ("<item><title>X</title><link>https://e.org/5</link>"
+                          "<pubDate>gestern</pubDate></item>")
+        erg = lies_feed(rss(gut, ohne_datum, ohne_titel, http_link, js_link, kaputtes_datum), QUELLE)
+        self.assertEqual([m.titel for m in erg], ["Gut"])
+
+    def test_dtd_mit_entities_abgelehnt(self):
+        xml = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "x">]><rss><channel/></rss>'
+        with self.assertRaises(ValueError):
+            lies_feed(xml, QUELLE)
+
+
+class LadeAlleTest(unittest.TestCase):
+    def test_ausfall_einer_quelle(self):
+        q1 = dict(QUELLE, name="Gut", url="https://e.org/gut")
+        q2 = dict(QUELLE, name="Kaputt", url="https://e.org/kaputt")
+        q3 = dict(QUELLE, name="Offline", url="https://e.org/offline")
+        daten = {q1["url"]: RSS, q2["url"]: b"<rss><channel><item>", }
+
+        def hole(url):
+            if url not in daten:
+                raise OSError("offline")
+            return daten[url]
+
+        with mock.patch.object(feeds, "hole", hole):
+            meldungen, ausgefallen = lade_alle([q1, q2, q3])
+        self.assertEqual([m.quelle for m in meldungen], ["Gut"])
+        self.assertEqual(sorted(ausgefallen), ["Kaputt", "Offline"])
+
+
+class HoleTest(unittest.TestCase):
+    def test_nur_https_erlaubt(self):
+        with self.assertRaises(ValueError):
+            feeds.hole("http://example.org/feed")
+
+    def test_umleitung_auf_http_abgelehnt(self):
+        handler = feeds._NurHttpsUmleitung()
+        req = mock.Mock()
+        with self.assertRaises(ValueError):
+            handler.redirect_request(req, None, 302, "Found", {}, "http://evil.example/x")
+
+    def test_lesegrenze(self):
+        antwort = mock.MagicMock()
+        antwort.read.return_value = b"x" * (feeds.MAX_BYTES + 1)
+        opener = mock.MagicMock()
+        opener.open.return_value.__enter__.return_value = antwort
+        with mock.patch.object(feeds.urllib.request, "build_opener", return_value=opener):
+            with self.assertRaises(ValueError):
+                feeds.hole("https://example.org/feed")
+        antwort.read.assert_called_once_with(feeds.MAX_BYTES + 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
