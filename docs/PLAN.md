@@ -134,12 +134,14 @@ node --test "tests/*.test.mjs"
 
 - [ ] 2 bis 3 Modelle wählen: in Ollama verfügbar, höchstens 6 GB, passende Lizenz. Startpunkte sind `qwen3:8b`
   und ein kleines Gemma-Modell. Name, Größe und Lizenz vorher auf der Modellseite prüfen
-- [ ] `modelltest.py` verarbeitet mit jedem Modell dieselben 30 Meldungen (je 5 aus 6 Bereichen, 15 davon englisch)
-  und speichert Feed-Text, KI-Text und Sekunden nebeneinander
-- [ ] Workflow nur mit Handstart (`workflow_dispatch`). Downloads eines öffentlichen Repos kann jeder laden, daher
+- [ ] `modelltest.py` verarbeitet mit jedem Modell dieselben 30 Meldungen: 18 echte aus frei lizenzierten Quellen (meist englisch)
+  und 12 selbst geschriebene deutsche, 8 davon anreißend oder werblich. Es speichert Feed-Titel, Feed-Text,
+  KI-Überschrift, Bewertung, Ablehnungsgrund und Sekunden nebeneinander
+- [ ] Workflow startet beim Hochladen des Zweigs `modelltest` und von Hand, das Ergebnis kommt in den Zweig
+  `modelltest-ergebnis`. Downloads eines öffentlichen Repos kann jeder laden, daher
   enthält der Test nur Meldungen aus Quellen, die öffentliche Wiedergabe erlauben. Keine Texte im Protokoll
-- [ ] Alle Texte einzeln mit dem Feed-Text vergleichen. Grenzen: 0 erfundene Fakten, 27 von 30 in gutem Deutsch,
-  hochgerechnet höchstens 40 Minuten für 60 Texte
+- [ ] Alle Texte einzeln mit dem Feed-Text vergleichen. Grenzen: 0 erfundene Fakten, 27 von 30 Überschriften in gutem Deutsch,
+  hochgerechnet höchstens 40 Minuten für 60 Überschriften
 - [ ] Ergebnis mit Beispielen dem Auftraggeber zeigen. **Besteht kein Modell: anhalten und fragen**
 - [ ] Commit `docs: Modelltest`
 
