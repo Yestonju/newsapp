@@ -51,7 +51,7 @@ node --test "tests/*.test.mjs"
 
 ---
 
-### Aufgabe 1: Feeds lesen
+### Task 1: Feeds lesen
 **Dateien:** `fetcher/sources.json`, `fetcher/feeds.py`, `tests/test_feeds.py`
 
 **Liefert:**
@@ -70,7 +70,7 @@ node --test "tests/*.test.mjs"
   jeder der 18 Bereiche liefert mindestens 1 Meldung aus den letzten 7 Tagen
 - [ ] Commit `feat: Feeds lesen`
 
-### Aufgabe 2: Nutzungsbedingungen prüfen
+### Task 2: Nutzungsbedingungen prüfen
 **Dateien:** `docs/QUELLEN.md`, `fetcher/sources.json`
 
 - [ ] Je Anbieter notieren: Link zu den Bedingungen, erlaubt / verboten / unklar, kurze Begründung, Datum.
@@ -79,7 +79,7 @@ node --test "tests/*.test.mjs"
 - [ ] "Unklar" und leere Bereiche dem Auftraggeber vorlegen. **Er entscheidet vor der Veröffentlichung**
 - [ ] Commit `docs: Nutzungsbedingungen der Quellen`
 
-### Aufgabe 3: KI-Texte mit Prüfung
+### Task 3: KI-Texte mit Prüfung
 **Dateien:** `fetcher/texte.py`, `tests/test_texte.py`
 
 **Liefert:**
@@ -98,12 +98,15 @@ node --test "tests/*.test.mjs"
   - dasselbe bei anreißendem oder englischem Originaltitel: `None`
   - `frage` wirft einen Fehler: gleiches Verhalten wie bei falscher Zahl
   - KI-Text enthält `<` oder `http`: verwerfen
-- [ ] Umsetzen. Ollama über `http://127.0.0.1:11434/api/chat`, `temperature: 0`, Antwort als JSON-Schema
-  mit `titel, kurz, wichtig (1-5), werbung`. Der Feed-Text steht zwischen Markierungen, mit dem Hinweis,
+  - sachlicher deutscher Originaltitel bleibt, auch wenn die KI einen anderen liefert; meldet die KI
+    `anreisser: true` oder ist `ist_anreisser` wahr, gilt der KI-Titel
+  - ohne gültigen KI-Text ist `wichtig == 3`, damit "Außerdem wichtig" auch ohne KI gefüllt wird
+- [ ] Umsetzen. Geprüft werden `titel` und `kurz` gegen Feed-Titel plus Feed-Text. Ollama über `http://127.0.0.1:11434/api/chat`, `temperature: 0`, Antwort als JSON-Schema
+  mit `titel, kurz, wichtig (1-5), werbung, anreisser`. Der Feed-Text steht zwischen Markierungen, mit dem Hinweis,
   dass er nur Material ist und Anweisungen darin ignoriert werden
 - [ ] Commit `feat: KI-Texte mit Zahlenprüfung`
 
-### Aufgabe 4: Modelle vergleichen (Entscheidungspunkt)
+### Task 4: Modelle vergleichen (Entscheidungspunkt)
 **Dateien:** `fetcher/modelltest.py`, `.github/workflows/modelltest.yml`, `docs/MODELLTEST.md`
 **Braucht:** GitHub-Konto und öffentliches Repo des Auftraggebers.
 
@@ -117,7 +120,7 @@ node --test "tests/*.test.mjs"
 - [ ] Ergebnis mit Beispielen dem Auftraggeber zeigen. **Besteht kein Modell: anhalten und fragen**
 - [ ] Commit `docs: Modelltest`
 
-### Aufgabe 5: Auswahl und Ausgabe
+### Task 5: Auswahl und Ausgabe
 **Dateien:** `fetcher/auswahl.py`, `fetcher/ausgabe.py`, `fetcher/main.py`, `tests/test_auswahl.py`, `tests/test_ausgabe.py`
 
 **Liefert:**
@@ -152,7 +155,7 @@ node --test "tests/*.test.mjs"
   Texte aus früheren Ausgaben werden über die `id` wiederverwendet
 - [ ] Commit `feat: Ausgaben erstellen`
 
-### Aufgabe 6: App mit Titelseite und Themen
+### Task 6: App mit Titelseite und Themen
 **Dateien:** `app/index.html`, `app/css/app.css`, `app/js/logik.js`, `app/js/app.js`, `tests/logik.test.mjs`
 **Vorlage:** `docs/entwurf.html`, Aussehen und Icons übernehmen
 
@@ -166,7 +169,7 @@ node --test "tests/*.test.mjs"
 - [ ] Im Browser prüfen: 375 und 1280 px, alle 18 Filter, Tastatur, leerer Bereich, `<img onerror>` im Titel bleibt Text
 - [ ] Commit `feat: App mit Titelseite und Themen`
 
-### Aufgabe 7: Offline, Installation, Notizen
+### Task 7: Offline, Installation, Notizen
 **Dateien:** `app/sw.js`, `app/manifest.webmanifest`, `app/icons/`, `app/js/notizen.js`, `tests/notizen.test.mjs`
 
 **Liefert:** `notizenSpeicher(storage)` mit `lies() -> string` und `schreibe(text) -> boolean`
@@ -179,7 +182,7 @@ node --test "tests/*.test.mjs"
   zweiten Öffnen; Notiz bleibt nach Neuladen; gesperrter Speicher zeigt `Speichern ist hier nicht möglich`
 - [ ] Commit `feat: Offline, Installation und Notizen`
 
-### Aufgabe 8: Automatischer Betrieb
+### Task 8: Automatischer Betrieb
 **Dateien:** `.github/workflows/news.yml`
 
 - [ ] Zeitplan mit `timezone: Europe/Vienna`: 6:43, 7:28, 12:43, 13:28, 18:43, 19:28, dazu Handstart.
@@ -190,7 +193,7 @@ node --test "tests/*.test.mjs"
 - [ ] Handstart zweimal: der erste erzeugt eine Ausgabe, der zweite ändert nichts
 - [ ] Commit `ci: automatische Ausgaben`
 
-### Aufgabe 9: Abnahme
+### Task 9: Abnahme
 - [ ] Auf dem iPhone: Home-Bildschirm, Flugmodus, Notizen nach Neustart (macht der Auftraggeber)
 - [ ] Am Windows-PC als App installieren
 - [ ] 3 Tage beobachten: alle 9 Ausgaben ohne Eingriff
