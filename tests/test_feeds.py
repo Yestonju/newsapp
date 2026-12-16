@@ -196,6 +196,37 @@ class LadeAlleTest(unittest.TestCase):
         self.assertIn("XML", zeilen["Defekt"])
 
 
+class FehlerartTest(unittest.TestCase):
+    """Das Protokoll ist öffentlich: nur feste Fehlerarten, nie Text aus der Serverantwort oder der Adresse."""
+
+    def test_feste_arten_ohne_rohtext(self):
+        geheim = "https://geheim.example/pfad?token=ABC123"
+        faelle = [
+            (urllib.error.HTTPError(geheim, 403, "Zugriff für Max verboten", {}, None), "HTTP 403"),
+            (socket.timeout("timed out " + geheim), "Zeitüberschreitung"),
+            (TimeoutError(geheim), "Zeitüberschreitung"),
+            (urllib.error.URLError(socket.timeout(geheim)), "Zeitüberschreitung"),
+            (urllib.error.URLError("Name or service not known " + geheim), "Netzwerkfehler"),
+            (feeds.ET.ParseError("not well-formed " + geheim), "Ungültiges XML"),
+            (ValueError("Feed größer als 3 MB"), "Feed zu groß"),
+            (KeyError(geheim), "KeyError"),
+            (ValueError(geheim), "ValueError"),
+            (OSError(geheim), "OSError"),
+        ]
+        for e, erwartet in faelle:
+            with self.subTest(e=type(e).__name__):
+                self.assertEqual(feeds._fehlerart(e), erwartet)
+
+    def test_eine_zeile_je_quelle_ohne_rohtext(self):
+        def hole(url):
+            raise urllib.error.URLError("Verbindung zu geheim.example abgelehnt")
+
+        puffer = io.StringIO()
+        with mock.patch.object(feeds, "hole", hole), redirect_stderr(puffer):
+            lade_alle([dict(QUELLE, name="Eins", url="https://e.org/1")])
+        self.assertEqual(puffer.getvalue().splitlines(), ["Eins: Netzwerkfehler"])
+
+
 class HoleTest(unittest.TestCase):
     def test_nur_https_erlaubt(self):
         with self.assertRaises(ValueError):

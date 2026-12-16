@@ -163,6 +163,7 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
 
 
 def _fehlerart(e: Exception) -> str:
+    """Feste Fehlerart für das öffentliche Protokoll. Nie Text aus der Antwort, Adresse oder Fehlermeldung."""
     if isinstance(e, urllib.error.HTTPError):
         return f"HTTP {e.code}"
     if isinstance(e, (TimeoutError, socket.timeout)):
@@ -170,10 +171,12 @@ def _fehlerart(e: Exception) -> str:
     if isinstance(e, urllib.error.URLError):
         if isinstance(e.reason, (TimeoutError, socket.timeout)):
             return "Zeitüberschreitung"
-        return f"Netzwerkfehler ({e.reason})"
+        return "Netzwerkfehler"
     if isinstance(e, ET.ParseError):
         return "Ungültiges XML"
-    return f"{type(e).__name__}: {e}"
+    if isinstance(e, ValueError) and str(e) == "Feed größer als 3 MB":  # feste eigene Meldung aus `hole`
+        return "Feed zu groß"
+    return type(e).__name__
 
 
 def _eine_quelle(quelle: dict):
