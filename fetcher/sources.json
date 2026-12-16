@@ -88,7 +88,7 @@
     "bereich": "ki",
     "sprache": "en",
     "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
-    "ki": true
+    "ki": false
   },
   {
     "name": "NASA",
@@ -179,7 +179,7 @@
     "bereich": "gesellschaft",
     "sprache": "en",
     "url": "https://ourworldindata.org/atom.xml",
-    "ki": true
+    "ki": false
   },
   {
     "name": "Der Standard Panorama",
@@ -189,18 +189,11 @@
     "ki": false
   },
   {
-    "name": "ProPublica",
-    "bereich": "gesellschaft",
-    "sprache": "en",
-    "url": "https://www.propublica.org/feeds/propublica/main",
-    "ki": false
-  },
-  {
     "name": "EFSA",
     "bereich": "ernaehrung",
     "sprache": "en",
     "url": "https://www.efsa.europa.eu/en/press/rss",
-    "ki": true
+    "ki": false
   },
   {
     "name": "Der Standard Karriere",
@@ -214,7 +207,7 @@
     "bereich": "geschichte",
     "sprache": "en",
     "url": "https://publicdomainreview.org/rss.xml",
-    "ki": true
+    "ki": false
   },
   {
     "name": "Der Standard International",
@@ -284,6 +277,27 @@
     "bereich": "wissenschaft",
     "sprache": "en",
     "url": "https://theconversation.com/global/articles.atom",
+    "ki": false
+  },
+  {
+    "name": "Deutscher Bildungsserver Neuigkeiten",
+    "bereich": "bildung",
+    "sprache": "de",
+    "url": "https://www.bildungsserver.de/rss_neuigkeiten.xml",
+    "ki": false
+  },
+  {
+    "name": "Deutscher Bildungsserver Ressourcen",
+    "bereich": "bildung",
+    "sprache": "de",
+    "url": "https://www.bildungsserver.de/rss.xml",
+    "ki": false
+  },
+  {
+    "name": "bpb Online-Angebote",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://www.bpb.de/rss-feed/133223.rss",
     "ki": false
   }
 ]
