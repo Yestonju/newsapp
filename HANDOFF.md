@@ -2,24 +2,23 @@
 
 ## Current Goal
 "Dreiblatt" (Ordner `newsapp`): private, kostenlose News-Web-App für iPhone und Windows mit Ausgaben um 8, 14 und
-20 Uhr. Alles ist gebaut, als Nächstes geht sie online.
+20 Uhr. Online seit 16.12.2026: https://yestonju.github.io/newsapp/
 
 ## Done
 - Quellen geprüft (`docs/QUELLEN.md`), 41 Feeds in `fetcher/sources.json`
 - Programm: Feeds lesen, auswählen, KI nur für Überschriften mit Zahlenprüfung, Ausgabe als JSON
 - Verschlüsselung (`fetcher/krypto.mjs`, `app/js/krypto.js`), lesbare Ausgaben nur in `ausgabe/` (von Git ignoriert)
 - App mit Titelseite, 18 Bereichen, Direktlinks, Notizen, Offline-Funktion
-- Automatischer Betrieb gebaut (`.github/workflows/news.yml`), auf GitHub noch nie gelaufen
+- Automatischer Betrieb (`.github/workflows/news.yml`), erste Ausgabe am 16.12. von Hand gestartet: 38 Minuten mit KI
 - KI-Modelltest (`.github/workflows/modelltest.yml`, startet beim Hochladen des Zweigs `modelltest`)
 - Abschlussprüfung des ganzen Codes
 
 ## Next
-1. Korrekturen aus der Abschlussprüfung abschließen und prüfen
-2. KI-Modell ist gewählt (`gemma4:12b`) und in `news.yml` eingetragen, der erste echte Lauf steht aus
-3. Auftraggeber: Secret `ZUGANGSWORT` anlegen, Pages auf "GitHub Actions" stellen
-4. `bau` nach `main` übernehmen, "News" von Hand zweimal starten (nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43,
+1. Prüfen, ob der Zeitplan startet: Am 17.12. ließ GitHub die Starts um 6:43 und 7:28 aus. Seitdem 3 Versuche je Ausgabe
+2. Fallen weiter Starts aus, einen anderen Auslöser mit dem Auftraggeber besprechen
+3. Ausgabe nachholen: Actions, "News", "Run workflow" (nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43,
    sonst entsteht die nächste Ausgabe zu früh)
-5. Test auf dem iPhone, danach 3 Tage beobachten
+4. Test auf dem iPhone, danach 3 Tage beobachten
 
 ## Known Issues
 - Nichts auf einem echten iPhone getestet

@@ -31,14 +31,14 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 6. Die App lädt beim Öffnen die neueste Ausgabe und behält sie für offline.
 
 ### Zeitplan [Vorschlag]
-| Ausgabe | 1. Start | 2. Versuch |
-|---|---|---|
-| 8 Uhr | 6:43 | 7:28 |
-| 14 Uhr | 12:43 | 13:28 |
-| 20 Uhr | 18:43 | 19:28 |
+| Ausgabe | 1. Start | 2. Versuch | 3. Versuch |
+|---|---|---|---|
+| 8 Uhr | 6:43 | 7:28 | 8:13 |
+| 14 Uhr | 12:43 | 13:28 | 14:13 |
+| 20 Uhr | 18:43 | 19:28 | 20:13 |
 
 - Keine Starts zur vollen Stunde, weil GitHub dann am stärksten ausgelastet ist.
-- Es läuft immer nur ein Abruf. Der 2. Versuch endet sofort, wenn die Ausgabe schon existiert.
+- Es läuft immer nur ein Abruf. Weitere Versuche enden sofort, wenn die Ausgabe schon existiert.
 - Eine Ausgabe erscheint, sobald sie fertig ist. Pünktlichkeit ist nicht garantiert.
 
 ## 4. Inhalt
