@@ -76,6 +76,11 @@ class NewsWorkflow(unittest.TestCase):
         self.assertEqual(re.findall(r"\n +path: (.+)", self.seite), ["app"])
         self.assertIn("ausgabe/", (DATEI.parents[2] / ".gitignore").read_text(encoding="utf-8").split())
 
+    def test_zweiter_versuch_beim_veroeffentlichen(self):
+        self.assertEqual(self.seite.count("actions/deploy-pages@"), 2)
+        self.assertEqual(self.seite.count("steps.pages.outcome == 'failure'"), 2)
+        self.assertEqual(self.seite.count("continue-on-error: true"), 1)  # scheitert der zweite, ist der Lauf rot
+
     def test_veroeffentlicht_neuesten_stand_und_nicht_nach_fehler(self):
         self.assertIn("ref: main", self.seite)
         self.assertIn("needs.ausgabe.result == 'success'", self.seite)

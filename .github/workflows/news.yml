@@ -262,7 +262,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.pages2.outputs.page_url }}
     steps:
       - name: Code holen
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -275,6 +275,17 @@ jobs:
         with:
           path: app
 
+      # GitHub findet das eben hochgeladene Artefakt manchmal noch nicht (so am 17.12.2026). Dann ein zweiter Versuch.
       - name: Auf GitHub Pages veröffentlichen
         id: pages
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Kurz warten
+        if: ${{ steps.pages.outcome == 'failure' }}
+        run: sleep 60
+
+      - name: Zweiter Versuch
+        id: pages2
+        if: ${{ steps.pages.outcome == 'failure' }}
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
