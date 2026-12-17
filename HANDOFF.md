@@ -1,34 +1,201 @@
-# Handoff
+# Handoff: Dreiblatt
 
-## Current Goal
-"Dreiblatt" (Ordner `newsapp`): private, kostenlose News-Web-App für iPhone und Windows mit Ausgaben um 8, 14 und
-20 Uhr. Online seit 16.12.2026: https://yestonju.github.io/newsapp/
+Stand: 17.12.2026, etwa 9:45 Uhr (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
+Sie ist öffentlich: keine Namen, privaten E-Mails, Zugangswörter oder Angaben zur Zielperson eintragen.
 
-## Done
-- Quellen geprüft (`docs/QUELLEN.md`), 41 Feeds in `fetcher/sources.json`
-- Programm: Feeds lesen, auswählen, KI nur für Überschriften mit Zahlenprüfung, Ausgabe als JSON
-- Verschlüsselung (`fetcher/krypto.mjs`, `app/js/krypto.js`), lesbare Ausgaben nur in `ausgabe/` (von Git ignoriert)
-- App mit Titelseite, 18 Bereichen, Direktlinks, Notizen, Offline-Funktion
-- Automatischer Betrieb (`.github/workflows/news.yml`), erste Ausgabe am 16.12. von Hand gestartet: 38 Minuten mit KI
-- KI-Modelltest (`.github/workflows/modelltest.yml`, startet beim Hochladen des Zweigs `modelltest`)
-- Abschlussprüfung des ganzen Codes
+## 1. Ziel
+Private, kostenlose News-Web-App für iPhone und Windows-PC, genutzt von zwei Personen.
+Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up to date sein mit dem, was so passiert."
 
-## Next
-1. Prüfen, ob der Zeitplan startet: Am 17.12. ließ GitHub die Starts um 6:43 und 7:28 aus. Seitdem 3 Versuche je Ausgabe
-2. Fallen weiter Starts aus, einen anderen Auslöser mit dem Auftraggeber besprechen
-3. Ausgabe nachholen: Actions, "News", "Run workflow" (nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43,
-   sonst entsteht die nächste Ausgabe zu früh)
-4. Test auf dem iPhone, danach 3 Tage beobachten
+- App: https://yestonju.github.io/newsapp/
+- Repo: https://github.com/Yestonju/newsapp (öffentlich), Arbeitszweig `bau`, live ist `main`
+- Läufe: https://github.com/Yestonju/newsapp/actions/workflows/news.yml
 
-## Known Issues
-- Nichts auf einem echten iPhone getestet
-- Rechtliches Restrisiko bei Der Standard und bei Quellen mit "unklar", siehe `docs/QUELLEN.md`
-- Dieselbe Nachricht kann doppelt erscheinen, wenn Quellen sie verschieden formulieren
-- Die Zahlenprüfung erkennt vertauschte Aussagen ("stieg" statt "fiel") nicht
-- Jede Änderung in `app/` braucht einen neuen Wert `VERSION` in `app/sw.js`, der Test nennt ihn
+## 2. Stand
 
-## Key Files
-- `docs/SPEC.md`, `docs/PLAN.md`, `docs/anforderungen.txt`: was, wie, alle Wünsche
-- `fetcher/main.py`: Ablauf einer Ausgabe, `fetcher/texte.py`: KI und Prüfung
-- `app/js/app.js`, `app/js/ansicht.js`, `app/js/logik.js`: die App
-- Tests: `python -m unittest discover -s tests` und `node --test "tests/*.test.mjs"`
+**Fertig und online:** alle Aufgaben 1 bis 8 aus `docs/PLAN.md`. Offen ist nur Aufgabe 9 (Abnahme).
+
+| Datum | Was | Ergebnis |
+|---|---|---|
+| 16.12., 19:31 | Ausgabe 20 Uhr, Start von Hand | online, KI-Teil 38 Minuten |
+| 17.12., 6:43 und 7:28 | automatische Starts | **von GitHub ausgelassen**, kein Lauf entstanden |
+| 17.12., 8:49 | Ausgabe 8 Uhr, Start von Hand | gebaut (40 Minuten), Veröffentlichen scheiterte, danach nachgeholt, online |
+
+Seit dem 17.12. gibt es drei Startversuche je Ausgabe und einen zweiten Versuch beim Veröffentlichen.
+Beides ist im echten Betrieb noch nicht bewiesen.
+
+Tests beim letzten Commit: Python und Node ohne Fehler.
+
+## 3. Nächste Schritte
+1. **Automatischen Start prüfen:** 12:43, 13:28 oder 14:13 Uhr. Abfrage ohne Anmeldung:
+   `https://api.github.com/repos/Yestonju/newsapp/actions/runs?event=schedule` (bisher 0 Läufe).
+2. **Fallen Starts weiter aus:** dem Auftraggeber andere Auslöser zeigen und ihn entscheiden lassen. Möglich sind die
+   Windows-Aufgabenplanung (nur wenn der PC läuft) oder ein externer Cron-Dienst, der `workflow_dispatch` aufruft.
+   Beide brauchen ein GitHub-Token. Ein Token nie in den Chat oder ins Repo schreiben.
+3. **iPhone-Test durch den Auftraggeber:** Start über das Icon ohne Safari-Leiste; Zugangswort nur einmal nötig;
+   Notiz bleibt nach dem Schließen; Ausgabe im Flugmodus lesbar; Tastatur verdeckt "Alles kopieren" nicht.
+   Er schrieb einmal nur "failed". Gemeint war sehr wahrscheinlich der rote Lauf, nicht das iPhone.
+4. **3 Tage beobachten:** alle 9 Ausgaben ohne Eingriff.
+5. Danach die Notizen aus der App als Feedback auswerten, wenn der Auftraggeber sie schickt.
+
+### Ausgabe von Hand nachholen
+GitHub, Actions, "News", "Run workflow", Zweig `main`. Der Auftraggeber muss dafür angemeldet sein.
+Die Uhrzeit bestimmt die Ausgabe: 5:00 bis 10:59 ist 8 Uhr, 11:00 bis 16:59 ist 14 Uhr, 17:00 bis 4:59 ist 20 Uhr.
+Nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43 starten, sonst entsteht die nächste Ausgabe zu früh und der
+reguläre Start überspringt sie. Dauer etwa 45 Minuten.
+
+## 4. Entscheidungen des Auftraggebers
+- Web-App mit GitHub, **0 € Kosten**, das iPhone braucht keinen laufenden PC.
+- Name: **Dreiblatt**. Ordner, Repo und Webadresse heißen weiter `newsapp`.
+- Design nach `docs/entwurf.html`: dunkles Holzbraun statt Schwarz, eckig, Zeitung, nichts Werbliches.
+- Titelseite mit Medizin, Psychologie, Wissenschaft, Weltpolitik, dazu "Außerdem wichtig" aus den übrigen Bereichen.
+- 18 Bereiche mit Icon-Knöpfen, keine Knöpfe für einzelne Firmen.
+- **Privat:** News verschlüsselt, lesbar nur mit Zugangswort. Dafür mehr Quellen, plus frei lizenzierte.
+- **Die KI ändert nur Überschriften.** Der Text darunter bleibt original, auch englisch. Werbung fliegt überall raus.
+- Verbotene Quellen nicht über Umwege holen (Browser, Yahoo). Stattdessen Liste "Direkt lesen", passend zum Bereich.
+- Der Standard: Die Drittel-Grenze gilt für Titelseite und ganze Ausgabe, **nicht** je Bereich.
+- Notizen nur auf dem Gerät, mit "Alles kopieren". Sie beeinflussen die App nicht.
+- `HANDOFF.md` statt `NOTES.md`. Jede neue Anfrage als Aufforderung mit 1-2 Zeilen in `docs/anforderungen.txt`.
+- Bauen mit Subagenten, aber gut verteilt: parallel, wo Dateien getrennt sind. Kleine Korrekturen mit Tests selbst
+  prüfen, einen zweiten Prüfer nur bei Sicherheit, Quellenrechten und Datenverlust.
+- Hochladen von Code und Planung ins öffentliche Repo ist erlaubt. Lesbare News nie.
+
+**Antworten an den Auftraggeber:** Deutsch, direkt, kurz, ohne Fachwörter. Ergebnis zuerst, nummerierte Schritte,
+höchstens eine Frage am Ende mit klarer Empfehlung. Probleme offen sagen.
+
+## 5. So funktioniert es
+1. `news.yml` startet (Zeitplan oder Hand). Gibt es die Ausgabe schon, endet der Bau sofort.
+2. `node fetcher/krypto.mjs entschluesseln`: frühere Ausgaben aus `app/data/` nach `ausgabe/` (lesbar, in `.gitignore`).
+3. Ollama lädt `gemma4:12b` (aus dem Cache, 8 GB).
+4. `python -m fetcher.main`: 41 Feeds lesen, filtern, Doppeltes entfernen, KI-Überschriften, Ausgabe bauen.
+5. `node fetcher/krypto.mjs verschluesseln`: nach `app/data/<JJJJ-MM-TT-08|14|20>.json`.
+6. Commit `news: <Ausgabe>` auf `main`, danach veröffentlicht ein zweiter Job `app/` auf GitHub Pages.
+
+Scheitert Programm oder Verschlüsselung, wird nichts committet und die alte Ausgabe bleibt online. Fehlt nur die KI,
+entsteht die Ausgabe ohne sie: Dann fehlen die meisten englischen Meldungen, vor allem Psychologie.
+
+### Wichtige Werte
+| Wert | Wo |
+|---|---|
+| Startzeiten 6:43, 7:28, 8:13 / 12:43, 13:28, 14:13 / 18:43, 19:28, 20:13 | `news.yml`, geprüft in `tests/test_workflow.py` |
+| Modell `gemma4:12b`, KI-Zeit 50 Minuten (`NEWS_MAX_MINUTEN`), Bau-Job 90 Minuten | `news.yml` |
+| 300 Sekunden je KI-Aufruf | `fetcher/texte.py` |
+| höchstens 60 KI-Aufrufe, nach 3 Fehlern in Folge ohne KI weiter | `fetcher/main.py` |
+| 24 Stunden Alter, 7 Tage bei Ernährung, Bildung, Geschichte, Psychologie, Umwelt, Weltraum | `fetcher/auswahl.py` |
+| 8 Meldungen je Bereich, Ausgaben 7 Tage behalten | `fetcher/ausgabe.py` |
+| "Veraltet"-Hinweis nach 14 Stunden | `app/js/logik.js` |
+
+### Verschlüsselung
+- AES-256-GCM, Schlüssel aus dem Zugangswort mit PBKDF2-SHA-256 und 600.000 Runden, Ausgabe-Name als Zusatzdaten.
+- Das Zugangswort steht nur als GitHub-Secret `ZUGANGSWORT` und beim Auftraggeber. Er hat es selbst erzeugt und
+  eingetragen. Es ist hier nicht bekannt. **Nie danach fragen, es nie ausgeben lassen.**
+- `app/data/schluessel.json` (Salt und Prüfwert) **nie ändern oder löschen**, sonst sind alle Ausgaben unlesbar.
+- Verschlüsselte alte Ausgaben bleiben für immer in der Git-Historie. Wird das Wort bekannt, sind sie alle lesbar.
+- Wechsel des Zugangsworts ist nicht eingebaut. Er hieße: neues Secret, `app/data/` leeren, auf allen Geräten neu eingeben.
+- `verschluesseln` stoppt, wenn in `ausgabe/` eine Ausgabe fehlt, die jünger als 7 Tage ist. Das ist Absicht.
+
+### App
+- Reines HTML, CSS und JavaScript in `app/`, kein Build, strenge Content-Security-Policy, Texte nur über `textContent`.
+- **Jede Änderung in `app/` braucht einen neuen `VERSION`-Wert in `app/sw.js`.** Ein Node-Test nennt den richtigen Wert.
+- Ein neues App-Modul muss in die Dateiliste in `app/sw.js`, auch das prüft ein Test.
+- Doppelklick auf `index.html` funktioniert nicht, die App braucht eine Webadresse oder einen lokalen Server.
+- iPhone: ab iOS 16.4. Safari und Home-Bildschirm-App haben getrennte Speicher, daher Zugangswort und Notizen nur
+  in der App vom Home-Bildschirm eingeben.
+
+## 6. Quellen
+41 Feeds von 26 Anbietern. Vollständige Prüfung mit Zitaten: `docs/QUELLEN.md`. Das ist Recherche, keine Rechtsberatung.
+
+- `"ki": true`: KI darf die Überschrift bearbeiten. `"ki": false` oder fehlend: alles genau wie im Feed.
+- `"max_anteil": 0.33`: nur bei den 8 Feeds von Der Standard.
+- Neue Quellen brauchen eine klare Erlaubnis. Sperren (401, 403, robots.txt) nie umgehen.
+
+**Draußen, mit Grund:** BBC (verbietet Auslesen des Feeds), Guardian (Bots, Datenbanken, KI), ZEIT und The Decoder
+(robots.txt), ScienceDaily (Speichern, Ändern), MIT Technology Review (automatische Abrufe, Speichern), ProPublica
+(automatische Übernahme), bpb (Lizenz je Beitrag unklar), arXiv (rohe Studientitel).
+
+**Restrisiken:** Der Standard erlaubt RSS-Elemente für Links, nennt aber keinen App-Abruf. Sicher wäre nur eine
+schriftliche Erlaubnis des Verlags. 9 Anbieter sind "unklar", vor allem zur KI.
+
+**Dünn besetzt:** Geschichte (oft leer), Ernährung (etwa 3 pro Woche), Sport (nur Sportschau). Der Bereich KI hat keinen eigenen Feed,
+er wird aus Technik-Meldungen per Stichwort gefüllt. "Inland" bedeutet Österreich, das ist eine nie widersprochene Annahme.
+
+## 7. KI-Modell
+Fünf freie Modelle mit 30 Testmeldungen verglichen, zwei Runden. Berichte im Zweig `modelltest-ergebnis`.
+
+| Modell | Urteil | Zeit für 60 |
+|---|---|---|
+| **gemma4:12b** | gewählt: kein inhaltlicher Fehler gefunden, etwa 29 von 30 gutes Deutsch | 42 Min. |
+| ministral-3:14b | eine falsche Aussage, ein falscher Fachbegriff, sonst gut | 24 Min. |
+| gemma4:e2b | schnell, aber holpriges Deutsch | 5 Min. |
+| qwen3:8b | verdrehte 3 Meldungen | 19 Min. |
+| granite4.2:3b | ließ etwa 9 Titel englisch | 10 Min. |
+
+Verworfen: GitHub Models (seit 30.07.2026 eingestellt), Gemini kostenlos (Bedingungen für die EU unklar).
+Neuer Test: Code in einen Zweig `modelltest` hochladen, er startet dann von selbst.
+
+## 8. Entscheidungen des Agenten
+Diese Punkte hat der Auftraggeber nicht selbst festgelegt. Er kann sie ändern.
+- **Doppelte Meldungen:** Zusammengelegt wird nur, wenn sich Titel nicht widersprechen können. Folge: Dasselbe Ereignis
+  kann zweimal erscheinen. Der Grund: Vorher verschwanden verschiedene Meldungen.
+- **Ohne KI-Bewertung** gilt Wichtigkeit 3, damit "Außerdem wichtig" gefüllt wird. Die Reihung ist dann schwächer.
+- **KI-Zeit 50 statt 40 Minuten**, weil das beste Modell 42 braucht. Eine Ausgabe kann dadurch später kommen.
+- **Überschriften wiederverwenden** nur, wenn Originaltitel und Text unverändert sind.
+- **EU-Kommission** darf mit KI bearbeitet werden, geschlossen aus ihrem Beschluss zur Weiterverwendung.
+- **Öffentlich lesbar** sind nur `index.json` (Namen der Ausgaben), Code, Planung und Quellenliste.
+- **Testdaten** im Repo nur aus freien oder selbst geschriebenen Texten, mit Autor und Lizenz.
+
+## 9. Bekannte Grenzen
+- GitHub kann Starts verzögern oder auslassen und schaltet Zeitpläne nach 60 Tagen ohne Aktivität ab. Ob die
+  `news:`-Commits als Aktivität zählen, sagt GitHub nicht eindeutig.
+- Nichts ist bisher bestätigt auf einem echten iPhone oder in Safari getestet.
+- Die Zahlenprüfung findet falsche Zahlen, Größenordnungen und Brüche, aber keine vertauschten Aussagen
+  ("stieg" statt "fiel") und keine richtige Zahl an falscher Stelle.
+- Sehr kurze Titel wie "Brand zerstört Lagerhalle" können mit "... in Linz" zusammengelegt werden.
+- Seltene Formen wie "every other", "one in a hundred", "$4mn" oder "20k" führen zu verworfenen Überschriften.
+- Ohne KI gelten Titel mit "!" oder Wörtern wie "Schock" als reißerisch und entfallen.
+- Französische EU-Meldungen würden ohne Sprachhinweis erscheinen, bisher kam keine vor.
+- Ungewöhnliche E-Mail-Schreibweisen im Autorenfeld werden nicht entfernt. Das Feld ist nur verschlüsselt gespeichert.
+- Der BMJ-Feed lieferte zeitweise 0 Meldungen, scinexx einmal Fehler 500. Spätere Läufe meldeten keinen Ausfall.
+- Frühere Testdaten ohne Autorennamen stehen noch in der öffentlichen Git-Historie.
+- Im Themen-Tab fehlt "Direkt lesen" bei Inland und Sport, weil keine Seite passt.
+
+## 10. Arbeiten am Projekt
+1. `git pull` vor jeder Arbeit, GitHub committet selbst dreimal am Tag.
+2. Auf `bau` arbeiten, Tests zuerst.
+3. Alle Tests (PowerShell):
+   ```powershell
+   python -m unittest discover -s tests
+   node --test "tests/*.test.mjs"
+   ```
+4. Commit, dann `bau` nach `main` hochladen: `git push origin bau:main bau`. Änderungen in `app/` oder `news.yml` gehen
+   damit sofort online. `HANDOFF.md` nach jedem größeren Schritt mit aktualisieren.
+5. Commits mit `news:` macht nur GitHub.
+
+- Windows, PowerShell 5.1, Python 3.11, Node 24, keine Zusatzpakete. `gh` und Ollama sind auf dem PC nicht installiert.
+- Die Anmeldung zum Hochladen ist im Git Credential Manager gespeichert. Die Git-Identität ist im Repo neutral gesetzt.
+- Lokale Arbeitsprotokolle und Prüfberichte liegen in `.superpowers/sdd/PLAN/` (nicht im Repo, kann gelöscht werden).
+
+### Lokale Vorschau
+Braucht eine lesbare Ausgabe in `ausgabe/` und ein erfundenes Zugangswort, nie das echte:
+```powershell
+$v = "$env:TEMP\vorschau\newsapp"; New-Item -ItemType Directory -Force $v | Out-Null; Copy-Item app\* $v -Recurse -Force
+Remove-Item "$v\data" -Recurse -Force -ErrorAction SilentlyContinue
+$env:ZUGANGSWORT = "fünf erfundene wörter zum testen"; node fetcher\krypto.mjs verschluesseln --ausgabe ausgabe --daten "$v\data"
+python -m http.server 8792 --bind 127.0.0.1 --directory "$env:TEMP\vorschau"
+```
+Dann http://127.0.0.1:8792/newsapp/ öffnen.
+
+## 11. Wichtige Dateien
+| Datei | Zweck |
+|---|---|
+| `docs/anforderungen.txt` | alle Wünsche als kurze Aufforderungen |
+| `docs/SPEC.md`, `docs/PLAN.md` | was gebaut wurde und in welchen Aufgaben |
+| `docs/QUELLEN.md`, `fetcher/sources.json` | Bedingungen und Liste der Quellen |
+| `fetcher/feeds.py` | Feeds lesen, Sprache, Autor, Lizenz |
+| `fetcher/auswahl.py`, `fetcher/ausgabe.py` | Auswahl und Aufbau der Ausgabe |
+| `fetcher/texte.py` | KI-Anweisung, Prüfung von Zahlen und reißerischen Titeln |
+| `fetcher/main.py`, `fetcher/krypto.mjs` | Ablauf, Verschlüsselung |
+| `app/js/app.js`, `daten.js`, `speicher.js` | Start, Laden, Schlüssel im Gerät |
+| `app/js/ansicht.js`, `logik.js`, `notizen.js` | Anzeige, reine Funktionen, Notizen |
+| `app/sw.js`, `app/js/offline.js` | Offline-Funktion |
+| `.github/workflows/news.yml`, `modelltest.yml` | täglicher Betrieb, Modellvergleich |

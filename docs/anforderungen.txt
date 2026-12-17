@@ -18,7 +18,7 @@ ARBEITSWEISE
 6.  Lege eine klare Ordnerstruktur an und zeige sie als Ordnerbaum.
 7.  Sichere jeden größeren Schritt mit einem Git-Commit. Lege keine NOTES.md an.
 8.  Halte nach jedem größeren Schritt in HANDOFF.md fest, was gemacht wurde und was zu übergeben ist,
-    damit Antigravity weiterarbeiten kann.
+    damit Antigravity weiterarbeiten kann. Nimm alle wichtigen Infos aus dem Chat auf.
 9.  Schreibe jede neue Anfrage als Aufforderung mit 1-2 Zeilen in diese Datei.
     Fasse Doppeltes zusammen und frage nach, wenn sich Anfragen überschneiden.
 
