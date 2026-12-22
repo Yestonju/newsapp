@@ -18,14 +18,16 @@
     "bereich": "psychologie",
     "sprache": "en",
     "url": "https://www.psypost.org/feed/",
-    "ki": true
+    "ki": true,
+    "volltext": "feed"
   },
   {
     "name": "science.ORF.at",
     "bereich": "wissenschaft",
     "sprache": "de",
     "url": "https://rss.orf.at/science.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "Spektrum",
@@ -39,35 +41,40 @@
     "bereich": "wissenschaft",
     "sprache": "de",
     "url": "https://www.scinexx.de/feed/",
-    "ki": true
+    "ki": true,
+    "volltext": "feed"
   },
   {
     "name": "tagesschau Ausland",
     "bereich": "weltpolitik",
     "sprache": "de",
     "url": "https://www.tagesschau.de/ausland/index~rss2.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "ORF Österreich",
     "bereich": "inland",
     "sprache": "de",
     "url": "https://rss.orf.at/oesterreich.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "tagesschau Europa",
     "bereich": "europa",
     "sprache": "de",
     "url": "https://www.tagesschau.de/ausland/europa/index~rss2.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "tagesschau Wirtschaft",
     "bereich": "wirtschaft",
     "sprache": "de",
     "url": "https://www.tagesschau.de/wirtschaft/index~rss2.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "heise",
@@ -90,7 +97,8 @@
     "url": "https://www.nasa.gov/news-release/feed/",
     "ki": true,
     "lizenz": "meist gemeinfrei (USA)",
-    "lizenz_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+    "lizenz_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "volltext": "feed"
   },
   {
     "name": "Raumfahrer.net",
@@ -120,35 +128,40 @@
     "url": "https://www.carbonbrief.org/feed/",
     "ki": false,
     "lizenz": "CC BY-NC-ND 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/"
+    "lizenz_url": "https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    "volltext": "feed"
   },
   {
     "name": "tagesschau Klima",
     "bereich": "umwelt",
     "sprache": "de",
     "url": "https://www.tagesschau.de/wissen/klima/index~rss2.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "Legal Tribune Online",
     "bereich": "recht",
     "sprache": "de",
     "url": "https://www.lto.de/rss/feed.xml",
-    "ki": false
+    "ki": false,
+    "volltext": "seite"
   },
   {
     "name": "tagesschau Kultur",
     "bereich": "kultur",
     "sprache": "de",
     "url": "https://www.tagesschau.de/kultur/index~rss2.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "Sportschau",
     "bereich": "sport",
     "sprache": "de",
     "url": "https://www.sportschau.de/index~rss2.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "PLOS Medicine",
@@ -175,7 +188,8 @@
     "url": "https://globalvoices.org/feed/",
     "ki": true,
     "lizenz": "CC BY 3.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by/3.0/"
+    "lizenz_url": "https://creativecommons.org/licenses/by/3.0/",
+    "volltext": "feed"
   },
   {
     "name": "Our World in Data",
@@ -184,7 +198,8 @@
     "url": "https://ourworldindata.org/atom.xml",
     "ki": false,
     "lizenz": "CC BY 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
+    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
+    "volltext": "seite"
   },
   {
     "name": "Der Standard Panorama",
@@ -235,7 +250,8 @@
     "url": "https://ec.europa.eu/commission/presscorner/api/rss?language=de",
     "ki": true,
     "lizenz": "CC BY 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/"
+    "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
+    "volltext": "seite"
   },
   {
     "name": "Der Standard Inland",
@@ -252,7 +268,8 @@
     "url": "https://www.ecb.europa.eu/rss/press.html",
     "ki": true,
     "lizenz": "freie Nutzung mit Quellenangabe",
-    "lizenz_url": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html"
+    "lizenz_url": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+    "volltext": "seite"
   },
   {
     "name": "Der Standard Wirtschaft",
@@ -278,7 +295,8 @@
     "ki": true,
     "sprache_pruefen": true,
     "lizenz": "CC BY-SA 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "volltext": "feed"
   },
   {
     "name": "Der Standard Recht",
@@ -303,7 +321,8 @@
     "url": "https://theconversation.com/global/articles.atom",
     "ki": false,
     "lizenz": "CC BY-ND 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-nd/4.0/"
+    "lizenz_url": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "volltext": "feed"
   },
   {
     "name": "Deutscher Bildungsserver Neuigkeiten",

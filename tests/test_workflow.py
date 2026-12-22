@@ -22,10 +22,9 @@ class NewsWorkflow(unittest.TestCase):
         return treffer[0]
 
     def test_zeitplan_wiener_zeit(self):
-        paare = re.findall(r'- cron: "(\d+) (\d+) \* \* \*"\n +timezone: "Europe/Vienna"', self.kopf)
-        self.assertEqual([f"{h}:{m}" for m, h in paare], ["6:43", "7:28", "8:13", "12:43", "13:28", "14:13",
-                                                             "18:43", "19:28", "20:13"])
-        self.assertEqual(self.kopf.count("cron:"), 9)
+        plan = re.findall(r'- cron: "([^"]+)"\n +timezone: "Europe/Vienna"', self.kopf)
+        self.assertEqual(plan, ["17 * * * *", "47 0-7 * * *"])  # stündlich, weil GitHub Starts stark verspätet
+        self.assertEqual(self.kopf.count("cron:"), 2)
 
     def test_actions_nur_von_github_und_mit_sha(self):
         zeilen = re.findall(r"uses: (.+)", self.text)

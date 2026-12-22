@@ -5,24 +5,13 @@ name: News
 
 on:
   schedule:
-    # Je Ausgabe ein Start und zwei weitere Versuche, weil GitHub Starts auslassen kann. Nie zur vollen Stunde, dann ist GitHub am stärksten ausgelastet.
-    - cron: "43 6 * * *"
+    # Stündlich, weil GitHub Starts um 3 bis 6 Stunden verspätet oder auslässt (gemessen 17. bis 22.12.2026).
+    # Welche Ausgabe fällig ist, entscheidet die Ankunftszeit (fetcher/ausgabe.py, slot). Gibt es sie schon, endet
+    # der Lauf sofort. Nie zur vollen Stunde, dann ist GitHub am stärksten ausgelastet.
+    - cron: "17 * * * *"
       timezone: "Europe/Vienna"
-    - cron: "28 7 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "13 8 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "43 12 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "28 13 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "13 14 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "43 18 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "28 19 * * *"
-      timezone: "Europe/Vienna"
-    - cron: "13 20 * * *"
+    # Morgens dichter, damit die 8-Uhr-Ausgabe sicher vor 8 Uhr fertig ist.
+    - cron: "47 0-7 * * *"
       timezone: "Europe/Vienna"
   workflow_dispatch:
   # Nur veröffentlichen, ohne neue Ausgabe. Keine Schleife: Commits mit GITHUB_TOKEN starten keinen Lauf,

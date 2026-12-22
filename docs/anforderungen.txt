@@ -55,6 +55,11 @@ THEMEN-TAB
     auch wenn er englisch ist.
     Entferne Werbung überall.
 
+OFFLINE
+28. Speichere alles automatisch, sobald die App online geöffnet ist, damit man ohne mobile Daten lesen kann.
+29. Speichere auch die ganzen Artikel in der App, wo es erlaubt ist, damit "Original lesen" offline nicht nötig ist.
+    Private, nicht-kommerzielle Nutzung reicht dafür als Erlaubnis.
+
 NOTIZEN
 19. Baue an der Seite einen Notizen-Tab ein, in den man jederzeit Vorschläge und Kritik schreiben kann.
 20. Speichere die Notizen dauerhaft, ohne dass sie die App beeinflussen.

@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fetcher import ausgabe, auswahl
+from fetcher import ausgabe, auswahl, volltext
 from fetcher.feeds import Meldung, lade_alle, lade_quellen, pruefsumme
 from fetcher.texte import Text, frage_ollama, schreibe
 
@@ -190,9 +190,15 @@ def main(argv=None, *, jetzt=None, lade=None, frage=None, ordner=None, uhr=None)
     if not fertig["meldungen"]:
         print("Fehler: keine Meldung übrig, keine neue Ausgabe", file=sys.stderr)
         return 1
+    try:
+        anzahl_vt = volltext.ergaenze(fertig, quellen)
+    except Exception as e:
+        print(f"Volltexte übersprungen: {type(e).__name__}", file=sys.stderr)
+        anzahl_vt = sum(1 for m in fertig["meldungen"].values() if m.get("volltext"))
     ausgabe.speichere(fertig, ordner)
     print(f"Ausgabe {kennung}: {len(fertig['meldungen'])} Meldungen, "
           f"{sum(1 for t in texte.values() if t.ki)} mit KI-Überschrift")
+    print(f"Volltexte: {anzahl_vt} von {len(fertig['meldungen'])}")
     print("Je Bereich: " + ", ".join(f"{b} {len(ids)}" for b, ids in fertig["themen"].items()))
     return 0
 

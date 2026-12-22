@@ -13,10 +13,12 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
+
+from fetcher.volltext import bloecke, brauchbar, ist_apod, seite_erlaubt
 
 ZEITLIMIT = 20
 MAX_BYTES = 3_000_000
@@ -41,6 +43,8 @@ class Meldung:
     autor: str = ""  # leer, wenn der Feed keinen Namen nennt
     lizenz: str = ""  # Name und Adresse der Lizenz aus sources.json
     lizenz_url: str = ""
+    volltext: list = field(default_factory=list)
+    offline: bool = False  # ohne Netz lesbar (Volltext vorhanden oder von der Quellseite ladbar)
 
 
 def pruefsumme(m: Meldung) -> str:
@@ -142,6 +146,39 @@ def _text(eintrag) -> str:
     return ""
 
 
+def _ohne_ns(el: ET.Element) -> ET.Element:
+    """Kopiert ein XML-Element ohne Namensräume (für XHTML in Atom-content)."""
+    wurzel = ET.Element(_name(el.tag), {_name(a): v for a, v in el.attrib.items()})
+    wurzel.text = el.text
+    wurzel.tail = el.tail
+    stapel = [(el, wurzel)]
+    while stapel:
+        alt, neu = stapel.pop()
+        for kind in alt:
+            if not isinstance(kind.tag, str):
+                continue
+            kopie = ET.Element(_name(kind.tag), {_name(a): v for a, v in kind.attrib.items()})
+            kopie.text = kind.text
+            kopie.tail = kind.tail
+            neu.append(kopie)
+            stapel.append((kind, kopie))
+    return wurzel
+
+
+def _volltext_html(eintrag) -> str:
+    """Rohes HTML aus content:encoded oder Atom content. Bei type='xhtml' werden die Kindelemente serialisiert."""
+    for k in _kind(eintrag, "encoded", "content"):
+        if (k.get("type") or "").strip().lower() == "xhtml":
+            teile = [ET.tostring(_ohne_ns(c), encoding="unicode", method="html")
+                     for c in k if isinstance(c.tag, str)]
+            roh = "".join(teile).strip()
+        else:
+            roh = "".join(k.itertext()).strip()
+        if roh:
+            return roh
+    return ""
+
+
 _EMAIL = re.compile(r"[^\s<>()]+@[^\s<>()]+")
 _KEIN_NAME = {"admin", "administrator", "webmaster", "editor", "redaktion"}
 
@@ -227,6 +264,7 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
         if not titel or zeit is None or not url.lower().startswith("https://"):
             continue
         text = _text(e)
+        vt = brauchbar(bloecke(_volltext_html(e)), text) if quelle.get("volltext") == "feed" and not ist_apod(url) else []
         ergebnis.append(Meldung(
             id=hashlib.sha256(url.encode("utf-8")).hexdigest()[:12],
             bereich=quelle["bereich"],
@@ -241,6 +279,8 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
             autor=_autor(e),
             lizenz=lizenz,
             lizenz_url=lizenz_url,
+            volltext=vt,
+            offline=seite_erlaubt(url) if quelle.get("volltext") == "seite" else bool(vt),
         ))
     return ergebnis
 

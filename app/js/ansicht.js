@@ -1,30 +1,36 @@
 // Baut Titelseite und Themen. Texte aus Daten kommen nur über textContent in die Seite, Adressen nur über sichereUrl.
-import { ALLE, BEREICHE, bereichName, direktlinks, meldungenZu, quellenteile, sichereUrl } from './logik.js';
+import { ALLE, BEREICHE, bereichName, direktlinks, leseminuten, meldungenZu, quellenteile, sichereUrl } from './logik.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
+let artikelOeffner = () => {};
 
-function el(tag, klasse, text) {
-  const e = document.createElement(tag);
+/** Verbindet den Knopf "Ganzen Artikel lesen" mit dem Leser. */
+export function richteLeserEin(oeffne) {
+  artikelOeffner = oeffne;
+}
+
+function el(tag, klasse, text, dokument = document) {
+  const e = dokument.createElement(tag);
   if (klasse) e.className = klasse;
   if (text !== undefined) e.textContent = text;
   return e;
 }
 
-function icon(name) {
-  const svg = document.createElementNS(SVG, 'svg');
+function icon(name, dokument = document) {
+  const svg = dokument.createElementNS(SVG, 'svg');
   svg.setAttribute('class', 'i');
   svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG, 'use');
+  const use = dokument.createElementNS(SVG, 'use');
   use.setAttribute('href', `#i-${name}`);
   svg.append(use);
   return svg;
 }
 
-function externerLink(adresse, text) {
+function externerLink(adresse, text, dokument = document) {
   const url = sichereUrl(adresse);
   if (!url) return null;
-  const a = el('a', '', text);
+  const a = el('a', '', text, dokument);
   a.href = url;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
@@ -64,32 +70,70 @@ function messeTexte(bereich) {
   }
 }
 
-function quellzeile(m) {
-  const p = el('p', 'quelle');
-  quellenteile(m, new Date()).forEach((teil, i, alle) => {
-    const trenner = i < alle.length - 1 ? ', ' : '';
-    const link = teil.url ? externerLink(teil.url, teil.text) : null;
-    if (link) {
-      if (teil.original) link.setAttribute('aria-label', `Original lesen: ${m.titel}`);
-      p.append(link, trenner);
-    } else {
-      p.append(el('span', '', teil.text + trenner));
+function leseKnopf(m) {
+  const minuten = leseminuten(m.volltext);
+  const beschriftung = `Ganzen Artikel lesen, ${minuten}\u00a0Min.`;
+  const knopf = el('button', 'lesen-knopf', beschriftung);
+  knopf.type = 'button';
+  knopf.setAttribute('aria-label', `${beschriftung}: ${m.titel}`);
+  knopf.addEventListener('click', () => artikelOeffner(m, knopf));
+  return knopf;
+}
+
+function merkenKnopf(m, dokument) {
+  const nav = dokument.defaultView?.navigator ?? globalThis.navigator;
+  const url = sichereUrl(m.url);
+  if (m.volltext?.length || !url || typeof nav?.share !== 'function') return null;
+  const knopf = el('button', 'merken', 'Für offline merken', dokument);
+  knopf.type = 'button';
+  knopf.setAttribute('aria-label', `Für offline merken: ${m.titel}`);
+  knopf.addEventListener('click', async () => {
+    const ziel = sichereUrl(m.url);
+    if (!ziel) return;
+    try {
+      await nav.share({ title: m.titel, url: ziel });
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
     }
   });
+  return knopf;
+}
+
+export function quellzeile(m, { mitMerken = true, dokument = document } = {}) {
+  const p = el('p', 'quelle', undefined, dokument);
+  quellenteile(m, new Date()).forEach((teil, i, alle) => {
+    const trenner = i < alle.length - 1 ? ', ' : '';
+    const link = teil.url ? externerLink(teil.url, teil.text, dokument) : null;
+    if (link) {
+      if (teil.original) {
+        link.className = 'original-link';
+        link.setAttribute('aria-label', `Original lesen: ${m.titel}`);
+      }
+      p.append(link);
+      if (teil.original) p.append(el('span', 'netz-hinweis', ' (braucht Internet)', dokument));
+      if (trenner) p.append(trenner);
+    } else {
+      p.append(el('span', '', teil.text + trenner, dokument));
+    }
+  });
+  if (mitMerken) {
+    const merken = merkenKnopf(m, dokument);
+    if (merken) p.append(' ', merken);
+  }
   return p;
 }
 
-function ressort(m, mitIcon) {
-  const zeile = el('div', 'ressort');
-  if (mitIcon) zeile.append(icon(m.bereich));
-  zeile.append(el('span', '', bereichName(m.bereich)));
+export function ressort(m, mitIcon, dokument = document) {
+  const zeile = el('div', 'ressort', undefined, dokument);
+  if (mitIcon) zeile.append(icon(m.bereich, dokument));
+  zeile.append(el('span', '', bereichName(m.bereich), dokument));
   return zeile;
 }
 
 function inhalt(m, rang) {
   const titel = el(rang, '', m.titel);
   if (m.sprache === 'en' && !m.ki) titel.lang = 'en'; // unveränderte Überschrift ist noch englisch
-  return [titel, ...(m.text ? teaser(m) : []), quellzeile(m)];
+  return [titel, ...(m.text ? teaser(m) : []), ...(m.volltext?.length ? [leseKnopf(m)] : []), quellzeile(m)];
 }
 
 function artikel(m, rang, mitRessort = true) {
@@ -165,7 +209,10 @@ function zeigeDirektlinks(bereich) {
   $('direkt-liste').replaceChildren(...links.map((l) => {
     const a = externerLink(l.url, '');
     a.append(el('span', 'seite', l.name));
-    if (l.sprache === 'en') a.append(el('span', 'sprache', 'auf Englisch'));
+    const zusatz = el('span', 'zusatz');
+    if (l.sprache === 'en') zusatz.append(el('span', 'sprache', 'auf Englisch'));
+    zusatz.append(el('span', 'netz-hinweis', 'braucht Internet'));
+    a.append(zusatz);
     const li = el('li');
     li.append(a);
     return li;

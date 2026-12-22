@@ -99,7 +99,10 @@ class KiFeldTest(unittest.TestCase):
                 self.assertIs(self.ki(ki=wert), False)
 
     def test_neue_felder_stehen_am_ende(self):
-        self.assertEqual(list(Meldung.__dataclass_fields__)[-5:], ["ki", "max_anteil", "autor", "lizenz", "lizenz_url"])
+        self.assertEqual(
+            list(Meldung.__dataclass_fields__)[-7:],
+            ["ki", "max_anteil", "autor", "lizenz", "lizenz_url", "volltext", "offline"],
+        )
 
 
 def rss_autor(*tags):
@@ -208,6 +211,64 @@ class PruefsummeTest(unittest.TestCase):
         self.assertRegex(p("Drei Tote", "Text"), r"^[0-9a-f]{16}$")
         self.assertEqual(len({p("Drei Tote", "Text"), p("Zwölf Tote", "Text"), p("Drei Tote", "Text neu"),
                               p("Drei", "Tote Text")}), 4)
+
+    def test_volltext_aendert_pruefsumme_nicht(self):
+        m = lies_feed(rss_text("Titel", "Kurzer Text"), QUELLE)[0]
+        ohne = feeds.pruefsumme(m)
+        m.volltext = [["p", "Langer Artikeltext mit vielen Wörtern"]]
+        self.assertEqual(feeds.pruefsumme(m), ohne)
+
+
+class VolltextFeedTest(unittest.TestCase):
+    def _lang(self, n=140):
+        return " ".join(f"begriff{i}" for i in range(1, n + 1))
+
+    def test_rss_content_encoded_nur_bei_volltext_feed(self):
+        absatz = self._lang(140)
+        xml = (
+            '<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>'
+            "<title>T</title><link>https://e.org/1</link>"
+            "<description>Kurzer Anreisser</description>"
+            f"<content:encoded><![CDATA[<h2>Kopf</h2><p>{absatz}</p><aside><p>Werbung</p></aside>]]></content:encoded>"
+            "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>"
+        ).encode("utf-8")
+        (mit,) = lies_feed(xml, {**QUELLE, "volltext": "feed"})
+        (ohne,) = lies_feed(xml, QUELLE)
+        (seite,) = lies_feed(xml, {**QUELLE, "volltext": "seite"})
+        self.assertEqual(mit.volltext, [["h", "Kopf"], ["p", absatz]])
+        self.assertEqual(ohne.volltext, [])
+        self.assertEqual(seite.volltext, [])
+
+    def test_atom_content_html_und_xhtml(self):
+        absatz = self._lang(140)
+        html_atom = (
+            '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title><link href="https://e.org/1"/>'
+            "<summary>Kurze Zusammenfassung</summary>"
+            f'<content type="html">&lt;p&gt;{absatz}&lt;/p&gt;</content>'
+            "<updated>2026-12-15T09:30:00Z</updated></entry></feed>"
+        ).encode("utf-8")
+        xhtml_atom = (
+            '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>T</title><link href="https://e.org/2"/>'
+            "<summary>Kurze Zusammenfassung</summary>"
+            '<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">'
+            f"<h3>Abschnitt</h3><p><b>Start</b><br/>{absatz} &amp; Ende</p><nav><p>Menü</p></nav>"
+            "</div></content>"
+            "<updated>2026-12-15T09:30:00Z</updated></entry></feed>"
+        ).encode("utf-8")
+        (m1,) = lies_feed(html_atom, {**QUELLE, "volltext": "feed"})
+        (m2,) = lies_feed(xhtml_atom, {**QUELLE, "volltext": "feed"})
+        self.assertEqual(m1.volltext, [["p", absatz]])
+        self.assertEqual(m2.volltext, [["h", "Abschnitt"], ["p", f"Start {absatz} & Ende"]])
+
+    def test_zu_kurzer_feed_volltext_bleibt_leer(self):
+        xml = (
+            '<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>'
+            "<title>T</title><link>https://e.org/1</link><description>Kurz</description>"
+            "<content:encoded><![CDATA[<p>Auch zu kurz</p>]]></content:encoded>"
+            "<pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>"
+        ).encode("utf-8")
+        (m,) = lies_feed(xml, {**QUELLE, "volltext": "feed"})
+        self.assertEqual(m.volltext, [])
 
 
 class LizenzTest(unittest.TestCase):

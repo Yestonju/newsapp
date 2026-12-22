@@ -101,18 +101,36 @@ function gesteuert(dienst) {
   });
 }
 
-/** Speichert still, was noch fehlt: Schlüsseldatei, Index und die gezeigte Ausgabe, danach die übrigen Ausgaben.
- *  Die übrigen entfallen im Datensparmodus. Das Speichern selbst macht sw.js bei jedem Abruf. */
-export async function haltebereit(gezeigte, ausgaben, nav = globalThis.navigator) {
+/** Der Service Worker schreibt erst nach der Antwort in den Speicher. Höchstens 5 Sekunden darauf warten. */
+async function bisGespeichert(lager, adresse) {
+  for (let i = 0; i < 100 && !await lager.match(adresse); i++) await new Promise((ja) => { setTimeout(ja, 50); });
+}
+
+/** Speichert still, was noch fehlt: Schlüsseldatei, Index, neueste und gezeigte Ausgabe, danach die übrigen.
+ *  Die übrigen entfallen im Datensparmodus. Lädt weiter, wenn eine Datei scheitert, und endet erst, wenn alles durch ist. */
+export async function haltebereit(gezeigte, ausgaben, nav = globalThis.navigator, {
+  speicher = globalThis.caches,
+  holen = globalThis.fetch,
+  basis = globalThis.document?.baseURI,
+} = {}) {
   try {
-    if (!nav.serviceWorker || !await gesteuert(nav.serviceWorker)) return;
-    const uebrige = nav.connection?.saveData ? [] : ausgaben.filter((id) => id !== gezeigte);
-    const lager = await caches.open(DATEN_CACHE);
-    for (const name of ['schluessel', 'index', gezeigte, ...uebrige]) {
-      const adresse = `data/${name}.json`;
-      if (await lager.match(new URL(adresse, document.baseURI))) continue;
-      const antwort = await fetch(adresse, { cache: 'no-cache', credentials: 'omit', priority: 'low' });
-      await antwort.arrayBuffer();
+    if (!nav?.serviceWorker || !await gesteuert(nav.serviceWorker)) return false;
+    const liste = Array.isArray(ausgaben) ? ausgaben : [];
+    const kern = ['schluessel', 'index', liste[0], gezeigte].filter(Boolean);
+    const uebrige = nav.connection?.saveData ? [] : liste;
+    const reihenfolge = [...new Set([...kern, ...uebrige])];
+    const lager = await speicher.open(DATEN_CACHE);
+    for (const name of reihenfolge) {
+      try {
+        const adresse = `data/${name}.json`;
+        if (await lager.match(new URL(adresse, basis))) continue;
+        const antwort = await holen(adresse, { cache: 'no-cache', credentials: 'omit', priority: 'low' });
+        await antwort.arrayBuffer();
+        if (antwort.ok) await bisGespeichert(lager, new URL(adresse, basis));
+      } catch { /* die nächste versuchen */ }
     }
-  } catch { /* ohne Verbindung beim nächsten Öffnen */ }
+    return true;
+  } catch {
+    return false;
+  }
 }

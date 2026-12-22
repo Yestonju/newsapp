@@ -1,11 +1,12 @@
 // Ablauf der App: Schlüssel holen oder erfragen, Ausgaben laden, anzeigen.
 import { pruefeWort } from './krypto.js';
-import { ALLE, ausgabeName, istIosImBrowser, istVeraltet, neuesteAktion } from './logik.js';
+import { ALLE, ausgabeName, istIosImBrowser, istVeraltet, neuesteAktion, offlineStandText } from './logik.js';
 import { ladeAusgabe, ladeAusgaben, ladeSchluesselDatei, meldeHerkunft, oeffnePaket, passt } from './daten.js';
 import { liesSchluessel, merkeSchluessel } from './speicher.js';
 import { gespeicherteAusgaben, haltebereit, leseGespeichert, starteOffline, sucheNeueVersion } from './offline.js';
 import { baueNotizen, notizenSpeicher } from './notizen.js';
-import { baueFilter, richteReiterEin, zeigeInhalt, zeigeThema, zeigeTitelseite } from './ansicht.js';
+import { baueFilter, richteLeserEin, richteReiterEin, zeigeInhalt, zeigeThema, zeigeTitelseite } from './ansicht.js';
+import { istLeserOffen, oeffneArtikel } from './lesen.js';
 
 const $ = (id) => document.getElementById(id);
 const NEU_PRUEFEN_NACH = 5 * 60_000;
@@ -40,6 +41,42 @@ let beruehrt = false; // die Leserin hat seit dem Start etwas angetippt oder get
 let ausstehend = false; // ausgaben[0] ist neuer als die gezeigte und konnte noch nicht geladen werden
 let nachholUhr = null;
 let wartende = null; // neuere Ausgabe, die auf "Neue Ausgabe anzeigen" wartet
+let speichertOffline = false;
+let nochmalSpeichern = false;
+
+const hatServiceWorker = () => Boolean(navigator.serviceWorker);
+
+async function aktualisiereOfflineStand() {
+  const moeglich = hatServiceWorker();
+  const ids = moeglich ? await gespeicherteAusgaben() : [];
+  $('offline-stand').textContent = offlineStandText({ ids, moeglich });
+}
+
+async function halteAusgabenBereit() {
+  if (!gezeigt || !hatServiceWorker()) {
+    $('offline-stand').textContent = '';
+    return;
+  }
+  if (navigator.onLine === false) {
+    await aktualisiereOfflineStand();
+    return;
+  }
+  if (speichertOffline) {
+    nochmalSpeichern = true;
+    return;
+  }
+  speichertOffline = true;
+  try {
+    do {
+      nochmalSpeichern = false;
+      $('offline-stand').textContent = offlineStandText({ laedt: true, moeglich: true });
+      await haltebereit(gezeigt.id, ausgaben);
+    } while (nochmalSpeichern && navigator.onLine !== false && gezeigt);
+  } finally {
+    speichertOffline = false;
+  }
+  await aktualisiereOfflineStand();
+}
 
 function setzeHinweis(id, text) {
   $(id).textContent = text;
@@ -68,6 +105,7 @@ function zeigeMeldung([titel, text], nochmal = true) {
 function setzeOffline(istOffline) {
   offline = istOffline;
   $('offline').hidden = !istOffline;
+  document.body.classList.toggle('ist-offline', istOffline); // blendet die Hinweise an den Links ein
 }
 
 function fuelleAuswahl() {
@@ -119,7 +157,15 @@ async function oeffneAusgabe(id, { sonstGespeicherte = false } = {}) {
     const ausgabe = await ladeAusgabe(schluessel, id);
     if (nummer !== laufend) return;
     ersatz = null;
-    zeigeAusgabe(ausgabe);
+    // Von selbst geholt, während jemand liest: die Seite dahinter bleibt stehen, der Knopf bietet die neue an.
+    if (sonstGespeicherte && istLeserOffen() && gezeigt && gezeigt.id !== ausgabe.id) {
+      wartende = ausgabe;
+      $('neu').hidden = false;
+      fuelleAuswahl();
+      $('ausgaben').value = gezeigt.id;
+    } else {
+      zeigeAusgabe(ausgabe);
+    }
     setzeHinweis('lage', '');
   } catch (e) {
     const andere = sonstGespeicherte && e.code === 'KEINE_VERBINDUNG' ? await holeErsatz() : null;
@@ -138,12 +184,12 @@ async function oeffneAusgabe(id, { sonstGespeicherte = false } = {}) {
       return;
     }
   }
-  scrollTo(0, 0);
+  if (!istLeserOffen()) scrollTo(0, 0);
 }
 
 async function oeffneNeueste() {
   await oeffneAusgabe(ausgaben[0], { sonstGespeicherte: true });
-  if (gezeigt) haltebereit(gezeigt.id, ausgaben); // läuft nebenher
+  if (gezeigt) halteAusgabenBereit(); // läuft nebenher
 }
 
 /** Eine App am Home-Bildschirm bleibt oft tagelang offen. Beim Zurückkehren nach einer neueren Ausgabe sehen.
@@ -174,6 +220,7 @@ async function siehNach(sofort = false) {
     } else {
       fuelleAuswahl();
       $('ausgaben').value = gewaehlt;
+      halteAusgabenBereit();
     }
   } catch { /* beim nächsten Mal */ }
 }
@@ -264,6 +311,7 @@ async function zeigeGespeicherte(gespeichert) {
       imHintergrund = true;
       zeigeAusgabe(ausgabe);
       setzeHinweis('lage', '');
+      aktualisiereOfflineStand();
       return true;
     } catch { /* kaputter Eintrag: die nächste */ }
   }
@@ -307,7 +355,7 @@ async function pruefeImHintergrund() {
     imHintergrund = false;
     if (gezeigt) {
       pruefeAlter();
-      haltebereit(gezeigt.id, ausgaben); // läuft nebenher
+      halteAusgabenBereit(); // läuft nebenher
     }
   }
 }
@@ -351,6 +399,7 @@ async function holeNeueste(nummer, startId) {
     wartende = neue;
     $('neu').hidden = false;
   }
+  if (!imHintergrund) halteAusgabenBereit();
 }
 
 /** Der Knopf zeigt immer die neueste Ausgabe. Ist die wartende schon überholt, wird die neueste geladen. */
@@ -361,7 +410,8 @@ function zeigeWartende() {
     laufend++;
     ersatz = null;
     zeigeAusgabe(wartende);
-    scrollTo(0, 0);
+    if (!istLeserOffen()) scrollTo(0, 0);
+    halteAusgabenBereit();
     return;
   }
   wartende = null;
@@ -415,6 +465,7 @@ if (kannEntschluesseln()) {
     document.addEventListener(art, () => { beruehrt = true; }, { capture: true, passive: true });
   }
   richteReiterEin();
+  richteLeserEin(oeffneArtikel);
   baueFilter((gewaehlt) => {
     bereich = gewaehlt;
     return zeigeThema(gezeigt, bereich);
@@ -428,7 +479,9 @@ if (kannEntschluesseln()) {
   meldeHerkunft(setzeOffline);
   starteOffline({ beiOffline: (istOffline) => {
     setzeOffline(istOffline);
-    if (!istOffline) siehNach(true);
+    if (!istOffline) {
+      siehNach(true).then(() => { if (gezeigt) halteAusgabenBereit(); });
+    }
   } });
   starte();
 } else {

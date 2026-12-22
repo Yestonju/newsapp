@@ -383,6 +383,27 @@ class Protokoll(Basis):
         self.lauf([mel(1)])
         self.assertEqual(json.loads((self.ordner / "index.json").read_text(encoding="utf-8")), {"ausgaben": [SLOT]})
 
+    def test_volltext_ergaenze_und_zaehlzeile(self):
+        m1 = mel(1)
+        m1.volltext = [["p", " ".join(f"w{i}" for i in range(130))]]
+        m2 = mel(2, quelle="EZB")
+        seite = f"<main><p>{' '.join(f's{i}' for i in range(130))}</p></main>".encode("utf-8")
+        with mock.patch("fetcher.feeds.hole", return_value=seite):
+            self.assertEqual(self.lauf([m1, m2]), 0)
+        self.assertIn("Volltexte: 2 von 2", self.out)
+        a = self.ausgabe()
+        self.assertEqual(a["meldungen"][m1.id]["volltext"], m1.volltext)
+        self.assertEqual(a["meldungen"][m2.id]["volltext"], [["p", " ".join(f"s{i}" for i in range(130))]])
+
+    def test_volltext_fehler_stoppt_ausgabe_nicht(self):
+        m1 = mel(1)
+        m1.volltext = [["p", "Text"]]
+        with mock.patch("fetcher.volltext.ergaenze", side_effect=RuntimeError("kaputt " + GEHEIM)):
+            self.assertEqual(self.lauf([m1, mel(2)]), 0)
+        self.assertIn("Volltexte: 1 von 2", self.out)
+        self.assertNotIn(GEHEIM, self.out + self.err)
+        self.assertTrue((self.ordner / f"{SLOT}.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

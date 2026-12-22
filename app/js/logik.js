@@ -96,6 +96,24 @@ export function ausgabeName(id) {
   return `${tag}, ${teile.stunde} Uhr`;
 }
 
+/** "2026-12-21-20" ergibt "21. Dezember, 20 Uhr" (ohne Wochentag). */
+function ausgabeKurz(id) {
+  const teile = zerlegeKennung(id);
+  if (!teile) return '';
+  const tag = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(teile.tag);
+  return `${tag}, ${teile.stunde} Uhr`;
+}
+
+/** Ruhige Statuszeile für den Fuß, oder leer ohne Service Worker oder ohne gespeicherte Ausgaben. */
+export function offlineStandText({ ids = [], laedt = false, moeglich = true } = {}) {
+  if (!moeglich) return '';
+  if (laedt) return 'Ausgaben werden für offline gespeichert';
+  const gueltig = [...new Set((Array.isArray(ids) ? ids : []).filter(zerlegeKennung))].sort().reverse();
+  if (!gueltig.length) return '';
+  const zahl = gueltig.length === 1 ? '1 Ausgabe' : `${gueltig.length} Ausgaben`;
+  return `Offline gespeichert: ${zahl}, zuletzt ${ausgabeKurz(gueltig[0])}`;
+}
+
 /** Wählbare Ausgaben aus index.json: neueste zuerst, höchstens 7 Tage vor der neuesten. Null bei falscher Form. */
 export function ausgabenAus(index) {
   if (!Array.isArray(index?.ausgaben)) return null;
@@ -155,6 +173,31 @@ export function neuesteAktion({ gezeigtId, neuesteId, wartendeId = null, geladen
 
 const text = (wert) => (typeof wert === 'string' ? wert.trim() : '');
 const istObjekt = (wert) => wert !== null && typeof wert === 'object' && !Array.isArray(wert);
+const VOLLTEXT_ARTEN = new Set(['h', 'p', 'l', 'z']);
+
+function liesVolltext(roh) {
+  if (!Array.isArray(roh)) return [];
+  const bloecke = [];
+  for (const eintrag of roh) {
+    if (!Array.isArray(eintrag) || eintrag.length !== 2) continue;
+    const [art, inhalt] = eintrag;
+    if (!VOLLTEXT_ARTEN.has(art)) continue;
+    const sauber = text(inhalt);
+    if (sauber) bloecke.push([art, sauber]);
+  }
+  return bloecke;
+}
+
+/** Geschätzte Lesezeit in Minuten (200 Wörter pro Minute, mindestens 1). */
+export function leseminuten(volltext) {
+  if (!Array.isArray(volltext)) return 1;
+  let woerter = 0;
+  for (const eintrag of volltext) {
+    const inhalt = Array.isArray(eintrag) ? text(eintrag[1]) : '';
+    if (inhalt) woerter += inhalt.split(/\s+/).length;
+  }
+  return Math.max(1, Math.round(woerter / 200));
+}
 
 function liesMeldung(id, roh) {
   if (!istObjekt(roh) || !text(roh.titel) || !NAMEN.has(roh.bereich)) return null;
@@ -163,6 +206,7 @@ function liesMeldung(id, roh) {
     autor: text(roh.autor), lizenz: text(roh.lizenz), lizenzUrl: text(roh.lizenz_url),
     url: roh.url, zeit: roh.zeit, sprache: roh.sprache === 'en' ? 'en' : 'de', ki: roh.ki === true,
     wichtig: Number.isFinite(roh.wichtig) ? roh.wichtig : 0,
+    volltext: liesVolltext(roh.volltext),
   };
 }
 

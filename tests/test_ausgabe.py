@@ -33,13 +33,25 @@ def bau(eintraege):
     return baue("2026-12-16-08", auswahl, texte, JETZT), eintraege
 
 
+class OfflineVorrang(unittest.TestCase):
+    def test_lesbar_vor_zeit_aber_nach_wichtig_und_quellenzahl(self):
+        neu = mel(HAUPTBEREICHE[0], minuten=0)
+        alt = mel(HAUPTBEREICHE[0], minuten=60)
+        alt[0][0].offline = True
+        a, _ = bau([neu, alt])
+        self.assertEqual(a["themen"][HAUPTBEREICHE[0]], [alt[0][0].id, neu[0][0].id])
+        for vor in (mel(HAUPTBEREICHE[0], wichtig=4), mel(HAUPTBEREICHE[0], anzahl=2)):
+            a, _ = bau([alt, vor])
+            self.assertEqual(a["themen"][HAUPTBEREICHE[0]][0], vor[0][0].id)
+
+
 class SlotTest(unittest.TestCase):
     def test_slot(self):
         wien = timezone(timedelta(hours=1))
         for std, minu, erwartet in ((6, 43, "2026-12-16-08"), (12, 43, "2026-12-16-14"), (18, 43, "2026-12-16-20"),
                                     (0, 30, "2026-12-15-20"), (4, 59, "2026-12-15-20"), (5, 0, "2026-12-16-08"),
-                                    (10, 59, "2026-12-16-08"), (11, 0, "2026-12-16-14"), (16, 59, "2026-12-16-14"),
-                                    (17, 0, "2026-12-16-20"), (23, 59, "2026-12-16-20")):
+                                    (11, 59, "2026-12-16-08"), (12, 0, "2026-12-16-14"), (17, 59, "2026-12-16-14"),
+                                    (18, 0, "2026-12-16-20"), (23, 59, "2026-12-16-20")):
             self.assertEqual(slot(datetime(2026, 12, 16, std, minu, tzinfo=wien)), erwartet, (std, minu))
 
     def test_utc_eingabe(self):
@@ -140,8 +152,15 @@ class Baue(unittest.TestCase):
         self.assertEqual(a["meldungen"][m.id], {
             "bereich": "medizin", "titel": m.titel, "text": m.text, "quelle": "Q", "url": m.url,
             "zeit": "2026-12-16T05:00:00+00:00", "sprache": "de", "ki": False, "wichtig": 4,
-            "bewertet": False, "autor": "", "lizenz": "", "lizenz_url": "", "pruefsumme": pruefsumme(m),
+            "bewertet": False, "autor": "", "lizenz": "", "lizenz_url": "", "volltext": [],
+            "pruefsumme": pruefsumme(m),
         })
+
+    def test_volltext_wird_uebernommen(self):
+        e = mel("medizin")
+        e[0][0].volltext = [["h", "Abschnitt"], ["p", "Langer Text"]]
+        a, _ = bau([e])
+        self.assertEqual(a["meldungen"][e[0][0].id]["volltext"], [["h", "Abschnitt"], ["p", "Langer Text"]])
 
     def test_pruefsumme_nur_bei_quellen_mit_ki(self):
         e = mel("medizin")

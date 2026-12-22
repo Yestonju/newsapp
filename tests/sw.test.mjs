@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DATEN_CACHE, gespeicherteAusgaben, leseGespeichert } from '../app/js/offline.js';
+import { DATEN_CACHE, gespeicherteAusgaben, haltebereit, leseGespeichert } from '../app/js/offline.js';
 import sw from '../app/sw.js';
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,6 +142,46 @@ test('leseGespeichert: liest aus dem Gerätespeicher, fehlend oder kaputt ergibt
   assert.equal(await leseGespeichert('index', speicher, ORDNER), null);
   assert.equal(await leseGespeichert('2026-12-16-08', speicher, ORDNER), null);
   assert.equal(await leseGespeichert('index', undefined, ORDNER), null);
+});
+
+test('haltebereit: lädt neueste Ausgabe zuerst, macht bei Fehlern weiter und wartet bis zum Ende', async () => {
+  const geladen = [];
+  const gespeichert = new Set([`${ORDNER}data/schluessel.json`, `${ORDNER}data/index.json`]);
+  const speicher = {
+    open: async (name) => {
+      assert.equal(name, DATEN_CACHE);
+      return { match: async (url) => (gespeichert.has(url.href) ? {} : undefined) };
+    },
+  };
+  const holen = async (adresse) => {
+    geladen.push(adresse);
+    if (adresse === 'data/2026-12-21-14.json') throw new Error('netz weg');
+    return { arrayBuffer: async () => new ArrayBuffer(0) };
+  };
+  const nav = { serviceWorker: { controller: {} } };
+  const ok = await haltebereit('2026-12-21-08', ['2026-12-21-20', '2026-12-21-14', '2026-12-21-08'], nav, {
+    speicher, holen, basis: ORDNER,
+  });
+  assert.equal(ok, true);
+  assert.deepEqual(geladen, [
+    'data/2026-12-21-20.json',
+    'data/2026-12-21-08.json',
+    'data/2026-12-21-14.json',
+  ]);
+  assert.equal(await haltebereit('2026-12-21-20', ['2026-12-21-20'], {}, { speicher, holen, basis: ORDNER }), false);
+});
+
+test('haltebereit: wartet, bis der Service Worker die Datei wirklich gespeichert hat', async () => {
+  // Der Service Worker schreibt erst nach der Antwort in den Speicher, die Fußzeile zählt danach nach.
+  const gespeichert = new Set();
+  const speicher = { open: async () => ({ match: async (url) => (gespeichert.has(url.href) ? {} : undefined) }) };
+  const holen = async (adresse) => {
+    setTimeout(() => gespeichert.add(new URL(adresse, ORDNER).href), 120);
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+  };
+  await haltebereit('2026-12-21-20', ['2026-12-21-20'], { serviceWorker: { controller: {} } },
+    { speicher, holen, basis: ORDNER });
+  assert.equal(gespeichert.size, 3);
 });
 
 test('Manifest: relative Adressen, Symbole vorhanden', () => {

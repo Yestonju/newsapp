@@ -31,11 +31,14 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 6. Die App lädt beim Öffnen die neueste Ausgabe und behält sie für offline.
 
 ### Zeitplan [Vorschlag]
-| Ausgabe | 1. Start | 2. Versuch | 3. Versuch |
-|---|---|---|---|
-| 8 Uhr | 6:43 | 7:28 | 8:13 |
-| 14 Uhr | 12:43 | 13:28 | 14:13 |
-| 20 Uhr | 18:43 | 19:28 | 20:13 |
+GitHub verspätet Starts um 3 bis 6 Stunden. Deshalb gibt es stündlich einen Start, nachts und morgens zwei.
+Die Ankunftszeit entscheidet, welche Ausgabe fällig ist:
+
+| Ausgabe | wird gebaut vom ersten Start, der ankommt zwischen |
+|---|---|
+| 8 Uhr | 5:00 und 11:59 |
+| 14 Uhr | 12:00 und 17:59 |
+| 20 Uhr | 18:00 und 4:59 |
 
 - Keine Starts zur vollen Stunde, weil GitHub dann am stärksten ausgelastet ist.
 - Es läuft immer nur ein Abruf. Weitere Versuche enden sofort, wenn die Ausgabe schon existiert.
@@ -52,6 +55,14 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 ### Themen
 18 Bereiche mit je bis zu 8 Meldungen **[Vorschlag]**, Filter per Knopf mit Icon.
 Am Handy sind zuerst 6 Bereiche und "Alle" sichtbar, der Rest über "Mehr Bereiche".
+
+### Ganze Artikel offline
+- Erlaubt es die Quelle, liegt der ganze Artikeltext verschlüsselt in der Ausgabe und öffnet sich in der App, auch
+  ohne Internet. Feld `volltext` in `sources.json`: `feed` (Text steht im Feed) oder `seite` (freie Lizenz, Text von
+  der Seite). Der Text ist unverändert, Bilder und Tabellen fehlen.
+- Bei allen anderen Quellen gibt es "Für offline merken": Das Teilen-Menü legt den Artikel in die Leseliste des
+  iPhones. Das ist eine Kopie, die man selbst auf dem eigenen Gerät macht.
+- Unten in der App steht, wie viele Ausgaben im Gerät gespeichert sind.
 
 ### Direkt lesen
 Am Ende des Themen-Tabs steht eine Liste mit Links zu Zeitungen, die nicht eingelesen werden dürfen.

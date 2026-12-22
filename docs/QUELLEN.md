@@ -12,7 +12,7 @@ Das ist eine Recherche-Notiz. Es ist keine Rechtsberatung.
 - Die App zeigt den Teaser-Text des Feeds unverändert, dazu Quellenname und Link zum Original.
 - Ein lokales KI-Modell darf nur drei Dinge. Es ersetzt eine werbliche Überschrift durch eine sachliche. Es übersetzt englische Überschriften ins Deutsche. Es bewertet die Wichtigkeit und erkennt Werbung.
 - Quellen mit `"ki": false` haben keine KI-Verarbeitung. Überschrift und Teaser stehen genau wie im Feed. Einfache Wortregeln dürfen ganze Meldungen überspringen.
-- Keine Volltexte, keine Bilder, kein KI-Training. Die App zeigt Ausgaben der letzten 7 Tage. Ältere Ausgaben werden aus der App gelöscht.
+- Volltexte nur, wenn die Quelle sie im Feed mitliefert oder frei lizenziert (Feld `volltext`, siehe unten). Keine Bilder, kein KI-Training. Die App zeigt Ausgaben der letzten 7 Tage. Ältere Ausgaben werden aus der App gelöscht.
 - Die 7 Tage gelten nur für die App. Die Ausgaben werden verschlüsselt in das öffentliche Git-Repository geschrieben. Alte Ausgaben bleiben dort im Git-Verlauf, weiterhin verschlüsselt. Wer das Zugangswort kennt, kann sie auch später noch lesen.
 
 ## Bewertung
@@ -140,3 +140,30 @@ Datum der Prüfung bei allen: 16.12.2026. Alle Feeds luden mit `lade_alle`. Zahl
 6. geschichte, ernaehrung: wenige Meldungen. Siehe Zusammenfassung.
 
 Entschieden und kein offener Punkt mehr: EU-Kommission Presseraum. Der Beschluss der Kommission über die Weiterverwendung gilt laut Leitfaden für Dokumente, die die Kommission erstellt hat. Dazu zählen Pressemitteilungen. Das ist eine Schlussfolgerung, keine eigene Rechtsseite des Presseraums. Der Auftraggeber hat sie akzeptiert.
+
+## Ganze Artikel (Feld `volltext`)
+
+Stand 22.12.2026. Der Text wird unverändert und verschlüsselt gespeichert und nur in der App gezeigt.
+
+| Quelle | Woher | Warum |
+|---|---|---|
+| Global Voices, Verfassungsblog | Feed | CC BY und CC BY-SA |
+| The Conversation, Carbon Brief | Feed | CC BY-ND und CC BY-NC-ND: vollständig und unverändert |
+| NASA | Feed | meist gemeinfrei |
+| PsyPost, scinexx | Feed | Der Anbieter liefert den ganzen Text im Feed. Bedingungen "unklar", gleiche Bewertung wie beim Anreißer |
+| Our World in Data | Seite | CC BY |
+| EZB, EU-Kommission | Seite | Weiterverwendung mit Quellenangabe |
+| tagesschau (5 Feeds), Sportschau | Seite | "nur für den privaten, nicht-kommerziellen Gebrauch gestattet". Das Verbot automatischer Kopien in robots.txt gilt nur für KI-Training. Die KI bekommt den Artikeltext nie |
+| ORF Österreich, science.ORF.at | Seite | Feeds frei für nicht-kommerzielle Zwecke, robots.txt sperrt die Seiten nicht. Die Erlaubnis nennt ausdrücklich nur die Feeds, daher Restrisiko |
+| Legal Tribune Online | Seite | "ausschließlich eigene, nicht kommerzielle Zwecke des Nutzers", unverändert |
+
+Der Auftraggeber hat am 22.12.2026 entschieden, dass die App als private Kopie auch diese Seiten einliest. Von den
+Seiten wird nur Beiwerk entfernt (Schlagwörter, Verweise, "Anzeige"), nie Artikeltext. Höchstens 2 Abrufe zugleich je Anbieter.
+
+Nicht dabei:
+- Raumfahrer.net liefert den Text im Feed, untersagt aber "Einspeicherung" ohne Zustimmung.
+- EFSA lehnt automatische Abrufe der Seiten ab (HTTP 429).
+- Public Domain Review: Die Lizenz wechselt je Beitrag.
+- Der Standard, Golem und Ärzteblatt verbieten automatische Programme ohne Erlaubnis.
+- klimareporter verlangt vorher eine Zustimmung, erteilt sie nicht-kommerziellen Projekten aber "gern". Eine Anfrage lohnt sich.
+- Alle übrigen Quellen liefern nur Anreißer. Für sie gibt es in der App "Für offline merken".

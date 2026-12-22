@@ -25,7 +25,7 @@ _DATEI = re.compile(r"^(\d{4}-\d{2}-\d{2})-(08|14|20)\.json$")
 
 
 def slot(jetzt: datetime) -> str:
-    """Ausgabe-Kennung in Wiener Zeit: 05:00-10:59 -08, 11:00-16:59 -14, sonst -20 (nach Mitternacht Vortag)."""
+    """Ausgabe-Kennung in Wiener Zeit: 05:00-11:59 -08, 12:00-17:59 -14, sonst -20 (nach Mitternacht Vortag)."""
     if jetzt.tzinfo is None:
         raise ValueError("jetzt braucht eine Zeitzone")
     lokal = jetzt.astimezone(WIEN)
@@ -33,14 +33,14 @@ def slot(jetzt: datetime) -> str:
     tag = lokal.date()
     if h < 5:
         tag -= timedelta(days=1)
-    nr = "08" if 5 <= h < 11 else "14" if 11 <= h < 17 else "20"
+    nr = "08" if 5 <= h < 12 else "14" if 12 <= h < 18 else "20"
     return f"{tag.isoformat()}-{nr}"
 
 
 def _schluessel(eintrag):
-    """Sortierschlüssel: wichtig, Quellenzahl, Zeit (je absteigend). eintrag = (Meldung, Anzahl, Text)."""
+    """Sortierschlüssel: wichtig, Quellenzahl, offline lesbar, Zeit (je absteigend). eintrag = (Meldung, Anzahl, Text)."""
     m, n, t = eintrag
-    return (-t.wichtig, -n, -m.zeit.timestamp())
+    return (-t.wichtig, -n, not m.offline, -m.zeit.timestamp())
 
 
 def _host(m: Meldung) -> str:
@@ -117,6 +117,7 @@ def baue(slot_id: str, auswahl: dict, texte: dict[str, Text], jetzt: datetime | 
                     "zeit": m.zeit.astimezone(timezone.utc).isoformat(), "sprache": m.sprache, "ki": t.ki,
                     "wichtig": t.wichtig, "bewertet": t.bewertet,
                     "autor": m.autor, "lizenz": m.lizenz, "lizenz_url": m.lizenz_url,
+                    "volltext": list(m.volltext),
                     "pruefsumme": pruefsumme(m) if m.ki else "",  # für die Wiederverwendung in main.py
                 }
     return {"id": slot_id, "erstellt": jetzt.astimezone(WIEN).isoformat(timespec="seconds"),

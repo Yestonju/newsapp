@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ALLE, BEREICHE, DIREKTLINKS, HAUPTBEREICHE, ausgabeName, ausgabenAus, bereichName, datumText, direktlinks,
-  istIosImBrowser, istVeraltet, meldungenZu, neuesteAktion, ordneAusgabe, quellenName, quellenteile, sichereUrl } from '../app/js/logik.js';
+  istIosImBrowser, istVeraltet, leseminuten, meldungenZu, neuesteAktion, offlineStandText, ordneAusgabe, quellenName,
+  quellenteile, sichereUrl } from '../app/js/logik.js';
 
 const ID = '2026-12-16-08';
 const meldung = (mehr = {}) => ({ bereich: 'medizin', titel: 'Titel', text: 'Text', quelle: 'Quelle',
@@ -228,5 +229,87 @@ describe('neuesteAktion', () => {
   test('nach dem Laden: wechseln nur wenn unberührt, sonst Knopf', () => {
     assert.equal(neuesteAktion({ ...a, geladen: true, unberuehrt: true }), 'wechseln');
     assert.equal(neuesteAktion({ ...a, geladen: true }), 'knopf');
+  });
+});
+
+describe('volltext', () => {
+  const lies = (mehr) => ordneAusgabe(ausgabe({ titelseite: { oben: ['a'] }, meldungen: { a: meldung(mehr) } }), ID).oben[0];
+
+  test('behält nur gültige Paare mit bekannter Art und nicht leerem Text', () => {
+    const m = lies({
+      volltext: [
+        ['h', '  Abschnitt  '],
+        ['p', 'Erster Absatz.'],
+        ['l', 'Punkt eins'],
+        ['z', 'Ein Zitat.'],
+        ['x', 'Unbekannte Art'],
+        ['p', '   '],
+        ['p', 42],
+        ['p'],
+        ['p', 'zu', 'lang'],
+        null,
+        'kein Paar',
+      ],
+    });
+    assert.deepEqual(m.volltext, [
+      ['h', 'Abschnitt'],
+      ['p', 'Erster Absatz.'],
+      ['l', 'Punkt eins'],
+      ['z', 'Ein Zitat.'],
+    ]);
+  });
+
+  test('fehlendes oder falsches Feld ergibt eine leere Liste (ältere Ausgaben)', () => {
+    for (const wert of [undefined, null, 'Text', {}, 5, [['x', 'weg'], ['p', '']]]) {
+      assert.deepEqual(lies({ volltext: wert }).volltext, []);
+    }
+  });
+});
+
+describe('leseminuten', () => {
+  const woerter = (n) => Array.from({ length: n }, (_, i) => `wort${i}`).join(' ');
+
+  test('200 Wörter pro Minute, mindestens 1', () => {
+    assert.equal(leseminuten([]), 1);
+    assert.equal(leseminuten([['p', 'Kurzer Satz.']]), 1);
+    assert.equal(leseminuten([['p', woerter(200)]]), 1);
+    assert.equal(leseminuten([['p', woerter(299)]]), 1);
+    assert.equal(leseminuten([['p', woerter(300)]]), 2);
+    assert.equal(leseminuten([['h', woerter(100)], ['p', woerter(900)], ['l', woerter(150)], ['z', woerter(50)]]), 6);
+  });
+
+  test('ungültige Eingaben ergeben 1', () => {
+    assert.equal(leseminuten(null), 1);
+    assert.equal(leseminuten([null, ['p', '']]), 1);
+  });
+});
+
+describe('offlineStandText', () => {
+  test('während des Speicherns', () => {
+    assert.equal(offlineStandText({ laedt: true, moeglich: true }), 'Ausgaben werden für offline gespeichert');
+  });
+
+  test('nach dem Speichern: Einzahl, Mehrzahl und neuestes Datum ohne Wochentag', () => {
+    assert.equal(
+      offlineStandText({ ids: ['2026-12-21-08'] }),
+      'Offline gespeichert: 1 Ausgabe, zuletzt 21. Dezember, 8 Uhr',
+    );
+    const zwoelf = [
+      '2026-12-18-08', '2026-12-18-14', '2026-12-18-20',
+      '2026-12-19-08', '2026-12-19-14', '2026-12-19-20',
+      '2026-12-20-08', '2026-12-20-14', '2026-12-20-20',
+      '2026-12-21-08', '2026-12-21-14', '2026-12-21-20',
+    ];
+    assert.equal(
+      offlineStandText({ ids: zwoelf }),
+      'Offline gespeichert: 12 Ausgaben, zuletzt 21. Dezember, 20 Uhr',
+    );
+  });
+
+  test('ohne Service Worker oder ohne gültige Ausgaben leer', () => {
+    assert.equal(offlineStandText({ ids: ['2026-12-21-20'], moeglich: false }), '');
+    assert.equal(offlineStandText({ laedt: true, moeglich: false }), '');
+    assert.equal(offlineStandText({ ids: [] }), '');
+    assert.equal(offlineStandText({ ids: ['kaputt', null] }), '');
   });
 });

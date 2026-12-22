@@ -1,6 +1,6 @@
 # Handoff: Dreiblatt
 
-Stand: 17.12.2026, etwa 9:45 Uhr (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
+Stand: 22.12.2026 (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
 Sie ist öffentlich: keine Namen, privaten E-Mails, Zugangswörter oder Angaben zur Zielperson eintragen.
 
 ## 1. Ziel
@@ -21,28 +21,30 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 | 17.12., 6:43 und 7:28 | automatische Starts | **von GitHub ausgelassen**, kein Lauf entstanden |
 | 17.12., 8:49 | Ausgabe 8 Uhr, Start von Hand | gebaut (40 Minuten), Veröffentlichen scheiterte, danach nachgeholt, online |
 
-Seit dem 17.12. gibt es drei Startversuche je Ausgabe und einen zweiten Versuch beim Veröffentlichen.
-Beides ist im echten Betrieb noch nicht bewiesen.
+**17. bis 22.12.:** GitHub startete alle Läufe 3 bis 6 Stunden zu spät. 14 und 20 Uhr erschienen täglich, die 8-Uhr-Ausgabe
+seit dem 17.12. nie. Deshalb seit 22.12. stündliche Starts und neue Grenzen (siehe unten).
+
+**Neu am 22.12.: ganze Artikel offline.** Feld `volltext` in `sources.json`, `fetcher/volltext.py`, Leseansicht
+`app/js/lesen.js`, "Für offline merken" über das Teilen-Menü, Speicherstand im Fuß der App.
+Die Nutzerin mag App und Design. Sie hat oft keine mobilen Daten, Offline-Lesen ist ihr wichtigster Wunsch.
 
 Tests beim letzten Commit: Python und Node ohne Fehler.
 
 ## 3. Nächste Schritte
-1. **Automatischen Start prüfen:** 12:43, 13:28 oder 14:13 Uhr. Abfrage ohne Anmeldung:
-   `https://api.github.com/repos/Yestonju/newsapp/actions/runs?event=schedule` (bisher 0 Läufe).
+1. **Prüfen, ob die 8-Uhr-Ausgabe jetzt täglich vor 8 Uhr erscheint.** Abfrage ohne Anmeldung:
+   `https://api.github.com/repos/Yestonju/newsapp/actions/runs?event=schedule`.
 2. **Fallen Starts weiter aus:** dem Auftraggeber andere Auslöser zeigen und ihn entscheiden lassen. Möglich sind die
    Windows-Aufgabenplanung (nur wenn der PC läuft) oder ein externer Cron-Dienst, der `workflow_dispatch` aufruft.
    Beide brauchen ein GitHub-Token. Ein Token nie in den Chat oder ins Repo schreiben.
 3. **iPhone-Test durch den Auftraggeber:** Start über das Icon ohne Safari-Leiste; Zugangswort nur einmal nötig;
    Notiz bleibt nach dem Schließen; Ausgabe im Flugmodus lesbar; Tastatur verdeckt "Alles kopieren" nicht.
    Er schrieb einmal nur "failed". Gemeint war sehr wahrscheinlich der rote Lauf, nicht das iPhone.
-4. **3 Tage beobachten:** alle 9 Ausgaben ohne Eingriff.
+4. **3 Tage beobachten:** alle 9 Ausgaben ohne Eingriff, dazu die Zeile "Volltexte: x von y" im Protokoll.
 5. Danach die Notizen aus der App als Feedback auswerten, wenn der Auftraggeber sie schickt.
 
 ### Ausgabe von Hand nachholen
 GitHub, Actions, "News", "Run workflow", Zweig `main`. Der Auftraggeber muss dafür angemeldet sein.
-Die Uhrzeit bestimmt die Ausgabe: 5:00 bis 10:59 ist 8 Uhr, 11:00 bis 16:59 ist 14 Uhr, 17:00 bis 4:59 ist 20 Uhr.
-Nicht zwischen 11:00 und 12:43 oder 17:00 und 18:43 starten, sonst entsteht die nächste Ausgabe zu früh und der
-reguläre Start überspringt sie. Dauer etwa 45 Minuten.
+Die Uhrzeit bestimmt die Ausgabe: 5:00 bis 11:59 ist 8 Uhr, 12:00 bis 17:59 ist 14 Uhr, 18:00 bis 4:59 ist 20 Uhr. Dauer etwa 45 Minuten.
 
 ## 4. Entscheidungen des Auftraggebers
 - Web-App mit GitHub, **0 € Kosten**, das iPhone braucht keinen laufenden PC.
@@ -56,6 +58,7 @@ reguläre Start überspringt sie. Dauer etwa 45 Minuten.
 - Der Standard: Die Drittel-Grenze gilt für Titelseite und ganze Ausgabe, **nicht** je Bereich.
 - Notizen nur auf dem Gerät, mit "Alles kopieren". Sie beeinflussen die App nicht.
 - `HANDOFF.md` statt `NOTES.md`. Jede neue Anfrage als Aufforderung mit 1-2 Zeilen in `docs/anforderungen.txt`.
+- **Antigravity (`agy`) nur, wenn er es in der Aufgabe ausdrücklich verlangt.** Sonst Sonnet-5.6-Subagenten.
 - Bauen mit Subagenten, aber gut verteilt: parallel, wo Dateien getrennt sind. Kleine Korrekturen mit Tests selbst
   prüfen, einen zweiten Prüfer nur bei Sicherheit, Quellenrechten und Datenverlust.
 - Hochladen von Code und Planung ins öffentliche Repo ist erlaubt. Lesbare News nie.
@@ -77,7 +80,8 @@ entsteht die Ausgabe ohne sie: Dann fehlen die meisten englischen Meldungen, vor
 ### Wichtige Werte
 | Wert | Wo |
 |---|---|
-| Startzeiten 6:43, 7:28, 8:13 / 12:43, 13:28, 14:13 / 18:43, 19:28, 20:13 | `news.yml`, geprüft in `tests/test_workflow.py` |
+| Starts jede Stunde um :17, dazu 0 bis 7 Uhr um :47. Ist die Ausgabe da, endet der Lauf nach etwa 1 Minute | `news.yml`, geprüft in `tests/test_workflow.py` |
+| Ganzer Artikel ab 120 Wörtern, höchstens 80.000 Zeichen, 90 Seiten, 5 Minuten | `fetcher/volltext.py` |
 | Modell `gemma4:12b`, KI-Zeit 50 Minuten (`NEWS_MAX_MINUTEN`), Bau-Job 90 Minuten | `news.yml` |
 | 300 Sekunden je KI-Aufruf | `fetcher/texte.py` |
 | höchstens 60 KI-Aufrufe, nach 3 Fehlern in Folge ohne KI weiter | `fetcher/main.py` |
@@ -145,6 +149,8 @@ Diese Punkte hat der Auftraggeber nicht selbst festgelegt. Er kann sie ändern.
 - **Testdaten** im Repo nur aus freien oder selbst geschriebenen Texten, mit Autor und Lizenz.
 
 ## 9. Bekannte Grenzen
+- Das iPhone lädt Web-Apps nicht im Hintergrund. Die App muss einmal mit Internet geöffnet werden, dann speichert sie.
+- Etwa 40 % der Meldungen haben den ganzen Artikel. Bilder, Tabellen und Videos fehlen darin.
 - GitHub kann Starts verzögern oder auslassen und schaltet Zeitpläne nach 60 Tagen ohne Aktivität ab. Ob die
   `news:`-Commits als Aktivität zählen, sagt GitHub nicht eindeutig.
 - Nichts ist bisher bestätigt auf einem echten iPhone oder in Safari getestet.
@@ -194,8 +200,9 @@ Dann http://127.0.0.1:8792/newsapp/ öffnen.
 | `fetcher/feeds.py` | Feeds lesen, Sprache, Autor, Lizenz |
 | `fetcher/auswahl.py`, `fetcher/ausgabe.py` | Auswahl und Aufbau der Ausgabe |
 | `fetcher/texte.py` | KI-Anweisung, Prüfung von Zahlen und reißerischen Titeln |
+| `fetcher/volltext.py` | ganze Artikel aus Feed oder Seite, Beiwerk entfernen |
 | `fetcher/main.py`, `fetcher/krypto.mjs` | Ablauf, Verschlüsselung |
 | `app/js/app.js`, `daten.js`, `speicher.js` | Start, Laden, Schlüssel im Gerät |
-| `app/js/ansicht.js`, `logik.js`, `notizen.js` | Anzeige, reine Funktionen, Notizen |
+| `app/js/ansicht.js`, `lesen.js`, `logik.js`, `notizen.js` | Anzeige, Leseansicht, reine Funktionen, Notizen |
 | `app/sw.js`, `app/js/offline.js` | Offline-Funktion |
 | `.github/workflows/news.yml`, `modelltest.yml` | täglicher Betrieb, Modellvergleich |
