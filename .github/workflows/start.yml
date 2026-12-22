@@ -1,0 +1,23 @@
+# Startet eine Ausgabe sofort, ohne den unzuverlässigen Zeitplan von GitHub: Wer den Zweig "start" hochlädt
+# (werkzeuge/ausgabe-starten.ps1), löst hier den Ablauf "News" auf main aus. Welche Ausgabe entsteht, entscheidet die Uhrzeit.
+name: Start
+
+on:
+  push:
+    branches: [start]
+
+permissions: {}
+
+jobs:
+  ausloesen:
+    name: News auslösen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write  # nur um news.yml zu starten
+    steps:
+      - name: News auf main starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run news.yml --ref main

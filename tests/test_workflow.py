@@ -86,5 +86,16 @@ class NewsWorkflow(unittest.TestCase):
         self.assertNotIn("always()", self.text)
 
 
+class StartWorkflow(unittest.TestCase):
+    def test_startet_nur_news_mit_wenig_rechten(self):
+        text = DATEI.with_name("start.yml").read_text(encoding="utf-8")
+        self.assertIn("branches: [start]", text)
+        self.assertIn("\npermissions: {}\n", text)
+        self.assertEqual(re.findall(r"^      (\w+: write)", text, re.M), ["actions: write"])
+        self.assertIn("gh workflow run news.yml --ref main", text)
+        self.assertNotIn("uses:", text)
+        self.assertNotIn("secrets.", text)
+
+
 if __name__ == "__main__":
     unittest.main()
