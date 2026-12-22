@@ -77,7 +77,7 @@ höchstens eine Frage am Ende mit klarer Empfehlung. Probleme offen sagen.
 1. `news.yml` startet (Zeitplan oder Hand). Gibt es die Ausgabe schon, endet der Bau sofort.
 2. `node fetcher/krypto.mjs entschluesseln`: frühere Ausgaben aus `app/data/` nach `ausgabe/` (lesbar, in `.gitignore`).
 3. Ollama lädt `gemma4:12b` (aus dem Cache, 8 GB).
-4. `python -m fetcher.main`: 41 Feeds lesen, filtern, Doppeltes entfernen, KI-Überschriften, Ausgabe bauen.
+4. `python -m fetcher.main`: 57 Feeds lesen, filtern, Doppeltes entfernen, KI-Überschriften, Ausgabe bauen.
 5. `node fetcher/krypto.mjs verschluesseln`: nach `app/data/<JJJJ-MM-TT-08|14|20>.json`.
 6. Commit `news: <Ausgabe>` auf `main`, danach veröffentlicht ein zweiter Job `app/` auf GitHub Pages.
 
@@ -88,11 +88,11 @@ entsteht die Ausgabe ohne sie: Dann fehlen die meisten englischen Meldungen, vor
 | Wert | Wo |
 |---|---|
 | Starts jede Stunde um :17, dazu 0 bis 7 Uhr um :47. Ist die Ausgabe da, endet der Lauf nach etwa 1 Minute | `news.yml`, geprüft in `tests/test_workflow.py` |
-| Ganzer Artikel ab 120 Wörtern, höchstens 80.000 Zeichen, 90 Seiten, 5 Minuten | `fetcher/volltext.py` |
+| Ganzer Artikel ab 120 Wörtern, höchstens 80.000 Zeichen, 130 Seiten, 5 Minuten | `fetcher/volltext.py` |
 | Modell `gemma4:12b`, KI-Zeit 50 Minuten (`NEWS_MAX_MINUTEN`), Bau-Job 90 Minuten | `news.yml` |
 | 300 Sekunden je KI-Aufruf | `fetcher/texte.py` |
 | höchstens 60 KI-Aufrufe, nach 3 Fehlern in Folge ohne KI weiter | `fetcher/main.py` |
-| 24 Stunden Alter, 7 Tage bei Ernährung, Bildung, Geschichte, Psychologie, Umwelt, Weltraum | `fetcher/auswahl.py` |
+| 24 Stunden Alter, 3 Tage bei Medizin, Gesellschaft, Kultur, 7 Tage bei Ernährung, Bildung, Geschichte, Psychologie, Umwelt, Weltraum | `fetcher/auswahl.py` |
 | 8 Meldungen je Bereich, Ausgaben 7 Tage behalten | `fetcher/ausgabe.py` |
 | "Veraltet"-Hinweis nach 14 Stunden | `app/js/logik.js` |
 
@@ -114,7 +114,7 @@ entsteht die Ausgabe ohne sie: Dann fehlen die meisten englischen Meldungen, vor
   in der App vom Home-Bildschirm eingeben.
 
 ## 6. Quellen
-41 Feeds von 26 Anbietern. Vollständige Prüfung mit Zitaten: `docs/QUELLEN.md`. Das ist Recherche, keine Rechtsberatung.
+57 Feeds (seit 22.12.2026, davor 41). Vollständige Prüfung mit Zitaten: `docs/QUELLEN.md`. Das ist Recherche, keine Rechtsberatung.
 
 - `"ki": true`: KI darf die Überschrift bearbeiten. `"ki": false` oder fehlend: alles genau wie im Feed.
 - `"max_anteil": 0.33`: nur bei den 8 Feeds von Der Standard.
@@ -127,7 +127,7 @@ entsteht die Ausgabe ohne sie: Dann fehlen die meisten englischen Meldungen, vor
 **Restrisiken:** Der Standard erlaubt RSS-Elemente für Links, nennt aber keinen App-Abruf. Sicher wäre nur eine
 schriftliche Erlaubnis des Verlags. 9 Anbieter sind "unklar", vor allem zur KI.
 
-**Dünn besetzt:** Geschichte (oft leer), Ernährung (etwa 3 pro Woche), Sport (nur Sportschau). Der Bereich KI hat keinen eigenen Feed,
+**Testlauf am 22.12.2026 ohne KI:** 121 von 137 Meldungen mit ganzem Artikel, alle 18 Bereiche gefüllt. Sport hat nur die Sportschau. Der Bereich KI hat keinen eigenen Feed,
 er wird aus Technik-Meldungen per Stichwort gefüllt. "Inland" bedeutet Österreich, das ist eine nie widersprochene Annahme.
 
 ## 7. KI-Modell
@@ -157,7 +157,7 @@ Diese Punkte hat der Auftraggeber nicht selbst festgelegt. Er kann sie ändern.
 
 ## 9. Bekannte Grenzen
 - Das iPhone lädt Web-Apps nicht im Hintergrund. Die App muss einmal mit Internet geöffnet werden, dann speichert sie.
-- Etwa 40 % der Meldungen haben den ganzen Artikel. Bilder, Tabellen und Videos fehlen darin.
+- Nicht jede Meldung hat den ganzen Artikel. Bilder, Tabellen und Videos fehlen darin.
 - GitHub kann Starts verzögern oder auslassen und schaltet Zeitpläne nach 60 Tagen ohne Aktivität ab. Ob die
   `news:`-Commits als Aktivität zählen, sagt GitHub nicht eindeutig.
 - Nichts ist bisher bestätigt auf einem echten iPhone oder in Safari getestet.

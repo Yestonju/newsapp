@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 MIN_WOERTER = 120
 MAX_ZEICHEN = 80_000
 PARALLEL = 4
-MAX_SEITEN = 90
+MAX_SEITEN = 130
 JE_HOST = 2  # gleichzeitige Seitenabrufe je Host
 MAX_SEKUNDEN = 300  # danach werden keine neuen Seiten mehr begonnen
 
@@ -220,17 +220,21 @@ _DATUMSZEILE = re.compile(
     r"(?:Stand:\s*)?\d{1,2}\.\d{1,2}\.\d{4}(?:\s*[•|,]?\s*\d{1,2}[.:]\d{2}(?:\s*Uhr)?)?"
     r"|Online seit [^.!?]{0,30}?\d{1,2}[.:]\d{2} Uhr"
     rf"|\d{{1,2}} (?:{_MONATE}) \d{{4}}"
+    r"|\d{1,2}\. (?:Jänner|Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember) \d{4}"
+    r"(?:, \d{1,2}[.:]\d{2} Uhr)?"
 )
 _KASTEN_DATUM = re.compile(r"(?:[^\W\d_]+ )?\d{2}\.\d{2}\.\d{4}")  # Kopf eines Verweiskastens
-_AUTORZEILE = re.compile(r"(?:Von|By) ")
+_AUTORZEILE = re.compile(r"(?:[Vv]on|By) ")
 _SIGNATUR = re.compile(r", (?:tagesschau|sportschau)[^,]*, \d{1,2}\.\d{1,2}\.\d{4}", re.I)
 _ORF_ENDE = frozenset({"Mehr zum Thema", "Mehr zum Thema:", "Mehr zu dem Thema:", "Links:", "Link:"})
 _OWID_ENDE = frozenset({"Cite this work", "Reuse this work freely"})
 _OWID_VERWANDTE = "Continue reading on Our World in Data"
 _OWID_ABO = "Get our latest work by email"
 _BEIWERK = frozenset({"Anzeige", "Weiterlesen nach der Anzeige", "Videos by heise", "heise online Mediathek", "Peertube",
-                      "Empfohlener redaktioneller Inhalt"})
-_ZUSTIMMUNG = ("Mit Ihrer Zustimmung wird hier ein externe", "Ich bin damit einverstanden, dass mir externe Inhalte")
+                      "Empfohlener redaktioneller Inhalt", "Link kopiert!", "Alles zum Thema", "Zum Artikel",
+                      "Zum Podcast", "Zur Startseite der Sendung", "Mehr anzeigen Mehr anzeigen"})
+_ZUSTIMMUNG = ("Fehler beim API Call", "hessenschau in Google-Ergebnissen", "AUDIO: ", "VIDEO: ",
+               "Mit Ihrer Zustimmung wird hier ein externe", "Ich bin damit einverstanden, dass mir externe Inhalte")
 
 
 def _ohne_vorspann(b: list, titel: str) -> list:
@@ -302,7 +306,9 @@ def _ohne_nachspann(b: list) -> list:
     # tagesschau und Sportschau: Sendehinweis und Schlagwörter
     sendung = False
     for i in range(len(b) - 1, 0, -1):
-        if b[i][1].startswith("Dieses Thema im Programm") and all(art == "l" for art, _ in b[i + 1:]):
+        # NDR und MDR: danach kommen nur noch Sendungen und Schlagwörter
+        if b[i][1].startswith("Dieses Thema im Programm") and (
+                len(b) - i <= 8 or all(art == "l" for art, _ in b[i + 1:])):
             b, sendung = b[:i], True
             break
     ende = len(b)
@@ -375,7 +381,7 @@ def _eu_api_url(url: str) -> str | None:
 
 def ergaenze(ausgabe: dict, quellen: list[dict], hole=None, uhr=None) -> int:
     """Lädt für Meldungen aus Quellen mit volltext='seite' und leerem Volltext die Quellseite nach
-    (parallel mit 4 Threads, höchstens 2 je Host und 90 Seiten; nach 5 Minuten wird keine neue Seite mehr begonnen).
+    (parallel mit 4 Threads, höchstens 2 je Host und 130 Seiten; nach 5 Minuten wird keine neue Seite mehr begonnen).
     Gibt die Gesamtzahl der Meldungen mit Volltext zurück."""
     from fetcher import feeds
 

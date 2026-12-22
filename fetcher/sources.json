@@ -344,5 +344,135 @@
     "ki": false,
     "lizenz": "Weitergabe mit Quellenangabe, nicht kommerziell",
     "lizenz_url": "https://www.bildungsserver.de/copyright/copyright-485-de.html"
+  },
+  {
+    "name": "NDR Gesundheit",
+    "bereich": "medizin",
+    "sprache": "de",
+    "url": "https://www.ndr.de/ratgeber/gesundheit/index~rss2.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "MDR Wissen Medizin",
+    "bereich": "medizin",
+    "sprache": "de",
+    "url": "https://www.mdr.de/wissen/medizin-gesundheit/index-rss.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "KFF Health News",
+    "bereich": "medizin",
+    "sprache": "en",
+    "url": "https://kffhealthnews.org/feed/",
+    "ki": false,
+    "volltext": "feed",
+    "lizenz": "freie Weitergabe, unverändert",
+    "lizenz_url": "https://kffhealthnews.org/about-us/"
+  },
+  {
+    "name": "MDR Wissen Psychologie",
+    "bereich": "psychologie",
+    "sprache": "de",
+    "url": "https://www.mdr.de/wissen/psychologie-sozialwissenschaften/index-rss.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "NDR Kultur",
+    "bereich": "kultur",
+    "sprache": "de",
+    "url": "https://www.ndr.de/kultur/index~rss2.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "SWR Kultur",
+    "bereich": "kultur",
+    "sprache": "de",
+    "url": "https://www.swr.de/~rss/kultur/index.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "Monopol",
+    "bereich": "kultur",
+    "sprache": "de",
+    "url": "https://www.monopol-magazin.de/rss.xml",
+    "ki": false,
+    "volltext": "seite"
+  },
+  {
+    "name": "tagesschau Gesellschaft",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://www.tagesschau.de/inland/gesellschaft/index~rss2.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "ORF Religion",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://rss.orf.at/religion.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "ORF help",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://rss.orf.at/help.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "hessenschau Gesellschaft",
+    "bereich": "gesellschaft",
+    "sprache": "de",
+    "url": "https://www.hessenschau.de/gesellschaft/index.rss",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "The Hechinger Report",
+    "bereich": "bildung",
+    "sprache": "en",
+    "url": "https://hechingerreport.org/feed/",
+    "ki": false,
+    "volltext": "feed"
+  },
+  {
+    "name": "Food Safety News",
+    "bereich": "ernaehrung",
+    "sprache": "en",
+    "url": "https://www.foodsafetynews.com/feed/",
+    "ki": false,
+    "volltext": "feed"
+  },
+  {
+    "name": "MDR Geschichte",
+    "bereich": "geschichte",
+    "sprache": "de",
+    "url": "https://www.mdr.de/geschichte/index-rss.xml",
+    "ki": true,
+    "volltext": "seite"
+  },
+  {
+    "name": "DAMALS",
+    "bereich": "geschichte",
+    "sprache": "de",
+    "url": "https://www.damals.de/feed/",
+    "ki": false,
+    "volltext": "seite"
+  },
+  {
+    "name": "NDR Ernährung",
+    "bereich": "ernaehrung",
+    "sprache": "de",
+    "url": "https://www.ndr.de/ratgeber/gesundheit/ernaehrung/index~rss2.xml",
+    "ki": true,
+    "volltext": "seite"
   }
 ]

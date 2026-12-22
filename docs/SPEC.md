@@ -75,7 +75,7 @@ Guardian Education. Bei "Alle" stehen alle Seiten da.
 Die Ausgaben der letzten 7 Tage sind über die Ausgabe-Anzeige im Kopf erreichbar. Ältere werden gelöscht.
 
 ### Auswahl [Vorschlag]
-- Meldungen sind höchstens 24 Stunden alt. In Bereichen mit wenig News (Ernährung, Bildung, Geschichte,
+- Meldungen sind höchstens 24 Stunden alt, in Medizin, Gesellschaft und Kultur 3 Tage. In Bereichen mit wenig News (Ernährung, Bildung, Geschichte,
   Psychologie, Umwelt und Klima, Weltraum) sind bis zu 7 Tage erlaubt, mit sichtbarem Datum.
 - Höher gereiht wird, worüber mehrere Quellen berichten und was viele Menschen betrifft oder Neues belegt.
 - Aussortiert werden Anzeigen, Gewinnspiele, Produkttests, Kaufberatung und reine Meinung.

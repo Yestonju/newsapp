@@ -141,6 +141,11 @@ Datum der Prüfung bei allen: 16.12.2026. Alle Feeds luden mit `lade_alle`. Zahl
 
 Entschieden und kein offener Punkt mehr: EU-Kommission Presseraum. Der Beschluss der Kommission über die Weiterverwendung gilt laut Leitfaden für Dokumente, die die Kommission erstellt hat. Dazu zählen Pressemitteilungen. Das ist eine Schlussfolgerung, keine eigene Rechtsseite des Presseraums. Der Auftraggeber hat sie akzeptiert.
 
+## Neue Quellen vom 22.12.2026
+
+16 Feeds kamen dazu, damit jeder Bereich ganze Artikel hat (jetzt 57 Feeds). Sie stehen nur in der folgenden Tabelle.
+Die Zählungen weiter oben gelten für den Stand vom 16.12.2026.
+
 ## Ganze Artikel (Feld `volltext`)
 
 Stand 22.12.2026. Der Text wird unverändert und verschlüsselt gespeichert und nur in der App gezeigt.
@@ -155,6 +160,12 @@ Stand 22.12.2026. Der Text wird unverändert und verschlüsselt gespeichert und 
 | EZB, EU-Kommission | Seite | Weiterverwendung mit Quellenangabe |
 | tagesschau (5 Feeds), Sportschau | Seite | "nur für den privaten, nicht-kommerziellen Gebrauch gestattet". Das Verbot automatischer Kopien in robots.txt gilt nur für KI-Training. Die KI bekommt den Artikeltext nie |
 | ORF Österreich, science.ORF.at | Seite | Feeds frei für nicht-kommerzielle Zwecke, robots.txt sperrt die Seiten nicht. Die Erlaubnis nennt ausdrücklich nur die Feeds, daher Restrisiko |
+| NDR (Gesundheit, Ernährung, Kultur), MDR (Medizin, Psychologie, Geschichte), SWR Kultur, hessenschau, tagesschau Gesellschaft | Seite | Gleicher ARD-Rechtshinweis in robots.txt wie bei der tagesschau: verboten ist nur KI-Training |
+| ORF Religion, ORF help | Seite | wie ORF Österreich |
+| Monopol | Seite | Das Impressum gestattet die Übernahme in Datenbestände "ausschließlich für den privaten Gebrauch" |
+| DAMALS | Seite | Verwertung "außerhalb der Grenzen des Urheberrechtes" braucht Zustimmung, die private Kopie liegt innerhalb |
+| KFF Health News | Feed | Eigene Beiträge sind frei zur Weitergabe, hier unverändert |
+| The Hechinger Report, Food Safety News | Feed | Der Anbieter liefert den ganzen Text im Feed, robots.txt sperrt ihn nicht. Bedingungen nicht gefunden, daher ohne KI |
 | heise, ESA | Seite | Kein Verbot automatischer Programme in den Bedingungen oder in robots.txt. Beide behalten sich Vervielfältigung vor, genutzt wird die private Kopie. Restrisiko |
 | Raumfahrer.net | Feed | wie heise, der ganze Text steht im Feed |
 | Legal Tribune Online | Seite | "ausschließlich eigene, nicht kommerzielle Zwecke des Nutzers", unverändert |

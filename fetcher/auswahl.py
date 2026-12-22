@@ -12,7 +12,9 @@ BEREICHE = HAUPTBEREICHE + ["inland", "europa", "wirtschaft", "technik", "ki", "
                             "kultur", "sport", "gesellschaft", "ernaehrung", "bildung", "geschichte"]
 LANGSAM = {"ernaehrung", "bildung", "geschichte", "psychologie", "umwelt", "weltraum"}  # bis 7 Tage
 MAX_ALTER = timedelta(hours=24)
+MAX_ALTER_MITTEL = timedelta(days=3)  # Ratgeber und Hintergrund, nicht tagesaktuell
 MAX_ALTER_LANGSAM = timedelta(days=7)
+MITTEL = frozenset({"medizin", "gesellschaft", "kultur"})
 MAX_ZUKUNFT = timedelta(hours=1)
 
 # ---------------------------------------------------------------- Werbung
@@ -152,7 +154,8 @@ def ist_ki_thema(titel: str, text: str = "") -> bool:
 # ---------------------------------------------------------------- Vorauswahl
 
 def _im_fenster(m: Meldung, jetzt: datetime) -> bool:
-    grenze = MAX_ALTER_LANGSAM if m.bereich in LANGSAM else MAX_ALTER
+    grenze = (MAX_ALTER_LANGSAM if m.bereich in LANGSAM
+              else MAX_ALTER_MITTEL if m.bereich in MITTEL else MAX_ALTER)
     return -MAX_ZUKUNFT <= jetzt - m.zeit <= grenze
 
 

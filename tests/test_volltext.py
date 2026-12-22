@@ -246,9 +246,9 @@ class ErgaenzeTest(unittest.TestCase):
         self.assertEqual(aufrufe, [])
         self.assertEqual(anzahl, 2)  # schon + feed_da
 
-    def test_hoechstens_90_seiten(self):
+    def test_hoechstens_130_seiten(self):
         quellen = [{"name": "SeiteQ", "volltext": "seite"}]
-        meldungen = {f"m{i:02d}": self._meldung("SeiteQ", f"https://example.org/a/{i}") for i in range(100)}
+        meldungen = {f"m{i:02d}": self._meldung("SeiteQ", f"https://example.org/a/{i}") for i in range(140)}
         ausg = self._ausgabe(meldungen)
         aufrufe = []
         html = f"<article><p>{woerter(130)}</p></article>".encode()
@@ -258,8 +258,8 @@ class ErgaenzeTest(unittest.TestCase):
             return html
 
         anzahl = ergaenze(ausg, quellen, hole=hole)
-        self.assertEqual(len(aufrufe), 90)
-        self.assertEqual(anzahl, 90)
+        self.assertEqual(len(aufrufe), 130)
+        self.assertEqual(anzahl, 130)
 
     def test_parallel_mit_4_threads(self):
         quellen = [{"name": "SeiteQ", "volltext": "seite"}]
@@ -501,12 +501,15 @@ class QuellenKonfigurationTest(unittest.TestCase):
         self.assertEqual(nach_wert["feed"], {
             "PsyPost", "scinexx", "NASA", "Carbon Brief",
             "Global Voices", "Verfassungsblog", "The Conversation", "Raumfahrer.net",
+            "KFF Health News", "The Hechinger Report", "Food Safety News",
         })
         self.assertEqual(nach_wert["seite"], {
             "Our World in Data", "EZB", "EU-Kommission Presse",
             "science.ORF.at", "ORF Österreich", "Legal Tribune Online", "Sportschau",
             "tagesschau Ausland", "tagesschau Europa", "tagesschau Wirtschaft", "tagesschau Klima",
-            "tagesschau Kultur", "heise", "ESA",
+            "tagesschau Kultur", "heise", "ESA", "tagesschau Gesellschaft",
+            "NDR Gesundheit", "NDR Kultur", "NDR Ernährung", "MDR Wissen Medizin", "MDR Wissen Psychologie", "MDR Geschichte",
+            "SWR Kultur", "Monopol", "ORF Religion", "ORF help", "hessenschau Gesellschaft", "DAMALS",
         })
 
 
@@ -524,6 +527,14 @@ class HeiseUndEsaTest(unittest.TestCase):
         b = [["p", "[ Science ]"], ["h", "Titel"], ["p", "14 DEC. 2026 publication date"], ["p", self.LANG],
              ["p", "Share this page"], ["p", "Social platforms"]]
         self.assertEqual(volltext.saeubere(b, "Titel"), [["p", self.LANG]])
+
+    def test_ard_sender(self):
+        b = [["p", "AUDIO: Titel des Beitrags (1 Min)"], ["p", "von Erika Muster, MDR WISSEN"], ["p", self.LANG],
+             ["l", "Link kopiert!"], ["p", "19. Dezember 2026, 8.05 Uhr"], ["p", "Noch ein Satz im Artikel."],
+             ["p", "Dieses Thema im Programm:"], ["h", "Radio | Kultur | 22.12.2026 | 05:55 Uhr"],
+             ["h", "Schlagwörter zu diesem Artikel"], ["h", "Weihnachten"], ["p", "Fehler beim API Call Zum Kommentieren"]]
+        self.assertEqual(volltext.saeubere(b, "Titel"), [["p", "von Erika Muster, MDR WISSEN"], ["p", self.LANG],
+                                                         ["p", "Noch ein Satz im Artikel."]])
 
     def test_main_wenn_article_nur_ein_kasten_ist(self):
         lang = "wort " * 150

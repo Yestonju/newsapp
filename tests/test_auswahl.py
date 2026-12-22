@@ -21,6 +21,13 @@ def alle(erg):
 
 
 class Alter(unittest.TestCase):
+    def test_medizin_gesellschaft_kultur_drei_tage(self):
+        for bereich in ("medizin", "gesellschaft", "kultur"):
+            jung = m("Junge Meldung eins", bereich, alter=timedelta(hours=71), url="https://e.org/1")
+            alt = m("Alte Meldung zwei", bereich, alter=timedelta(hours=73), url="https://e.org/2")
+            erg = vorauswahl([jung, alt], JETZT)
+            self.assertEqual([x.titel for x, _ in erg[bereich]], ["Junge Meldung eins"])
+
     def test_25_stunden_wirtschaft_weg_bildung_bleibt(self):
         a = m("Wirtschaft Meldung eins", "wirtschaft", alter=timedelta(hours=25), url="https://e.org/1")
         b = m("Bildung Meldung zwei", "bildung", alter=timedelta(hours=25), url="https://e.org/2")
