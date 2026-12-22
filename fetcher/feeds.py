@@ -179,6 +179,16 @@ def _volltext_html(eintrag) -> str:
     return ""
 
 
+_NUR_KOPFZEILE = re.compile(r".{0,80}\w{3}, \d{2}/\d{2}/\d{4} - \d{2}:\d{2}")
+
+
+def _ohne_kopfzeile(text: str, titel: str) -> str:
+    """Manche Feeds (Monopol) liefern als Text nur Titel, Autor und Datum. Das ist kein Anreißer: dann leer."""
+    if text.startswith(titel) and _NUR_KOPFZEILE.fullmatch(text[len(titel):].strip()):
+        return ""
+    return text
+
+
 _EMAIL = re.compile(r"[^\s<>()]+@[^\s<>()]+")
 _KEIN_NAME = {"admin", "administrator", "webmaster", "editor", "redaktion"}
 
@@ -263,7 +273,7 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
         zeit = _zeit(e)
         if not titel or zeit is None or not url.lower().startswith("https://"):
             continue
-        text = _text(e)
+        text = _ohne_kopfzeile(_text(e), titel)
         vt = brauchbar(bloecke(_volltext_html(e)), text) if quelle.get("volltext") == "feed" and not ist_apod(url) else []
         ergebnis.append(Meldung(
             id=hashlib.sha256(url.encode("utf-8")).hexdigest()[:12],

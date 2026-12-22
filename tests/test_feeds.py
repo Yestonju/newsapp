@@ -447,5 +447,13 @@ class HoleTest(unittest.TestCase):
         antwort.read.assert_called_once_with(feeds.MAX_BYTES + 1)
 
 
+class KopfzeileTest(unittest.TestCase):
+    def test_nur_titel_autor_und_datum_ist_kein_text(self):
+        from fetcher.feeds import _ohne_kopfzeile
+        self.assertEqual(_ohne_kopfzeile("Neue Schau Erika Muster Tue, 12/22/2026 - 12:34", "Neue Schau"), "")
+        for text in ("Neue Schau zeigt Bilder aus Wien.", "Am Tue, 12/22/2026 - 12:34 beginnt sie", ""):
+            self.assertEqual(_ohne_kopfzeile(text, "Neue Schau"), text)
+
+
 if __name__ == "__main__":
     unittest.main()
