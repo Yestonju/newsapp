@@ -60,6 +60,7 @@ OFFLINE
 28. Speichere alles automatisch, sobald die App online geöffnet ist, damit man ohne mobile Daten lesen kann.
 29. Speichere auch die ganzen Artikel in der App, wo es erlaubt ist, damit "Original lesen" offline nicht nötig ist.
     Private, nicht-kommerzielle Nutzung reicht dafür als Erlaubnis.
+    Kopiere den Text nur und entferne Werbung. Die KI schreibt am Artikeltext nichts um.
 
 NOTIZEN
 19. Baue an der Seite einen Notizen-Tab ein, in den man jederzeit Vorschläge und Kritik schreiben kann.

@@ -1,5 +1,5 @@
 // Baut Titelseite und Themen. Texte aus Daten kommen nur über textContent in die Seite, Adressen nur über sichereUrl.
-import { ALLE, BEREICHE, bereichName, direktlinks, leseminuten, meldungenZu, quellenteile, sichereUrl } from './logik.js';
+import { ALLE, BEREICHE, bereichName, direktlinks, istIos, leseminuten, meldungenZu, quellenteile, sichereUrl } from './logik.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -84,9 +84,11 @@ function merkenKnopf(m, dokument) {
   const nav = dokument.defaultView?.navigator ?? globalThis.navigator;
   const url = sichereUrl(m.url);
   if (m.volltext?.length || !url || typeof nav?.share !== 'function') return null;
-  const knopf = el('button', 'merken', 'Für offline merken', dokument);
+  // Nur das Teilen-Menü von iPhone und iPad kennt die Leseliste
+  if (!istIos({ userAgent: nav.userAgent, platform: nav.platform, beruehrungen: nav.maxTouchPoints })) return null;
+  const knopf = el('button', 'merken', 'Teilen und in Leseliste sichern', dokument);
   knopf.type = 'button';
-  knopf.setAttribute('aria-label', `Für offline merken: ${m.titel}`);
+  knopf.setAttribute('aria-label', `Teilen und in Leseliste sichern: ${m.titel}`);
   knopf.addEventListener('click', async () => {
     const ziel = sichereUrl(m.url);
     if (!ziel) return;

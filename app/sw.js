@@ -7,7 +7,7 @@
 // Es wird nie etwas Lesbares gespeichert: Ausgaben bleiben so verschlüsselt, wie der Server sie liefert.
 
 /** Prüfsumme aller App-Dateien (siehe `berechneVersion`). Den richtigen Wert nennt tests/sw.test.mjs. */
-const VERSION = 'e6d6122bc21db086';
+const VERSION = '4783f6f4cc76c80a';
 const CACHE_VORSILBE = 'newsapp-';
 const CACHE_NAME = CACHE_VORSILBE + 'app-' + VERSION;
 /** Verschlüsselte Daten, unabhängig von der App-Version. Gleicher Name wie in js/offline.js. */

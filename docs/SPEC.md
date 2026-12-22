@@ -31,7 +31,7 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 6. Die App lädt beim Öffnen die neueste Ausgabe und behält sie für offline.
 
 ### Zeitplan [Vorschlag]
-Ist der PC des Auftraggebers an, prüft er um 6:45, 12:50, 18:50 und nach dem Anmelden, ob eine Ausgabe fehlt, und startet sie.
+Ist der PC des Auftraggebers an, prüft er um 8:00, 12:50, 18:50 und nach dem Anmelden, ob eine Ausgabe fehlt, und startet sie.
 Ist er aus, gilt der Zeitplan von GitHub: stündlich, nachts und morgens zwei Starts, oft um Stunden verspätet.
 Die Ankunftszeit entscheidet, welche Ausgabe fällig ist:
 
@@ -61,7 +61,7 @@ Am Handy sind zuerst 6 Bereiche und "Alle" sichtbar, der Rest über "Mehr Bereic
 - Erlaubt es die Quelle, liegt der ganze Artikeltext verschlüsselt in der Ausgabe und öffnet sich in der App, auch
   ohne Internet. Feld `volltext` in `sources.json`: `feed` (Text steht im Feed) oder `seite` (freie Lizenz, Text von
   der Seite). Der Text ist unverändert, Bilder und Tabellen fehlen.
-- Bei allen anderen Quellen gibt es "Für offline merken": Das Teilen-Menü legt den Artikel in die Leseliste des
+- Bei allen anderen Quellen gibt es am iPhone "Teilen und in Leseliste sichern": Das Teilen-Menü legt den Artikel in die Leseliste des
   iPhones. Das ist eine Kopie, die man selbst auf dem eigenen Gerät macht.
 - Unten in der App steht, wie viele Ausgaben im Gerät gespeichert sind.
 

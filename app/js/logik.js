@@ -159,8 +159,12 @@ export function quellenteile(meldung, jetzt) {
 /** Läuft die Seite auf iPhone oder iPad im Browser statt als App vom Home-Bildschirm? Dort sind Speicher und
  *  Zugangswort getrennt. iPadOS meldet sich als Mac, erkennbar an der Touch-Bedienung. */
 export function istIosImBrowser({ userAgent = '', platform = '', beruehrungen = 0, alsApp = false } = {}) {
-  const ios = /iPhone|iPad|iPod/.test(userAgent) || (platform === 'MacIntel' && beruehrungen > 1);
-  return ios && !alsApp;
+  return istIos({ userAgent, platform, beruehrungen }) && !alsApp;
+}
+
+/** iPhone oder iPad. iPadOS meldet sich als Mac mit Berührungsbildschirm. */
+export function istIos({ userAgent = '', platform = '', beruehrungen = 0 } = {}) {
+  return /iPhone|iPad|iPod/.test(userAgent) || (platform === 'MacIntel' && beruehrungen > 1);
 }
 
 /** Was tun mit der neuesten Ausgabe? 'nichts' (wird schon gezeigt oder wartet), 'laden', dann nach dem Laden

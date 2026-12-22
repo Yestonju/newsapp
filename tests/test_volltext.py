@@ -500,14 +500,36 @@ class QuellenKonfigurationTest(unittest.TestCase):
                 nach_wert[q["volltext"]].add(q["name"])
         self.assertEqual(nach_wert["feed"], {
             "PsyPost", "scinexx", "NASA", "Carbon Brief",
-            "Global Voices", "Verfassungsblog", "The Conversation",
+            "Global Voices", "Verfassungsblog", "The Conversation", "Raumfahrer.net",
         })
         self.assertEqual(nach_wert["seite"], {
             "Our World in Data", "EZB", "EU-Kommission Presse",
             "science.ORF.at", "ORF Österreich", "Legal Tribune Online", "Sportschau",
             "tagesschau Ausland", "tagesschau Europa", "tagesschau Wirtschaft", "tagesschau Klima",
-            "tagesschau Kultur",
+            "tagesschau Kultur", "heise", "ESA",
         })
+
+
+class HeiseUndEsaTest(unittest.TestCase):
+    LANG = "Dieser erfundene Satz hat genug Wörter, damit er als Anfang des Artikels erkannt wird."
+
+    def test_heise_beiwerk(self):
+        b = [["p", self.LANG], ["p", "Weiterlesen nach der Anzeige"], ["p", "Videos by heise"],
+             ["l", "heise online Mediathek"], ["l", "Peertube"], ["h", "Empfohlener redaktioneller Inhalt"],
+             ["p", "Mit Ihrer Zustimmung wird hier ein externer Podcast geladen."],
+             ["p", "Ich bin damit einverstanden, dass mir externe Inhalte angezeigt werden."], ["p", "(abc)"]]
+        self.assertEqual(volltext.saeubere(b, "Titel"), [["p", self.LANG], ["p", "(abc)"]])
+
+    def test_esa_vorspann_und_teilen(self):
+        b = [["p", "[ Science ]"], ["h", "Titel"], ["p", "14 DEC. 2026 publication date"], ["p", self.LANG],
+             ["p", "Share this page"], ["p", "Social platforms"]]
+        self.assertEqual(volltext.saeubere(b, "Titel"), [["p", self.LANG]])
+
+    def test_main_wenn_article_nur_ein_kasten_ist(self):
+        lang = "wort " * 150
+        seite = f"<main><p>{lang}</p><article><p>Kasten</p></article></main>"
+        self.assertGreater(sum(len(t.split()) for _, t in volltext._seite_bloecke(seite, True)), 120)
+        self.assertEqual(volltext._seite_bloecke(seite), [["p", "Kasten"]])
 
 
 if __name__ == "__main__":

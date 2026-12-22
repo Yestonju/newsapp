@@ -181,7 +181,7 @@ def bloecke(html_text: str) -> list[list[str]]:
         return []
 
 
-def _seite_bloecke(html_text: str) -> list[list[str]]:
+def _seite_bloecke(html_text: str, article_nur_kaesten: bool = False) -> list[list[str]]:
     """Extrahiert Blöcke aus <article> (falls vorhanden), sonst <main>, sonst leer."""
     if not isinstance(html_text, str) or not html_text:
         return []
@@ -190,11 +190,13 @@ def _seite_bloecke(html_text: str) -> list[list[str]]:
         p.feed(html_text)
         p.close()
         p._leere()
-        if p._artikel_listen:
-            return max(p._artikel_listen, key=_woerter)
-        if p._main_listen:
-            return max(p._main_listen, key=_woerter)
-        return []
+        artikel = max(p._artikel_listen, key=_woerter, default=[])
+        haupt = max(p._main_listen, key=_woerter, default=[])
+        # ESA nutzt <article> auch nur für kleine Kästen, der Text steht dann in <main>. Sonst gilt das nicht:
+        # Ein kurzes <article> heißt anderswo Bezahlschranke, und <main> brächte nur Seitenbeiwerk.
+        if article_nur_kaesten and _woerter(artikel) < MIN_WOERTER:
+            return haupt
+        return artikel or haupt
     except Exception:
         return []
 
@@ -226,6 +228,9 @@ _ORF_ENDE = frozenset({"Mehr zum Thema", "Mehr zum Thema:", "Mehr zu dem Thema:"
 _OWID_ENDE = frozenset({"Cite this work", "Reuse this work freely"})
 _OWID_VERWANDTE = "Continue reading on Our World in Data"
 _OWID_ABO = "Get our latest work by email"
+_BEIWERK = frozenset({"Anzeige", "Weiterlesen nach der Anzeige", "Videos by heise", "heise online Mediathek", "Peertube",
+                      "Empfohlener redaktioneller Inhalt"})
+_ZUSTIMMUNG = ("Mit Ihrer Zustimmung wird hier ein externe", "Ich bin damit einverstanden, dass mir externe Inhalte")
 
 
 def _ohne_vorspann(b: list, titel: str) -> list:
@@ -278,6 +283,11 @@ def _ohne_nachspann(b: list) -> list:
             if t in ("Drucken", "Senden", "Zitieren"):
                 b = b[:i]
                 break
+    # ESA: Teilen-Knöpfe und Newsletter
+    for i, (_, t) in enumerate(b):
+        if i and t == "Share this page":
+            b = b[:i]
+            break
     # EZB: Kontaktanschrift, davor Schlagwörter
     if b and b[-1][1] == "Media contacts":
         for i in range(len(b) - 2, 0, -1):
@@ -307,7 +317,7 @@ def _ohne_nachspann(b: list) -> list:
 def saeubere(b: list, titel: str) -> list:
     """Entfernt Seitenbeiwerk aus den Blöcken einer Quellseite. Nur für volltext="seite". Im Zweifel bleibt ein
     Block erhalten. Ändert keinen Text und nicht die Eingabe."""
-    b = [x for x in b if x[1] != "Anzeige"]
+    b = [x for x in b if x[1] not in _BEIWERK and not x[1].startswith(_ZUSTIMMUNG)]
     b = _ohne_nachspann(_ohne_vorspann(b, titel))
     # Verweiskasten: Datumskopf, Überschrift, Anriss mit "mehr" am Ende
     ergebnis, i = [], 0
@@ -401,7 +411,7 @@ def ergaenze(ausgabe: dict, quellen: list[dict], hole=None, uhr=None) -> int:
                 inhalt = res.get("htmlContent") if isinstance(res, dict) else None
                 b = bloecke(inhalt) if isinstance(inhalt, str) else []
             else:
-                b = _seite_bloecke(_dekodiere(roh))
+                b = _seite_bloecke(_dekodiere(roh), (urlsplit(url).hostname or "").endswith("esa.int"))
             return brauchbar(saeubere(b, m.get("titel", "")), m.get("text", "")), None
         except Exception as e:
             return None, e

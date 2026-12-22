@@ -155,15 +155,16 @@ Stand 22.12.2026. Der Text wird unverändert und verschlüsselt gespeichert und 
 | EZB, EU-Kommission | Seite | Weiterverwendung mit Quellenangabe |
 | tagesschau (5 Feeds), Sportschau | Seite | "nur für den privaten, nicht-kommerziellen Gebrauch gestattet". Das Verbot automatischer Kopien in robots.txt gilt nur für KI-Training. Die KI bekommt den Artikeltext nie |
 | ORF Österreich, science.ORF.at | Seite | Feeds frei für nicht-kommerzielle Zwecke, robots.txt sperrt die Seiten nicht. Die Erlaubnis nennt ausdrücklich nur die Feeds, daher Restrisiko |
+| heise, ESA | Seite | Kein Verbot automatischer Programme in den Bedingungen oder in robots.txt. Beide behalten sich Vervielfältigung vor, genutzt wird die private Kopie. Restrisiko |
+| Raumfahrer.net | Feed | wie heise, der ganze Text steht im Feed |
 | Legal Tribune Online | Seite | "ausschließlich eigene, nicht kommerzielle Zwecke des Nutzers", unverändert |
 
 Der Auftraggeber hat am 22.12.2026 entschieden, dass die App als private Kopie auch diese Seiten einliest. Von den
 Seiten wird nur Beiwerk entfernt (Schlagwörter, Verweise, "Anzeige"), nie Artikeltext. Höchstens 2 Abrufe zugleich je Anbieter.
 
 Nicht dabei:
-- Raumfahrer.net liefert den Text im Feed, untersagt aber "Einspeicherung" ohne Zustimmung.
 - EFSA lehnt automatische Abrufe der Seiten ab (HTTP 429).
 - Public Domain Review: Die Lizenz wechselt je Beitrag.
 - Der Standard, Golem und Ärzteblatt verbieten automatische Programme ohne Erlaubnis.
 - klimareporter verlangt vorher eine Zustimmung, erteilt sie nicht-kommerziellen Projekten aber "gern". Eine Anfrage lohnt sich.
-- Alle übrigen Quellen liefern nur Anreißer. Für sie gibt es in der App "Für offline merken".
+- Alle übrigen Quellen liefern nur Anreißer. Für sie gibt es in der App "Teilen und in Leseliste sichern" (nur iPhone).

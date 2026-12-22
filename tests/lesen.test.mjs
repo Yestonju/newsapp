@@ -190,8 +190,8 @@ describe('baueLeser', () => {
   });
 });
 
-describe('quellzeile und Für offline merken', () => {
-  test('zeigt Für offline merken nur ohne Volltext und mit navigator.share, ignoriert AbortError', async () => {
+describe('quellzeile und Leseliste', () => {
+  test('zeigt den Leselisten-Knopf nur am iPhone, ohne Volltext und mit navigator.share, ignoriert AbortError', async () => {
     const geteilt = [];
     const { dokument, fenster } = dokumentAttrappe();
     fenster.navigator.share = async (daten) => {
@@ -201,10 +201,14 @@ describe('quellzeile und Für offline merken', () => {
       throw err;
     };
 
+    const amPc = quellzeile(beispielMeldung({ volltext: [] }), { dokument });
+    assert.equal(amPc.kinder.find((k) => k?.className === 'merken'), undefined);
+    fenster.navigator.userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)';
+
     const ohneVolltext = quellzeile(beispielMeldung({ volltext: [] }), { dokument });
     const merken = ohneVolltext.kinder.find((k) => k?.className === 'merken');
     assert.ok(merken);
-    assert.equal(merken.textContent, 'Für offline merken');
+    assert.equal(merken.textContent, 'Teilen und in Leseliste sichern');
     await merken.ausloesen('click');
     assert.deepEqual(geteilt, [{ title: 'Neue Studie zu Schlaf', url: 'https://example.org/artikel' }]);
 

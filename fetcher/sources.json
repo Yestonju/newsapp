@@ -81,7 +81,8 @@
     "bereich": "technik",
     "sprache": "de",
     "url": "https://www.heise.de/rss/heise-atom.xml",
-    "ki": true
+    "ki": true,
+    "volltext": "seite"
   },
   {
     "name": "Golem",
@@ -105,14 +106,16 @@
     "bereich": "weltraum",
     "sprache": "de",
     "url": "https://www.raumfahrer.net/feed/",
-    "ki": false
+    "ki": false,
+    "volltext": "feed"
   },
   {
     "name": "ESA",
     "bereich": "weltraum",
     "sprache": "en",
     "url": "https://www.esa.int/rssfeed/Our_Activities/Space_Science",
-    "ki": false
+    "ki": false,
+    "volltext": "seite"
   },
   {
     "name": "klimareporter",
