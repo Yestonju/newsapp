@@ -13,7 +13,7 @@ TECHNIK
 5.  Zeige beim Öffnen immer die letzte fertige Ausgabe, z. B. um 10 Uhr die von 8 Uhr.
 23. Halte die App privat: Die News sind nur mit einem Zugangswort lesbar.
 27. Nenne die App "Dreiblatt".
-30. Starte Ausgaben sicher über den PC, wenn er an ist. Nutze sonst den Zeitplan von GitHub als Auffangnetz.
+30. Starte Ausgaben sicher über den PC, wenn er an ist, aber prüfe nur wenige Male am Tag. Nutze sonst den Zeitplan von GitHub als Auffangnetz.
 
 ARBEITSWEISE
 6.  Lege eine klare Ordnerstruktur an und zeige sie als Ordnerbaum.

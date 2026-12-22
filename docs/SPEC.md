@@ -31,7 +31,7 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 6. Die App lädt beim Öffnen die neueste Ausgabe und behält sie für offline.
 
 ### Zeitplan [Vorschlag]
-Ist der PC des Auftraggebers an, prüft er alle 30 Minuten, ob eine Ausgabe fehlt, und startet sie (ab 5:00, 12:45, 18:45).
+Ist der PC des Auftraggebers an, prüft er um 6:45, 12:50, 18:50 und nach dem Anmelden, ob eine Ausgabe fehlt, und startet sie.
 Ist er aus, gilt der Zeitplan von GitHub: stündlich, nachts und morgens zwei Starts, oft um Stunden verspätet.
 Die Ankunftszeit entscheidet, welche Ausgabe fällig ist:
 

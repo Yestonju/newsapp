@@ -25,8 +25,9 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 seit dem 17.12. nie. Deshalb seit 22.12. stündliche Starts und neue Grenzen (siehe unten).
 **Am 22.12. kam seit 2:21 Uhr kein einziger geplanter Start an**, auch nicht nach der Umstellung (Stand 16:45 Uhr).
 Deshalb gibt es zwei Wege (Entscheidung des Auftraggebers, 22.12.):
-- **Sicherer Weg, wenn der PC an ist:** Die Windows-Aufgabe "Dreiblatt Ausgaben" prüft alle 30 Minuten und nach der
-  Anmeldung, ob eine fällige Ausgabe fehlt, und startet sie mit `werkzeuge/ausgabe-starten.ps1 -NurWennNoetig`.
+- **Sicherer Weg, wenn der PC an ist:** Die Windows-Aufgabe "Dreiblatt Ausgaben" prüft um 6:45, 12:50 und 18:50 Uhr
+  und nach der Anmeldung, ob eine fällige Ausgabe fehlt (öfter will der Auftraggeber nicht). Verpasste Zeiten holt
+  Windows nach. Fehlt sie, startet die Aufgabe sie mit `werkzeuge/ausgabe-starten.ps1 -NurWennNoetig`.
   Das Skript lädt einen leeren Commit in den Zweig `start` hoch, `start.yml` startet daraufhin "News" auf `main`.
   Kein Token nötig. Protokoll: `werkzeuge/ausgabe-starten.log` (nicht im Repo).
 - **Auffangnetz, wenn der PC aus ist:** der stündliche Zeitplan von GitHub in `news.yml`, oft um Stunden verspätet.
