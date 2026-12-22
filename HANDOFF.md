@@ -23,6 +23,9 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 
 **17. bis 22.12.:** GitHub startete alle Läufe 3 bis 6 Stunden zu spät. 14 und 20 Uhr erschienen täglich, die 8-Uhr-Ausgabe
 seit dem 17.12. nie. Deshalb seit 22.12. stündliche Starts und neue Grenzen (siehe unten).
+**Am 22.12. kam seit 2:21 Uhr kein einziger geplanter Start an**, auch nicht nach der Umstellung (Stand 16:45 Uhr).
+Deshalb gibt es zusätzlich `werkzeuge/ausgabe-starten.ps1`: Das Skript lädt einen leeren Commit in den Zweig `start`
+hoch, `.github/workflows/start.yml` startet daraufhin "News" auf `main`. Es braucht kein Token. Noch nicht erprobt.
 
 **Neu am 22.12.: ganze Artikel offline.** Feld `volltext` in `sources.json`, `fetcher/volltext.py`, Leseansicht
 `app/js/lesen.js`, "Für offline merken" über das Teilen-Menü, Speicherstand im Fuß der App.
@@ -33,9 +36,8 @@ Tests beim letzten Commit: Python und Node ohne Fehler.
 ## 3. Nächste Schritte
 1. **Prüfen, ob die 8-Uhr-Ausgabe jetzt täglich vor 8 Uhr erscheint.** Abfrage ohne Anmeldung:
    `https://api.github.com/repos/Yestonju/newsapp/actions/runs?event=schedule`.
-2. **Fallen Starts weiter aus:** dem Auftraggeber andere Auslöser zeigen und ihn entscheiden lassen. Möglich sind die
-   Windows-Aufgabenplanung (nur wenn der PC läuft) oder ein externer Cron-Dienst, der `workflow_dispatch` aufruft.
-   Beide brauchen ein GitHub-Token. Ein Token nie in den Chat oder ins Repo schreiben.
+2. **Fallen Starts weiter aus:** `werkzeuge/ausgabe-starten.ps1` über die Windows-Aufgabenplanung dreimal am Tag
+   ausführen (nur wenn der PC läuft). Die Aufgabe ist noch **nicht** angelegt, vorher den Auftraggeber fragen.
 3. **iPhone-Test durch den Auftraggeber:** Start über das Icon ohne Safari-Leiste; Zugangswort nur einmal nötig;
    Notiz bleibt nach dem Schließen; Ausgabe im Flugmodus lesbar; Tastatur verdeckt "Alles kopieren" nicht.
    Er schrieb einmal nur "failed". Gemeint war sehr wahrscheinlich der rote Lauf, nicht das iPhone.
@@ -206,3 +208,4 @@ Dann http://127.0.0.1:8792/newsapp/ öffnen.
 | `app/js/ansicht.js`, `lesen.js`, `logik.js`, `notizen.js` | Anzeige, Leseansicht, reine Funktionen, Notizen |
 | `app/sw.js`, `app/js/offline.js` | Offline-Funktion |
 | `.github/workflows/news.yml`, `modelltest.yml` | täglicher Betrieb, Modellvergleich |
+| `.github/workflows/start.yml`, `werkzeuge/ausgabe-starten.ps1` | Ausgabe sofort vom PC aus starten |
