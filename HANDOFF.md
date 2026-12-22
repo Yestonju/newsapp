@@ -24,8 +24,12 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 **17. bis 22.12.:** GitHub startete alle Läufe 3 bis 6 Stunden zu spät. 14 und 20 Uhr erschienen täglich, die 8-Uhr-Ausgabe
 seit dem 17.12. nie. Deshalb seit 22.12. stündliche Starts und neue Grenzen (siehe unten).
 **Am 22.12. kam seit 2:21 Uhr kein einziger geplanter Start an**, auch nicht nach der Umstellung (Stand 16:45 Uhr).
-Deshalb gibt es zusätzlich `werkzeuge/ausgabe-starten.ps1`: Das Skript lädt einen leeren Commit in den Zweig `start`
-hoch, `.github/workflows/start.yml` startet daraufhin "News" auf `main`. Es braucht kein Token. Noch nicht erprobt.
+Deshalb gibt es zwei Wege (Entscheidung des Auftraggebers, 22.12.):
+- **Sicherer Weg, wenn der PC an ist:** Die Windows-Aufgabe "Dreiblatt Ausgaben" prüft alle 30 Minuten und nach der
+  Anmeldung, ob eine fällige Ausgabe fehlt, und startet sie mit `werkzeuge/ausgabe-starten.ps1 -NurWennNoetig`.
+  Das Skript lädt einen leeren Commit in den Zweig `start` hoch, `start.yml` startet daraufhin "News" auf `main`.
+  Kein Token nötig. Protokoll: `werkzeuge/ausgabe-starten.log` (nicht im Repo).
+- **Auffangnetz, wenn der PC aus ist:** der stündliche Zeitplan von GitHub in `news.yml`, oft um Stunden verspätet.
 
 **Neu am 22.12.: ganze Artikel offline.** Feld `volltext` in `sources.json`, `fetcher/volltext.py`, Leseansicht
 `app/js/lesen.js`, "Für offline merken" über das Teilen-Menü, Speicherstand im Fuß der App.
@@ -36,8 +40,8 @@ Tests beim letzten Commit: Python und Node ohne Fehler.
 ## 3. Nächste Schritte
 1. **Prüfen, ob die 8-Uhr-Ausgabe jetzt täglich vor 8 Uhr erscheint.** Abfrage ohne Anmeldung:
    `https://api.github.com/repos/Yestonju/newsapp/actions/runs?event=schedule`.
-2. **Fallen Starts weiter aus:** `werkzeuge/ausgabe-starten.ps1` über die Windows-Aufgabenplanung dreimal am Tag
-   ausführen (nur wenn der PC läuft). Die Aufgabe ist noch **nicht** angelegt, vorher den Auftraggeber fragen.
+2. **Fehlt eine Ausgabe:** zuerst `werkzeuge/ausgabe-starten.log` lesen. Sofort starten:
+   `powershell -ExecutionPolicy Bypass -File werkzeuge\ausgabe-starten.ps1`
 3. **iPhone-Test durch den Auftraggeber:** Start über das Icon ohne Safari-Leiste; Zugangswort nur einmal nötig;
    Notiz bleibt nach dem Schließen; Ausgabe im Flugmodus lesbar; Tastatur verdeckt "Alles kopieren" nicht.
    Er schrieb einmal nur "failed". Gemeint war sehr wahrscheinlich der rote Lauf, nicht das iPhone.

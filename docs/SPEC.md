@@ -31,7 +31,8 @@ werblich wirkt oder veraltete News zeigt, ohne das zu sagen.
 6. Die App lädt beim Öffnen die neueste Ausgabe und behält sie für offline.
 
 ### Zeitplan [Vorschlag]
-GitHub verspätet Starts um 3 bis 6 Stunden. Deshalb gibt es stündlich einen Start, nachts und morgens zwei.
+Ist der PC des Auftraggebers an, prüft er alle 30 Minuten, ob eine Ausgabe fehlt, und startet sie (ab 5:00, 12:45, 18:45).
+Ist er aus, gilt der Zeitplan von GitHub: stündlich, nachts und morgens zwei Starts, oft um Stunden verspätet.
 Die Ankunftszeit entscheidet, welche Ausgabe fällig ist:
 
 | Ausgabe | wird gebaut vom ersten Start, der ankommt zwischen |
