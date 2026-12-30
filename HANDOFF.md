@@ -1,6 +1,6 @@
 # Handoff: Dreiblatt
 
-Stand: 22.12.2026 (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
+Stand: 30.12.2026 (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
 Sie ist öffentlich: keine Namen, privaten E-Mails, Zugangswörter oder Angaben zur Zielperson eintragen.
 
 ## 1. Ziel
@@ -11,20 +11,26 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 - Repo: https://github.com/Yestonju/newsapp (öffentlich), Arbeitszweig `bau`, live ist `main`
 - Läufe: https://github.com/Yestonju/newsapp/actions/workflows/news.yml
 
-## 2. Stand (22.12.2026, 17:35 Uhr)
+## 2. Stand (30.12.2026, 18:20 Uhr)
 
 **Online und in Benutzung.** Die Nutzerin mag App und Design. Sie hat oft keine mobilen Daten, Offline-Lesen ist ihr
-wichtigster Wunsch. Alle Tests laufen durch, alles ist committet und auf `main` hochgeladen.
+wichtigster Wunsch. Seit dem 22.12. wurde am Code nichts geändert, seitdem kamen nur automatische Ausgaben dazu.
 
-**Heute gebaut:**
+**Ausgaben geprüft:** Vom 22.12. 20 Uhr bis 30.12. 14 Uhr fehlt keine einzige. Die Online-Liste passt dazu.
+- Die 20-Uhr-Ausgabe war jeden Tag vor 19:50 Uhr fertig.
+- Die 8-Uhr-Ausgabe kommt unterschiedlich: am 29.12. um 6:30 Uhr, am 30.12. erst um 11:17 Uhr. An dem Tag steht im
+  Protokoll vom PC vor 11:28 Uhr kein Eintrag, der PC war also vermutlich aus.
+- Die 20-Uhr-Ausgabe vom 30.12. war beim Schreiben noch nicht fällig.
+
+**Nicht geprüft:** wie viele Meldungen online ganze Artikel haben ("Volltexte: x von y", nur angemeldet sichtbar).
+
+**Tests am 30.12.:** alle bestanden, 315 in Python und 117 in Node.
+
+**Zuletzt gebaut (22.12.):**
 - **Ganze Artikel offline:** Knopf "Ganzen Artikel lesen", Leseansicht `app/js/lesen.js`, Texte aus `fetcher/volltext.py`.
 - **16 neue Quellen**, damit jeder Bereich ganze Artikel hat. Testlauf ohne KI: 121 von 137 Meldungen.
 - **Speicherstand** unten in der App, "braucht Internet" an Links, "Teilen und in Leseliste sichern" (nur iPhone).
 - **Zuverlässiger Start vom PC**, siehe unten.
-
-**Läuft gerade:** Lauf 51107513030 baut die Ausgabe `2026-12-22-14`, gestartet 17:18 Uhr. Sie ist die erste mit ganzen
-Artikeln, aber noch mit dem älteren Code von 17:18 Uhr, also mit weniger davon.
-Danach veröffentlicht ein wartender Lauf die neueste App. **Erst die 20-Uhr-Ausgabe enthält alle neuen Quellen.**
 
 ### Wie Ausgaben starten
 Der Zeitplan von GitHub ist unzuverlässig: 17. bis 21.12. kamen Starts 3 bis 6 Stunden zu spät (die 8-Uhr-Ausgabe
@@ -37,10 +43,9 @@ fehlte täglich), am 22.12. ab 2:21 Uhr gar keine mehr. Deshalb zwei Wege (Entsc
 - **Auffangnetz, wenn der PC aus ist:** der stündliche Zeitplan in `news.yml`.
 
 ## 3. Nächste Schritte
-1. **20-Uhr-Ausgabe vom 22.12. prüfen:** Startet die Windows-Aufgabe sie um 18:50 Uhr? Ist sie gegen 19:45 Uhr online?
-   Zeile "Volltexte: x von y" im GitHub-Protokoll lesen (nur angemeldet sichtbar). Online-Liste:
-   https://yestonju.github.io/newsapp/data/index.json
-2. **8-Uhr-Ausgabe am 23.12. prüfen.** Die Aufgabe läuft um 8:00 Uhr, die Ausgabe wäre also gegen 8:50 Uhr da.
+1. **Volltexte prüfen:** Zeile "Volltexte: x von y" im GitHub-Protokoll einer neuen Ausgabe lesen (Auftraggeber
+   angemeldet) oder in der App nachsehen, ob jeder Bereich ganze Artikel hat.
+2. **8-Uhr-Ausgabe:** Bei ausgeschaltetem PC kann sie Stunden zu spät kommen. Nur ändern, wenn es ihn stört.
 3. **Laufzeit im Blick behalten:** Mehr deutsche Quellen bedeuten mehr Meldungen für die KI. Es bleibt bei höchstens
    60 Aufrufen, der Rest bekommt Wichtigkeit 3.
 4. **Rückmeldung vom iPhone:** Leseansicht, Zurück-Geste, Flugmodus, Leseliste. Die App nach dem Update zweimal öffnen.
