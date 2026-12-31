@@ -189,8 +189,23 @@ def _ohne_kopfzeile(text: str, titel: str) -> str:
     return text
 
 
+# Drupal-Feeds mit deutschem Datum (Wiarda): Titel, Konto und Datum, danach der ganze Artikel.
+_KOPF_MIT_ARTIKEL = re.compile(r".{0,80}?\b(?:Mo|Di|Mi|Do|Fr|Sa|So)\., \d{2}\.\d{2}\.\d{4} - \d{2}:\d{2}")
+_H5 = re.compile(r"<h5\b[^>]*>(.*?)</h5\s*>", re.I | re.S)
+
+
+def _anreisser(eintrag, titel: str) -> str:
+    """Anreißer der Meldung. Steht in description der ganze Artikel samt Kopf, zählt nur der Untertitel (h5)."""
+    text = _text(eintrag)
+    if text.startswith(titel) and _KOPF_MIT_ARTIKEL.match(text[len(titel):]):
+        roh = "".join("".join(k.itertext()) for k in _kind(eintrag, "description"))
+        m = _H5.search(roh)
+        return _bereinige(m.group(1)) if m else ""
+    return _ohne_kopfzeile(text, titel)
+
+
 _EMAIL = re.compile(r"[^\s<>()]+@[^\s<>()]+")
-_KEIN_NAME = {"admin", "administrator", "webmaster", "editor", "redaktion"}
+_KEIN_NAME = {"admin", "administrator", "webmaster", "editor", "redaktion", "uclarus"}
 
 
 def _person(s: str | None) -> str:
@@ -259,7 +274,8 @@ def _sprache(quelle: dict, url: str, titel: str, text: str) -> str:
 
 
 def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
-    """Wandelt Feed-Bytes in Meldungen um. Wirft bei kaputtem XML (ValueError/ParseError)."""
+    """Wandelt Feed-Bytes in Meldungen um. Wirft bei kaputtem XML (ValueError/ParseError).
+    Felder der Quelle: `nur_von` (Anfang der Adresse, andere Meldungen entfallen), `hoechstens` (nur die neuesten)."""
     if re.search(rb"<!ENTITY", xml, re.I):
         raise ValueError("DTD mit Entities nicht erlaubt")
     wurzel = ET.fromstring(xml)
@@ -273,7 +289,9 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
         zeit = _zeit(e)
         if not titel or zeit is None or not url.lower().startswith("https://"):
             continue
-        text = _ohne_kopfzeile(_text(e), titel)
+        if not url.startswith(quelle.get("nur_von", "")):
+            continue
+        text = _anreisser(e, titel)
         vt = brauchbar(bloecke(_volltext_html(e)), text) if quelle.get("volltext") == "feed" and not ist_apod(url) else []
         ergebnis.append(Meldung(
             id=hashlib.sha256(url.encode("utf-8")).hexdigest()[:12],
@@ -292,6 +310,8 @@ def lies_feed(xml: bytes, quelle: dict) -> list[Meldung]:
             volltext=vt,
             offline=seite_erlaubt(url) if quelle.get("volltext") == "seite" else bool(vt),
         ))
+    if "hoechstens" in quelle:
+        ergebnis = sorted(ergebnis, key=lambda m: m.zeit, reverse=True)[:quelle["hoechstens"]]
     return ergebnis
 
 

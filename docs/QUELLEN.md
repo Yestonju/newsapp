@@ -48,6 +48,9 @@ Das ist eine Recherche-Notiz. Es ist keine Rechtsberatung.
 - `ki`: true oder false. Siehe Abschnitt "Geprüfte Nutzung".
 - `lizenz` und `lizenz_url`: Name und Adresse der Lizenz oder der Regel, nach der die Quelle genannt werden muss. Beide Felder stehen immer zusammen. Die App zeigt sie bei der Meldung. Der Autor kommt aus dem Feed. Nennt der Feed keinen Autor, bleibt das Feld leer. Am 16.12.2026 auf den Seiten der Anbieter geprüft: PLOS CC BY 4.0, Global Voices CC BY 3.0, Verfassungsblog CC BY-SA 4.0, The Conversation CC BY-ND 4.0, Carbon Brief CC BY-NC-ND 4.0, Our World in Data CC BY 4.0, The Public Domain Review meist CC BY-SA 4.0, EU-Kommission CC BY 4.0. NASA, EZB, EFSA und Deutscher Bildungsserver haben keine CC-Lizenz. Dort steht die Regel der verlinkten Rechtsseite.
 - `sprache_pruefen`: nur bei Verfassungsblog, Wert true. Das Programm erkennt dann die Sprache jeder Meldung an häufigen Wörtern in Titel und Text. Bei der EU-Kommission steht die Sprache jeder Meldung in der Adresse.
+- `nur_von`: Anfang der Adresse. Meldungen mit anderer Adresse entfallen (MDR-Feeds enthalten Newsletter und fremde Themen).
+- `hoechstens`: nur so viele der neuesten Meldungen des Feeds.
+- `pause`: Sekunden zwischen zwei Artikelseiten, wenn `robots.txt` das verlangt.
 - `max_anteil`: nur bei Der Standard, Wert 0.33. Der Verlag erlaubt höchstens ein Drittel des Gesamtinhalts einer Seite. Das Programm muss das für die Startseite und für die ganze Ausgabe einhalten (eigene Aufgabe). Bei Der Standard müssen Links direkt auf den Artikel führen, ohne Umleitung. Der Quellenname "derStandard.at" muss sichtbar sein.
 
 ## Tabelle 1: Anbieter, die bleiben (15, geprüft in Task 2 und neu bewertet)
@@ -145,6 +148,25 @@ Entschieden und kein offener Punkt mehr: EU-Kommission Presseraum. Der Beschluss
 
 16 Feeds kamen dazu, damit jeder Bereich ganze Artikel hat (jetzt 57 Feeds). Sie stehen nur in der folgenden Tabelle.
 Die Zählungen weiter oben gelten für den Stand vom 16.12.2026.
+
+## Neue Quellen vom 31.12.2026
+
+4 Feeds kamen dazu (jetzt 61), weil Umwelt und Bildung kaum ganze Artikel hatten. Bedingungen am 31.12.2026 gelesen.
+
+| Quelle (Bereich) | Bedingungen | robots.txt | ki | Begründung |
+|---|---|---|---|---|
+| Mongabay (umwelt) | [Creative Commons](https://news.mongabay.com/copyright/creative-commons/), [Terms](https://news.mongabay.com/terms/) | [robots](https://news.mongabay.com/robots.txt): nichts gesperrt, Crawl-delay 10 | false | CC BY-ND 4.0: Autor, Quelle und Link nennen, nichts ändern oder übersetzen. Höchstens 3 Meldungen, 10 Sekunden Pause zwischen den Seiten. |
+| MDR Wissen Klima (umwelt), MDR Wissen Bildung (bildung) | wie die anderen MDR-Feeds | [robots](https://www.mdr.de/robots.txt): nur KI-Training verboten | true | Gleicher Anbieter und gleiche Bewertung wie MDR Wissen Medizin. |
+| Wiarda-Blog (bildung) | [Impressum](https://www.jmwiarda.de/Impressum) | [robots](https://www.jmwiarda.de/robots.txt): Feed und Artikel nicht gesperrt, Crawl-delay 10 | false | 10 Sekunden Pause zwischen den Seiten. Kopien sind "nur für den privaten, nicht kommerziellen Gebrauch gestattet". Leserkommentare werden abgeschnitten. |
+
+Geprüft und nicht übernommen:
+- **Inside Climate News, Undark:** Übernahme nur einzeln ausgewählt, nicht automatisch oder vollständig.
+- **The Conversation, Bildungsteil:** Der Anbieter will nicht, dass seine Artikel systematisch komplett übernommen werden. Der Hauptfeed bleibt.
+- **The 74:** Die Bedingungen verbieten Zugriff durch nicht erlaubte automatische Mittel.
+- **News4teachers:** Weiterverwendung nur mit Genehmigung, die Seiten lehnen Programme ab (HTTP 401). Eine Anfrage wäre möglich.
+- **EdSource, Deutsches Schulportal:** `robots.txt` nicht abrufbar (HTTP 403).
+- **Yale Climate Connections:** Nur "die meisten" Inhalte sind frei lizenziert, einzelne Meldungen sind spanisch.
+- **Grist, Dialogue Earth, Clean Energy Wire, MindShift:** am 31.12. keine Meldung aus den letzten 7 Tagen, Bedingungen nicht geprüft.
 
 ## Ganze Artikel (Feld `volltext`)
 

@@ -455,5 +455,38 @@ class KopfzeileTest(unittest.TestCase):
             self.assertEqual(_ohne_kopfzeile(text, "Neue Schau"), text)
 
 
+class NeueQuellenTest(unittest.TestCase):
+    """Felder nur_von und hoechstens, Anreißer aus Feeds mit ganzem Text in description (Wiarda)."""
+
+    def _lies(self, eintraege, **felder):
+        from fetcher.feeds import lies_feed
+        items = "".join(
+            f"<item><title>{t}</title><link>{u}</link><pubDate>{z}</pubDate>"
+            f"<creator>uclarus</creator><description><![CDATA[{d}]]></description></item>" for t, u, z, d in eintraege)
+        q = {"name": "Q", "bereich": "bildung", "sprache": "de", "url": "https://example.org/f", **felder}
+        return lies_feed(f"<rss><channel>{items}</channel></rss>".encode(), q)
+
+    def _drei(self):
+        return [(f"T{i}", f"https://{h}/{i}", f"Tue, {i + 10} Dec 2026 10:00:00 +0000", "kurz")
+                for i, h in ((1, "a.example/x"), (3, "b.example/x"), (2, "a.example/x"))]
+
+    def test_nur_von(self):
+        self.assertEqual([m.titel for m in self._lies(self._drei(), nur_von="https://a.example/")], ["T1", "T2"])
+
+    def test_hoechstens_behaelt_die_neuesten(self):
+        self.assertEqual([m.titel for m in self._lies(self._drei(), hoechstens=2)], ["T3", "T2"])
+        self.assertEqual(len(self._lies(self._drei())), 3)
+
+    def test_anreisser_statt_ganzem_text(self):
+        kopf = "<span>Titel</span>\n<span>uclarus</span>\n<span>Mi., 30.12.2026 - 08:00\n</span><h2>Titel</h2>"
+        zeit = "Wed, 30 Dec 2026 08:00:00 +0100"
+        m = self._lies([("Titel", "https://a.example/1", zeit, kopf + "<h5>Der Anreißer.</h5><p>Ganzer Text.</p>")])[0]
+        self.assertEqual((m.text, m.autor), ("Der Anreißer.", ""))
+        m = self._lies([("Titel", "https://a.example/1", zeit, kopf + "<p>Ganzer Text.</p>")])[0]
+        self.assertEqual(m.text, "")
+        m = self._lies([("Titel", "https://a.example/1", zeit, "<h5>Kasten</h5><p>Normaler Anreißer.</p>")])[0]
+        self.assertEqual(m.text, "Kasten Normaler Anreißer.")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,7 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 ## 2. Stand (31.12.2026, vormittags)
 
 **Online und in Benutzung.** Die Nutzerin mag App und Design. Sie hat oft keine mobilen Daten, Offline-Lesen ist ihr
-wichtigster Wunsch. Seit dem 22.12. wurde am Code nichts geändert, seitdem kamen nur automatische Ausgaben dazu.
+wichtigster Wunsch.
 
 **Ausgaben geprüft:** Vom 22.12. 20 Uhr bis 31.12. 8 Uhr fehlt keine einzige. Die Online-Liste passt dazu.
 - Die 20-Uhr-Ausgabe war bis 29.12. jeden Tag vor 19:50 Uhr fertig.
@@ -26,11 +26,14 @@ wichtigster Wunsch. Seit dem 22.12. wurde am Code nichts geändert, seitdem kame
   8:54 Uhr noch auf den alten Ordner und tat nichts. Der Pfad ist berichtigt, der Lauf um 8:54 Uhr war fehlerfrei.
   Nach einem weiteren Umzug den Pfad in der Aufgabe "Dreiblatt Ausgaben" wieder anpassen.
 
-**Ganze Artikel online:** 104 von 132 Meldungen in der 8-Uhr-Ausgabe vom 31.12. (GitHub-Protokoll). Je Bereich nur
-im Testlauf auf dem PC ohne KI gezählt (103 von 129, alle 57 Quellen erreichbar): Jeder Bereich hat welche. Schwach sind Umwelt (2 von 8, vor allem klimareporter) und Bildung (2 von 7, vor allem Der Standard
-Karriere).
+**Ganze Artikel online:** 104 von 132 Meldungen in der 8-Uhr-Ausgabe vom 31.12. (GitHub-Protokoll), noch ohne die
+neuen Quellen.
 
-**Tests am 30.12.:** alle bestanden, 315 in Python und 117 in Node.
+**Neu am 31.12.: 4 Quellen für Umwelt und Bildung** (Mongabay, MDR Wissen Klima, MDR Wissen Bildung,
+Wiarda-Blog). Testlauf auf dem PC ohne KI, vorher und nachher: Umwelt 2 von 8, jetzt 7 von 8. Bildung
+2 von 7, jetzt 6 von 8. Insgesamt 112 von 130. Mongabay ist englisch und bleibt es.
+
+**Tests am 31.12.:** alle bestanden, 321 in Python und 117 in Node.
 
 **Zuletzt gebaut (22.12.):**
 - **Ganze Artikel offline:** Knopf "Ganzen Artikel lesen", Leseansicht `app/js/lesen.js`, Texte aus `fetcher/volltext.py`.
@@ -49,8 +52,8 @@ fehlte täglich), am 22.12. ab 2:21 Uhr gar keine mehr. Deshalb zwei Wege (Entsc
 - **Auffangnetz, wenn der PC aus ist:** der stündliche Zeitplan in `news.yml`.
 
 ## 3. Nächste Schritte
-1. **Umwelt und Bildung stärken:** Dort haben nur wenige Meldungen ganze Artikel. Neue Quellen suchen, wenn der
-   Auftraggeber es will. Die Zahl steht als "Volltexte: x von y" im GitHub-Protokoll (nur angemeldet).
+1. **Neue Quellen online prüfen:** Zeile "Volltexte: x von y" im GitHub-Protokoll der nächsten Ausgabe lesen (nur
+   angemeldet) und in der App bei Umwelt und Bildung nachsehen.
 2. **8-Uhr-Ausgabe:** Bei ausgeschaltetem PC kann sie Stunden zu spät kommen. Nur ändern, wenn es ihn stört.
 3. **Laufzeit im Blick behalten:** Mehr deutsche Quellen bedeuten mehr Meldungen für die KI. Es bleibt bei höchstens
    60 Aufrufen, der Rest bekommt Wichtigkeit 3.
@@ -92,7 +95,7 @@ höchstens eine Frage am Ende mit klarer Empfehlung. Probleme offen sagen.
 1. `news.yml` startet (Zeitplan oder Hand). Gibt es die Ausgabe schon, endet der Bau sofort.
 2. `node fetcher/krypto.mjs entschluesseln`: frühere Ausgaben aus `app/data/` nach `ausgabe/` (lesbar, in `.gitignore`).
 3. Ollama lädt `gemma4:12b` (aus dem Cache, 8 GB).
-4. `python -m fetcher.main`: 57 Feeds lesen, filtern, Doppeltes entfernen, KI-Überschriften, Ausgabe bauen.
+4. `python -m fetcher.main`: 61 Feeds lesen, filtern, Doppeltes entfernen, KI-Überschriften, Ausgabe bauen.
 5. `node fetcher/krypto.mjs verschluesseln`: nach `app/data/<JJJJ-MM-TT-08|14|20>.json`.
 6. Commit `news: <Ausgabe>` auf `main`, danach veröffentlicht ein zweiter Job `app/` auf GitHub Pages.
 
@@ -129,7 +132,7 @@ entsteht die Ausgabe ohne sie: Dann fehlen die meisten englischen Meldungen, vor
   in der App vom Home-Bildschirm eingeben.
 
 ## 6. Quellen
-57 Feeds (seit 22.12.2026, davor 41). Vollständige Prüfung mit Zitaten: `docs/QUELLEN.md`. Das ist Recherche, keine Rechtsberatung.
+61 Feeds (seit 31.12.2026, davor 57). Vollständige Prüfung mit Zitaten: `docs/QUELLEN.md`. Das ist Recherche, keine Rechtsberatung.
 
 - `"ki": true`: KI darf die Überschrift bearbeiten. `"ki": false` oder fehlend: alles genau wie im Feed.
 - `"max_anteil": 0.33`: nur bei den 8 Feeds von Der Standard.

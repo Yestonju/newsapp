@@ -303,6 +303,18 @@ def _ohne_nachspann(b: list) -> list:
                             b = b[:j]
                             break
                 break
+    # Mongabay: Rückmeldung, Zitierhinweis, Redaktion und Schlagwörter
+    if len(b) > 4 and b[-2] == ["h", "Topics"]:
+        for i, (_, t) in enumerate(b):
+            if i and (t in ("Cite this article", "Credits") or t.startswith("FEEDBACK: Use this form")):
+                b = b[:i]
+                break
+    # Wiarda-Blog: Kommentare von Lesern
+    if ["h", "Neuen Kommentar hinzufügen"] in b:
+        for i, x in enumerate(b):
+            if i and x in (["h", "Kommentare"], ["h", "Neuen Kommentar hinzufügen"]):
+                b = b[:i]
+                break
     # tagesschau und Sportschau: Sendehinweis und Schlagwörter
     sendung = False
     for i in range(len(b) - 1, 0, -1):
@@ -379,14 +391,17 @@ def _eu_api_url(url: str) -> str | None:
     return f"https://ec.europa.eu/commission/presscorner/api/documents?reference={ref}&language={lang}"
 
 
-def ergaenze(ausgabe: dict, quellen: list[dict], hole=None, uhr=None) -> int:
+def ergaenze(ausgabe: dict, quellen: list[dict], hole=None, uhr=None, schlafe=None) -> int:
     """Lädt für Meldungen aus Quellen mit volltext='seite' und leerem Volltext die Quellseite nach
     (parallel mit 4 Threads, höchstens 2 je Host und 130 Seiten; nach 5 Minuten wird keine neue Seite mehr begonnen).
+    Quellen mit `pause` (Sekunden, Crawl-delay in robots.txt) laufen daneben, eine Seite nach der anderen.
     Gibt die Gesamtzahl der Meldungen mit Volltext zurück."""
     from fetcher import feeds
 
     hole_fn = feeds.hole if hole is None else hole
     uhr = uhr or time.monotonic
+    schlafe = schlafe or time.sleep
+    pausen = {q["name"]: q["pause"] for q in quellen if q.get("pause")}
     seiten_quellen = {q["name"] for q in quellen if q.get("volltext") == "seite"}
     meldungen = ausgabe.get("meldungen", {})
     aufgaben = [
@@ -423,8 +438,23 @@ def ergaenze(ausgabe: dict, quellen: list[dict], hole=None, uhr=None) -> int:
             return None, e
 
     if aufgaben:
-        with ThreadPoolExecutor(max_workers=PARALLEL) as pool:
-            ergebnisse = list(pool.map(_lade_eine, aufgaben))
+        def _mit_pause(name: str) -> list:
+            paare = []
+            for m in (m for m in aufgaben if m["quelle"] == name):
+                if paare:
+                    schlafe(pausen[name])
+                paare.append((id(m), _lade_eine(m)))
+            return paare
+
+        langsame = sorted({m["quelle"] for m in aufgaben} & set(pausen))
+        schnelle = [m for m in aufgaben if m["quelle"] not in pausen]
+        with (ThreadPoolExecutor(max_workers=PARALLEL) as pool,
+              ThreadPoolExecutor(max_workers=max(1, len(langsame))) as neben):
+            spaeter = neben.map(_mit_pause, langsame)
+            fertig = {id(m): e for m, e in zip(schnelle, pool.map(_lade_eine, schnelle))}
+            for paare in spaeter:
+                fertig.update(paare)
+        ergebnisse = [fertig[id(m)] for m in aufgaben]
         for m, (vt, fehler) in zip(aufgaben, ergebnisse):
             if fehler is not None:
                 print(f"{m['quelle']}: Volltext {feeds._fehlerart(fehler)}", file=sys.stderr)

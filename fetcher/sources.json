@@ -474,5 +474,44 @@
     "url": "https://www.ndr.de/ratgeber/gesundheit/ernaehrung/index~rss2.xml",
     "ki": true,
     "volltext": "seite"
+  },
+  {
+    "name": "Mongabay",
+    "bereich": "umwelt",
+    "sprache": "en",
+    "url": "https://news.mongabay.com/feed/",
+    "ki": false,
+    "lizenz": "CC BY-ND 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-nd/4.0/",
+    "volltext": "seite",
+    "hoechstens": 3,
+    "pause": 10
+  },
+  {
+    "name": "MDR Wissen Klima",
+    "bereich": "umwelt",
+    "sprache": "de",
+    "url": "https://www.mdr.de/wissen/umwelt-klima/index-rss.xml",
+    "ki": true,
+    "volltext": "seite",
+    "nur_von": "https://www.mdr.de/wissen/umwelt-klima/"
+  },
+  {
+    "name": "MDR Wissen Bildung",
+    "bereich": "bildung",
+    "sprache": "de",
+    "url": "https://www.mdr.de/wissen/bildung/index-rss.xml",
+    "ki": true,
+    "volltext": "seite",
+    "nur_von": "https://www.mdr.de/wissen/bildung"
+  },
+  {
+    "name": "Wiarda-Blog",
+    "bereich": "bildung",
+    "sprache": "de",
+    "url": "https://www.jmwiarda.de/rss.xml",
+    "ki": false,
+    "volltext": "seite",
+    "pause": 10
   }
 ]

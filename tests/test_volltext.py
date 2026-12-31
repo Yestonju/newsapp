@@ -309,6 +309,23 @@ class ErgaenzeTest(unittest.TestCase):
         self.assertNotIn("example.org", err.getvalue())
         self.assertNotIn("Secret", err.getvalue())
 
+    def test_pause_zwischen_seiten_derselben_quelle(self):
+        quellen = [{"name": "Langsam", "volltext": "seite", "pause": 10}, {"name": "S", "volltext": "seite"}]
+        ausg = self._ausgabe({
+            "a": self._meldung("Langsam", "https://l.example/a"), "b": self._meldung("Langsam", "https://l.example/b"),
+            "c": self._meldung("Langsam", "https://l.example/c"), "d": self._meldung("S", "https://s.example/d")})
+        folge = []
+
+        def hole(url):
+            folge.append(url)
+            return f"<article><p>{url} {woerter(130)}</p></article>".encode()
+
+        self.assertEqual(ergaenze(ausg, quellen, hole=hole, schlafe=folge.append), 4)
+        self.assertEqual([x for x in folge if x != "https://s.example/d"],
+                         ["https://l.example/a", 10, "https://l.example/b", 10, "https://l.example/c"])
+        for m in ausg["meldungen"].values():
+            self.assertIn(m["url"], m["volltext"][0][1])
+
     def test_standard_hole_ist_feeds_hole(self):
         quellen = [{"name": "SeiteQ", "volltext": "seite"}]
         ausg = self._ausgabe({"a": self._meldung("SeiteQ", "https://example.org/a")})
@@ -401,6 +418,21 @@ class SaeubereTest(unittest.TestCase):
               p("Continue reading on Our World in Data"), h("Anderer Text"), li("Anriss.")]
              + fuss + [h("Cite this work"), p("Zitat.")])
         self.assertEqual(saeubere(b, "T"), [p(LANG), p(WEITER)] + fuss)
+
+    def test_mongabay_ende(self):
+        ende = [p("FEEDBACK: Use this form to send a message to the author."), h("Cite this article"), p("A (2026)."),
+                h("Credits"), p("Erika Muster Editor"), h("Topics"), p("ForestsWater")]
+        self.assertEqual(volltext.saeubere([p(LANG), p(WEITER)] + ende, "T"), [p(LANG), p(WEITER)])
+        self.assertEqual(volltext.saeubere([p(LANG), p(WEITER)] + ende[3:], "T"), [p(LANG), p(WEITER)])
+        self.assertEqual(volltext.saeubere([p(LANG), h("Credits"), p(WEITER)], "T"), [p(LANG), h("Credits"), p(WEITER)])
+
+    def test_leserkommentare_fallen_weg(self):
+        ende = [h("Kommentare"), h("#1 - Betreff"), p("Erika Muster | Di., 22.12.2026 - 19:52"), p(LANG),
+                h("Neuen Kommentar hinzufügen"), p("Kommentar schreiben")]
+        self.assertEqual(volltext.saeubere([p(LANG), p(WEITER)] + ende, "T"), [p(LANG), p(WEITER)])
+        self.assertEqual(volltext.saeubere([p(LANG), p(WEITER)] + ende[4:], "T"), [p(LANG), p(WEITER)])
+        self.assertEqual(volltext.saeubere([p(LANG), h("Kommentare"), p(WEITER)], "T"),
+                         [p(LANG), h("Kommentare"), p(WEITER)])
 
     def test_echte_listen_und_ueberschriften_bleiben(self):
         b = [p(LANG), h("Mehr zum Thema"), p(WEITER), li("Holz"), li("Stein")]
@@ -510,6 +542,7 @@ class QuellenKonfigurationTest(unittest.TestCase):
             "tagesschau Kultur", "heise", "ESA", "tagesschau Gesellschaft",
             "NDR Gesundheit", "NDR Kultur", "NDR Ernährung", "MDR Wissen Medizin", "MDR Wissen Psychologie", "MDR Geschichte",
             "SWR Kultur", "Monopol", "ORF Religion", "ORF help", "hessenschau Gesellschaft", "DAMALS",
+            "Mongabay", "MDR Wissen Klima", "MDR Wissen Bildung", "Wiarda-Blog",
         })
 
 
