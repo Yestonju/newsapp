@@ -1,6 +1,6 @@
 # Handoff: Dreiblatt
 
-Stand: 30.12.2026 (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
+Stand: 31.12.2026 (Wien). Diese Datei reicht, um ohne den alten Chat weiterzuarbeiten.
 Sie ist öffentlich: keine Namen, privaten E-Mails, Zugangswörter oder Angaben zur Zielperson eintragen.
 
 ## 1. Ziel
@@ -11,18 +11,24 @@ Drei Ausgaben am Tag: 8, 14 und 20 Uhr (Wien). Leitsatz: "Ich möchte einfach up
 - Repo: https://github.com/Yestonju/newsapp (öffentlich), Arbeitszweig `bau`, live ist `main`
 - Läufe: https://github.com/Yestonju/newsapp/actions/workflows/news.yml
 
-## 2. Stand (30.12.2026, 18:20 Uhr)
+## 2. Stand (31.12.2026, vormittags)
 
 **Online und in Benutzung.** Die Nutzerin mag App und Design. Sie hat oft keine mobilen Daten, Offline-Lesen ist ihr
 wichtigster Wunsch. Seit dem 22.12. wurde am Code nichts geändert, seitdem kamen nur automatische Ausgaben dazu.
 
-**Ausgaben geprüft:** Vom 22.12. 20 Uhr bis 30.12. 14 Uhr fehlt keine einzige. Die Online-Liste passt dazu.
-- Die 20-Uhr-Ausgabe war jeden Tag vor 19:50 Uhr fertig.
+**Ausgaben geprüft:** Vom 22.12. 20 Uhr bis 31.12. 8 Uhr fehlt keine einzige. Die Online-Liste passt dazu.
+- Die 20-Uhr-Ausgabe war bis 29.12. jeden Tag vor 19:50 Uhr fertig.
 - Die 8-Uhr-Ausgabe kommt unterschiedlich: am 29.12. um 6:30 Uhr, am 30.12. erst um 11:17 Uhr. An dem Tag steht im
   Protokoll vom PC vor 11:28 Uhr kein Eintrag, der PC war also vermutlich aus.
-- Die 20-Uhr-Ausgabe vom 30.12. war beim Schreiben noch nicht fällig.
+- Die 20-Uhr-Ausgabe vom 30.12. kam erst am 31.12. um 0:25 Uhr: Der Lauf von 18:40 Uhr wartete bei GitHub fast
+  5 Stunden, bis er begann. Im Protokoll vom PC fehlt der Start um 18:50 Uhr, siehe nächster Punkt.
+- **Umzug:** Der Projektordner liegt seit 30.12. 18:15 Uhr in `bot-projects`. Die Windows-Aufgabe zeigte bis 31.12.
+  8:54 Uhr noch auf den alten Ordner und tat nichts. Der Pfad ist berichtigt, der Lauf um 8:54 Uhr war fehlerfrei.
+  Nach einem weiteren Umzug den Pfad in der Aufgabe "Dreiblatt Ausgaben" wieder anpassen.
 
-**Nicht geprüft:** wie viele Meldungen online ganze Artikel haben ("Volltexte: x von y", nur angemeldet sichtbar).
+**Ganze Artikel online:** 104 von 132 Meldungen in der 8-Uhr-Ausgabe vom 31.12. (GitHub-Protokoll). Je Bereich nur
+im Testlauf auf dem PC ohne KI gezählt (103 von 129, alle 57 Quellen erreichbar): Jeder Bereich hat welche. Schwach sind Umwelt (2 von 8, vor allem klimareporter) und Bildung (2 von 7, vor allem Der Standard
+Karriere).
 
 **Tests am 30.12.:** alle bestanden, 315 in Python und 117 in Node.
 
@@ -43,8 +49,8 @@ fehlte täglich), am 22.12. ab 2:21 Uhr gar keine mehr. Deshalb zwei Wege (Entsc
 - **Auffangnetz, wenn der PC aus ist:** der stündliche Zeitplan in `news.yml`.
 
 ## 3. Nächste Schritte
-1. **Volltexte prüfen:** Zeile "Volltexte: x von y" im GitHub-Protokoll einer neuen Ausgabe lesen (Auftraggeber
-   angemeldet) oder in der App nachsehen, ob jeder Bereich ganze Artikel hat.
+1. **Umwelt und Bildung stärken:** Dort haben nur wenige Meldungen ganze Artikel. Neue Quellen suchen, wenn der
+   Auftraggeber es will. Die Zahl steht als "Volltexte: x von y" im GitHub-Protokoll (nur angemeldet).
 2. **8-Uhr-Ausgabe:** Bei ausgeschaltetem PC kann sie Stunden zu spät kommen. Nur ändern, wenn es ihn stört.
 3. **Laufzeit im Blick behalten:** Mehr deutsche Quellen bedeuten mehr Meldungen für die KI. Es bleibt bei höchstens
    60 Aufrufen, der Rest bekommt Wichtigkeit 3.
